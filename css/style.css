@@ -1,98 +1,226 @@
 :root {
-  --bg: #151412;
+  --bg: #141210;
   --panel: #211e1a;
-  --ink: #f2ead8;
+  --panel-2: #1a1714;
+  --ink: #f4ecda;
   --muted: #b7ab94;
   --gold: #e0b24c;
-  --jade: #36a374;
+  --jade: #2fa372;
+  --amber: #c9862d;
   --crimson: #c94a38;
   --line: #3e372e;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
 }
-* { box-sizing: border-box; }
-body {
-  margin: 0;
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; padding: 0; min-height: 100dvh;
   font-family: "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
-  background: var(--bg);
-  color: var(--ink);
+  background: var(--bg); color: var(--ink);
+  touch-action: manipulation;
+  overscroll-behavior: none;
+}
+button { font-family: inherit; cursor: pointer; }
+.hidden { display: none !important; }
+
+/* ---------- 主畫面 ---------- */
+.titleScreen {
+  position: relative; min-height: 100dvh;
+  display: flex; align-items: center; justify-content: center;
+  padding: calc(16px + var(--safe-t)) 16px calc(20px + var(--safe-b));
+  overflow: hidden;
+}
+.titleBackdrop {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 20% 18%, rgba(47, 163, 114, 0.24), transparent 46%),
+    radial-gradient(circle at 82% 76%, rgba(224, 178, 76, 0.22), transparent 50%),
+    linear-gradient(160deg, #121614 0%, #1d1914 55%, #12110f 100%);
+  z-index: 0;
+}
+.titleCard {
+  position: relative; z-index: 1;
+  width: min(460px, 100%);
+  padding: 26px 22px;
+  border-radius: 20px;
+  background: rgba(30, 26, 22, 0.9);
+  border: 1.5px solid rgba(224, 178, 76, 0.45);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  text-align: center;
+}
+.titleBadgeRow { display: flex; justify-content: center; gap: 8px; margin-bottom: 10px; }
+.pillGold, .pillVer {
+  font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 999px;
+}
+.pillGold { background: rgba(224, 178, 76, 0.2); color: var(--gold); border: 1px solid rgba(224, 178, 76, 0.5); }
+.pillVer { background: #332c22; color: var(--muted); border: 1px solid var(--line); }
+.titleLogo {
+  margin: 0; font-size: clamp(30px, 7vw, 42px); font-weight: 900;
+  color: var(--gold); letter-spacing: 2px;
+  text-shadow: 0 3px 14px rgba(224, 178, 76, 0.25);
+}
+.titleSub { margin: 8px 0 20px; font-size: 13px; color: var(--muted); }
+.titlePrimaryBtns { display: grid; gap: 10px; margin-bottom: 16px; }
+.ctaBtn {
+  display: flex; align-items: center; gap: 12px; text-align: left;
+  width: 100%; padding: 13px 16px; border-radius: 14px;
+  border: 1.5px solid transparent; color: #fff;
+  transition: transform 0.12s ease;
+}
+.ctaBtn:active { transform: scale(0.98); }
+.ctaBtn.jade { background: linear-gradient(135deg, #2b8f64, #1c5f43); border-color: #6ee2ad; }
+.ctaBtn.amber { background: linear-gradient(135deg, #b87725, #7f4d15); border-color: #f5c97a; }
+.ctaIco { font-size: 26px; }
+.ctaTxt { display: flex; flex-direction: column; line-height: 1.25; }
+.ctaTxt b { font-size: 17px; }
+.ctaTxt small { font-size: 12px; opacity: 0.88; }
+.titleMenuGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.menuIconBtn {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 10px 4px; border-radius: 12px;
+  border: 1px solid var(--line); background: #26221d; color: var(--ink);
+  font-size: 12px;
+}
+.menuIconBtn span { font-size: 18px; }
+.titleFooter { margin-top: 14px; font-size: 11px; color: var(--muted); }
+
+/* ---------- 遊戲框架 ---------- */
+.gameShell {
+  min-height: 100dvh; display: flex; flex-direction: column;
+  padding-bottom: calc(64px + var(--safe-b));
 }
 .topBar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
-  padding: 10px 14px; background: #1a1714; border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; z-index: 20;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: calc(8px + var(--safe-t)) 12px 8px;
+  background: rgba(24, 21, 18, 0.96); border-bottom: 1px solid var(--line);
 }
-.brandTitle { font-size: 18px; font-weight: 800; color: var(--gold); }
-.brandVer { font-size: 12px; padding: 2px 7px; border-radius: 999px; background: #332c22; color: var(--muted); }
-.modeTabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.topLeft { display: flex; align-items: center; gap: 8px; }
+.iconBtn {
+  border: 1px solid var(--line); background: #2a251f; color: var(--ink);
+  width: 34px; height: 34px; border-radius: 9px; font-size: 16px;
+}
+.brandTitle { font-size: 16px; font-weight: 800; color: var(--gold); }
+.brandVer { font-size: 11px; padding: 2px 6px; border-radius: 999px; background: #332c22; color: var(--muted); }
+.desktopTabs { display: flex; gap: 6px; }
 .tabBtn {
   border: 1px solid var(--line); background: #26221d; color: var(--ink);
-  padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 700;
+  padding: 6px 12px; border-radius: 8px; font-weight: 700; font-size: 13px;
 }
-.tabBtn.active { background: var(--gold); color: #1b150b; border-color: var(--gold); }
-.resBar { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; font-size: 13px; }
-.resChip { background: #26221d; border: 1px solid var(--line); padding: 4px 9px; border-radius: 999px; }
-.mainView { padding: 12px; max-width: 1280px; margin: 0 auto; }
+.tabBtn.active { background: var(--gold); color: #1a140a; border-color: var(--gold); }
+.resBar { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px; }
+.resChip { background: #26221d; border: 1px solid var(--line); padding: 4px 8px; border-radius: 999px; white-space: nowrap; }
+
+.mainView { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 12px; }
 .viewPanel { display: none; }
 .viewPanel.active { display: block; }
 .panelHead {
   display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
   margin-bottom: 10px;
 }
-.subNote { color: var(--muted); font-size: 13px; margin-left: 8px; }
+.subNote { color: var(--muted); font-size: 12px; margin-left: 6px; }
 .rowActions { display: flex; gap: 6px; flex-wrap: wrap; }
 .btn {
   border: 1px solid var(--line); background: #2b2620; color: var(--ink);
-  padding: 6px 11px; border-radius: 8px; cursor: pointer; font-weight: 700;
+  padding: 7px 11px; border-radius: 9px; font-weight: 700; font-size: 13px; min-height: 36px;
 }
-.btn.primary { background: var(--jade); border-color: var(--jade); color: #0c1812; }
+.btn.primary { background: var(--jade); border-color: #6ee2ad; color: #0c1812; }
 .btn.danger { background: #5a221d; border-color: var(--crimson); }
-.marchLayout, .villageLayout {
-  display: grid; grid-template-columns: minmax(320px, 1fr) 310px; gap: 12px;
-}
-@media (max-width: 900px) {
-  .marchLayout, .villageLayout { grid-template-columns: 1fr; }
-}
-.canvasWrap { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
-canvas { width: 100%; height: auto; display: block; border-radius: 8px; background: #1a1d19; }
-.campBar {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px;
-}
+.mobileOnly { display: none; }
+
+.splitLayout { display: grid; grid-template-columns: minmax(320px, 1fr) 320px; gap: 12px; align-items: start; }
+.canvasWrap { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px; }
+canvas { width: 100%; height: auto; display: block; border-radius: 10px; background: #1a1d19; }
+.campBar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
 .campSlot {
   border: 1.5px solid var(--gold); border-radius: 10px; padding: 8px;
-  background: #292216; cursor: pointer; min-height: 62px; font-size: 13px;
+  background: #292216; cursor: pointer; min-height: 58px; font-size: 12px;
 }
 .sideCard {
-  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px;
   display: flex; flex-direction: column; gap: 8px;
 }
 .sideCard h3 { margin: 0; font-size: 15px; color: var(--gold); }
-.rosterList { display: flex; flex-direction: column; gap: 6px; max-height: 430px; overflow: auto; }
+.rosterList { display: flex; flex-direction: column; gap: 6px; max-height: 410px; overflow: auto; }
 .shopItem {
   display: flex; justify-content: space-between; align-items: center; gap: 8px;
-  border: 1px solid var(--line); background: #1a1714; padding: 8px; border-radius: 8px; font-size: 13px;
+  border: 1px solid var(--line); background: var(--panel-2); padding: 8px; border-radius: 9px; font-size: 13px;
 }
 .infoBox, .logBox {
-  border: 1px solid var(--line); background: #171512; border-radius: 8px; padding: 8px;
-  font-size: 13px; line-height: 1.5; min-height: 90px; max-height: 210px; overflow: auto;
+  border: 1px solid var(--line); background: #171512; border-radius: 9px; padding: 8px;
+  font-size: 12.5px; line-height: 1.5; min-height: 82px; max-height: 200px; overflow: auto;
 }
 .talentGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
 .heroTalentCard { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
 .nodeGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
 .nodeBtn {
   border: 1px solid var(--line); background: #191613; color: var(--ink);
-  padding: 6px; border-radius: 8px; font-size: 12px; cursor: pointer; text-align: left;
+  padding: 6px; border-radius: 8px; font-size: 12px; text-align: left; min-height: 40px;
 }
 .nodeBtn.on { border-color: var(--gold); background: #362c18; }
-.storyBox { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.storyBox { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
 .storyArt {
   width: 100%; max-height: 360px; object-fit: cover; border-radius: 10px;
   background: #131210; border: 1px solid var(--line); margin-bottom: 12px;
 }
-.storyCaption { font-size: 16px; line-height: 1.7; margin-bottom: 12px; }
-.glossaryGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+.storyCaption { font-size: 15px; line-height: 1.7; margin-bottom: 12px; }
+.glossaryGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
 .glossCard { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
 .glossCard h4 { margin: 0 0 6px; color: var(--gold); }
-.toast {
-  position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
-  background: #10100e; color: #fff6dc; border: 1px solid var(--gold);
-  padding: 9px 16px; border-radius: 999px; font-weight: 700; z-index: 99;
+
+/* ---------- 手機底部導覽 ---------- */
+.mobileBottomNav {
+  display: none;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
+  background: rgba(24, 21, 18, 0.98); border-top: 1px solid var(--line);
+  padding: 6px 4px calc(6px + var(--safe-b));
+  grid-template-columns: repeat(5, 1fr);
 }
-.hidden { display: none; }
+.mNavBtn {
+  border: 0; background: transparent; color: var(--muted);
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 4px 2px; font-size: 11px; font-weight: 700;
+}
+.mNavBtn span { font-size: 18px; }
+.mNavBtn.active { color: var(--gold); }
+
+/* ---------- 彈窗 & 提示 ---------- */
+.modalOverlay {
+  position: fixed; inset: 0; z-index: 80;
+  background: rgba(0, 0, 0, 0.68);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.modalBox {
+  width: min(400px, 100%); background: var(--panel); border: 1.5px solid var(--gold);
+  border-radius: 16px; overflow: hidden;
+}
+.modalHead {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 14px; border-bottom: 1px solid var(--line); color: var(--gold);
+}
+.modalBody { padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+.toast {
+  position: fixed; bottom: calc(74px + var(--safe-b)); left: 50%; transform: translateX(-50%);
+  background: #10100e; color: #fff6dc; border: 1px solid var(--gold);
+  padding: 9px 16px; border-radius: 999px; font-weight: 700; font-size: 13px; z-index: 99;
+  max-width: calc(100vw - 24px); text-align: center;
+}
+
+/* ---------- 跨平台斷點（手機 / 摺疊機 / 桌機） ---------- */
+@media (min-width: 901px) {
+  .gameShell { padding-bottom: 0; }
+}
+@media (max-width: 900px) {
+  .desktopTabs { display: none; }
+  .mobileBottomNav { display: grid; }
+  .mobileOnly { display: inline-flex; align-items: center; }
+  .splitLayout { grid-template-columns: 1fr; }
+  .resBar { margin-left: 0; width: 100%; }
+  .sideCard.collapsed { display: none; }
+}
+@media (max-width: 480px) {
+  .titleCard { padding: 20px 14px; }
+  .subNote { display: block; margin-left: 0; margin-top: 2px; }
+  .campBar { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .campSlot { padding: 6px; font-size: 11px; }
+}

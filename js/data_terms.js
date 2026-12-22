@@ -1,5 +1,5 @@
 window.SHIN_DATA = {
-  version: "v0.1.0",
+  version: "v0.1.1",
   storageKey: "shinDog_v1_save",
   terms: [
     { name: "出征", desc: "7×10 水墨大棋盤關卡。攻擊武將站高台、犬兵守路面、輔助坐帥帳席；打贏帶回木材與戰利品。" },
@@ -51,6 +51,6 @@ window.SHIN_DATA = {
   storySlides: [
     { art: "assets/story/prologue_meteor.jpg", text: "序章・桃園大拆家：黃昏時分，一顆冒著黑霧的罐頭砸翻烤肉爐，各路犬將體內魔氣蠢蠢欲動。" },
     { art: "assets/heroes/casual/guanyu_casual.png", text: "灰貴賓・關羽換下戰甲泡茶，卻發現捲毛沾上黑霧；出征打回木材，才能把犬村一塊塊蓋回來。" },
-    { art: "assets/heroes/demon/lubu_demon.png", text: "柯基・呂布魔化現身！別忘了這是一份全新獨立存檔（shinDog_v1_），舊版《犬國無雙》完全不受影響。" }
+    { art: "assets/heroes/demon/lubu_demon.png", text: "柯基・呂布魔化現身！獨立存檔 shinDog_v1_save 讓新版安心重練，舊版完全不受影響。" }
   ]
 };
