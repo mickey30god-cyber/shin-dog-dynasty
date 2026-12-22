@@ -1,9 +1,10 @@
-const CACHE = "shindog-pwa-v012";
+const CACHE = "shindog-pwa-v013";
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll([
-    "./", "./index.html", "./css/style.css?v=0.1.2",
-    "./js/data_terms.js?v=0.1.2", "./js/board_renderer.js?v=0.1.2",
-    "./js/village_engine.js?v=0.1.2", "./js/ui_shell.js?v=0.1.2", "./js/game_v012.js?v=0.1.2"
+    "./", "./index.html", "./css/style.css?v=0.1.3",
+    "./js/data_terms.js?v=0.1.3", "./js/audio_engine.js?v=0.1.3",
+    "./js/board_renderer.js?v=0.1.3", "./js/village_engine.js?v=0.1.3",
+    "./js/ui_shell.js?v=0.1.3", "./js/game_v013.js?v=0.1.3"
   ])).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
