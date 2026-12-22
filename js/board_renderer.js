@@ -90,7 +90,7 @@ window.SHIN_BOARD_GFX = (function () {
       canvas.width = Math.floor(cw * maxDpr);
       canvas.height = Math.floor(ch * maxDpr);
     }
-    const padX = 2, padTop = 6, padBot = 4;
+    const padX = 1, padTop = 2, padBot = 2;
     const cell = Math.max(18, Math.floor(Math.min((cw - padX * 2) / cols, (ch - padTop - padBot) / rows)));
     const bw = cell * cols, bh = cell * rows;
     const ox = Math.floor((cw - bw) / 2);

@@ -1,29 +1,25 @@
 window.SHIN_UI = (function () {
   let swReg = null;
+  let updatingNow = false;
 
-  // 根治 iOS Safari 點按鈕需要點好幾次的問題：統一使用防連擊快觸綁定
+  // 跨平台穩定點擊綁定（Android Chrome / iOS Safari / 桌機）
+  // 配合 CSS touch-action: manipulation，徹底根治滑動彈窗內 pointerup 吃點擊與輸入框失焦問題！
   function onTap(el, fn) {
     if (!el || !fn) return;
     let lastFire = 0;
-    const fire = (ev) => {
+    el.addEventListener("click", (ev) => {
       const now = Date.now();
-      if (now - lastFire < 260) return;
+      if (now - lastFire < 120) return;
       lastFire = now;
       fn(ev);
-    };
-    el.addEventListener("pointerup", (ev) => {
-      if (ev.pointerType === "touch" || ev.pointerType === "pen") {
-        ev.preventDefault();
-        fire(ev);
-      }
-    }, { passive: false });
-    el.addEventListener("click", (ev) => fire(ev));
+    });
   }
 
   function openModal(title, html, onBind) {
     document.getElementById("modalTitle").textContent = title;
     const body = document.getElementById("modalBody");
     body.innerHTML = html;
+    body.scrollTop = 0;
     if (typeof onBind === "function") onBind(body);
     document.getElementById("modalOverlay").classList.remove("hidden");
   }
@@ -76,7 +72,82 @@ window.SHIN_UI = (function () {
     ov.classList.remove("hidden");
   }
 
-  // 保留標準 Chrome 原生安裝能力（不攔截 beforeinstallprompt，讓瀏覽器自動出現原生下載／安裝圖示）+ 自動檢查更新
+  // 主畫面武將舞台：關羽固定居正中主角位，其餘 4 位隨機挑選、錯落散布不站一排！
+  function renderTitleHeroStage() {
+    const stage = document.getElementById("titleHeroStage");
+    if (!stage || !window.SHIN_DATA) return;
+    const D = window.SHIN_DATA;
+    const guanyu = D.heroes.find(h => h.id === "guanyu") || D.heroes[0];
+    const others = D.heroes.filter(h => h.id !== guanyu.id);
+    // 隨機洗牌挑 4 位陪襯武將
+    for (let i = others.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [others[i], others[j]] = [others[j], others[i]];
+    }
+    const picked = others.slice(0, 4);
+
+    stage.innerHTML = `<div class="titleHeroGlow"></div>`;
+
+    function makeHeroNode(h, posClass, isCenter) {
+      const wrap = document.createElement("div");
+      wrap.className = `tHeroSlot ${posClass}` + (isCenter ? " isCenter" : "");
+      const elDef = D.ELEMENTS[h.elem] || D.ELEMENTS.wind;
+
+      // 依序嘗試戰甲 → 便服 → 魔化 → (關羽保底用Q版犬關羽圖示，其他用精緻犬將徽章)
+      const srcs = [h.imgBattle, h.imgCasual, h.imgDemon].filter(Boolean);
+      if (isCenter) srcs.push("icons/icon-192.png");
+
+      const img = document.createElement("img");
+      img.alt = h.fullName;
+      let tryIdx = 0;
+
+      const showMedalFallback = () => {
+        wrap.innerHTML = `
+          <div class="tHeroMedal" style="background:radial-gradient(circle at 35% 30%, ${h.color}, #181c19)">
+            <span class="ear l" style="background:${h.color}"></span>
+            <span class="ear r" style="background:${h.color}"></span>
+            <span class="mIco">${elDef.ico}</span>
+            <b>${h.name}</b>
+          </div>
+        `;
+      };
+
+      const tryNext = () => {
+        if (tryIdx >= srcs.length) { showMedalFallback(); return; }
+        const s = srcs[tryIdx++];
+        if (s === "icons/icon-192.png") img.classList.add("roundFallback");
+        img.src = s;
+      };
+      img.onerror = tryNext;
+      wrap.appendChild(img);
+      tryNext();
+      return wrap;
+    }
+
+    picked.forEach((h, idx) => stage.appendChild(makeHeroNode(h, `pos-${idx}`, false)));
+    stage.appendChild(makeHeroNode(guanyu, "pos-center", true));
+  }
+
+  // 全自動熱更新（偵測到新版本直接清快取並重整，完全免手動按確認！）
+  async function performAutoUpdate(targetVer) {
+    if (updatingNow) return;
+    const guardKey = "shindog_auto_upd_ver";
+    try {
+      if (targetVer && sessionStorage.getItem(guardKey) === targetVer) return;
+      if (targetVer) sessionStorage.setItem(guardKey, targetVer);
+    } catch (e) {}
+    updatingNow = true;
+    toast(`🆕 偵測到新版本 ${targetVer || ""}，自動更新中...`);
+    try {
+      if (swReg && swReg.waiting) swReg.waiting.postMessage({ type: "SKIP_WAITING" });
+      if ("caches" in window) {
+        const ks = await caches.keys();
+        await Promise.all(ks.map(k => caches.delete(k)));
+      }
+    } catch (e) {}
+    setTimeout(() => location.reload(), 450);
+  }
+
   function initPwaAndAutoUpdate() {
     window.addEventListener("appinstalled", () => {
       toast("✅ 已安裝《真•犬國無雙》到桌面！");
@@ -85,38 +156,25 @@ window.SHIN_UI = (function () {
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").then((reg) => {
         swReg = reg;
+        if (reg.waiting && navigator.serviceWorker.controller) {
+          performAutoUpdate("sw-" + Date.now());
+        }
         reg.addEventListener("updatefound", () => {
           const nw = reg.installing;
           if (!nw) return;
           nw.addEventListener("statechange", () => {
             if (nw.state === "installed" && navigator.serviceWorker.controller) {
-              showUpdateBanner("🆕 發現新版本核心，點立即套用！");
+              performAutoUpdate("sw-new");
             }
           });
         });
       }).catch(() => {});
     }
 
-    onTap(document.getElementById("btnApplyUpdate"), async () => {
-      try {
-        if (swReg && swReg.waiting) swReg.waiting.postMessage({ type: "SKIP_WAITING" });
-        if ("caches" in window) {
-          const ks = await caches.keys();
-          await Promise.all(ks.map(k => caches.delete(k)));
-        }
-      } catch (e) {}
-      location.reload();
-    });
-
     checkVersionOnline(true);
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) checkVersionOnline(true);
     });
-  }
-
-  function showUpdateBanner(msg) {
-    document.getElementById("updateBannerTxt").textContent = msg;
-    document.getElementById("updateBanner").classList.remove("hidden");
   }
 
   async function checkVersionOnline(silent) {
@@ -126,7 +184,7 @@ window.SHIN_UI = (function () {
       const data = await res.json();
       const cur = window.SHIN_DATA.version;
       if (data && data.version && data.version !== cur) {
-        showUpdateBanner(`🆕 發現新版本 ${data.version}（目前 ${cur}）`);
+        performAutoUpdate(data.version);
       } else if (!silent) {
         toast(`✅ 目前已是最新版本 ${cur}`);
       }
@@ -165,5 +223,5 @@ window.SHIN_UI = (function () {
     requestAnimationFrame(tick);
   }
 
-  return { onTap, openModal, closeModal, toast, showPopoverAt, hidePopover, playStory, initPwaAndAutoUpdate, checkVersionOnline, startTitleParticles };
+  return { onTap, openModal, closeModal, toast, showPopoverAt, hidePopover, playStory, renderTitleHeroStage, initPwaAndAutoUpdate, checkVersionOnline, startTitleParticles };
 })();

@@ -63,6 +63,18 @@ window.SHIN_AUTOTEST = (function () {
     // 10. 戰敗里程碑保留＋滿3波敗戰軍功章檢核
     add("防卡關里程碑與軍功章", rNoBar.medalsEarned > 0 && rNoBar.milestonesHit >= 1, `新手止步W${rNoBar.cleared}→獲里程碑${rNoBar.milestonesHit}次＋🎖️${rNoBar.medalsEarned}`);
 
+    // 11. 棋盤路線拓撲檢核（確保無任何併排黏合路塊、每段折返皆由高台乾淨隔開）
+    const pathClean = D.stages.every(st => {
+      const p = st.path;
+      for (let i = 0; i < p.length; i++) {
+        for (let j = i + 2; j < p.length; j++) {
+          if (Math.abs(p[i][0] - p[j][0]) + Math.abs(p[i][1] - p[j][1]) === 1) return false;
+        }
+      }
+      return true;
+    });
+    add("棋盤路線零黏合拓撲", pathClean, D.stages.map(s => `${s.cols}×${s.rows}(路${s.path.length})`).join(" · "));
+
     return checks;
   }
 
