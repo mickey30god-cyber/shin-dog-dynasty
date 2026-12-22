@@ -1,5 +1,4 @@
 window.SHIN_UI = (function () {
-  let deferredInstallPrompt = null;
   let swReg = null;
 
   // 根治 iOS Safari 點按鈕需要點好幾次的問題：統一使用防連擊快觸綁定
@@ -77,17 +76,10 @@ window.SHIN_UI = (function () {
     ov.classList.remove("hidden");
   }
 
-  // Google Chrome 一鍵下載 (PWA) + 自動檢查更新機制
+  // 保留標準 Chrome 原生安裝能力（不攔截 beforeinstallprompt，讓瀏覽器自動出現原生下載／安裝圖示）+ 自動檢查更新
   function initPwaAndAutoUpdate() {
-    window.addEventListener("beforeinstallprompt", (e) => {
-      e.preventDefault();
-      deferredInstallPrompt = e;
-      const b = document.getElementById("btnInstallApp");
-      if (b) b.textContent = "📲 一鍵下載 App";
-    });
     window.addEventListener("appinstalled", () => {
-      deferredInstallPrompt = null;
-      toast("✅ 已安裝《真•犬國無雙》到手機桌面！");
+      toast("✅ 已安裝《真•犬國無雙》到桌面！");
     });
 
     if ("serviceWorker" in navigator) {
@@ -144,28 +136,6 @@ window.SHIN_UI = (function () {
     }
   }
 
-  async function triggerInstallApp() {
-    if (deferredInstallPrompt) {
-      deferredInstallPrompt.prompt();
-      const ch = await deferredInstallPrompt.userChoice;
-      if (ch && ch.outcome === "accepted") toast("🎉 正在安裝 Q 版犬關羽捷徑到桌面！");
-      deferredInstallPrompt = null;
-      return;
-    }
-    const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent);
-    openModal("📲 下載《真•犬國無雙》到手機桌面", `
-      <div class="cardPanel" style="text-align:center">
-        <img src="icons/icon-192.png" alt="犬關羽" style="width:72px;height:72px;border-radius:16px;border:2px solid #eab955;margin-bottom:6px">
-        <div><b>桌面捷徑圖示：Q 版灰貴賓・犬關羽</b></div>
-      </div>
-      <div class="cardPanel">
-        ${isIos
-          ? "<b>🍎 iPhone / iPad Safari 安裝步驟：</b><br>1. 點擊瀏覽器底部正中央的「<b>分享（方框向上箭頭）</b>」<br>2. 往下滑點選「<b>加入主畫面</b>」→ 按右上「新增」即可！"
-          : "<b>🤖 Android Chrome / 電腦 Chrome 安裝步驟：</b><br>1. 點擊 Chrome 右上角「<b>⋮ 選單</b>」<br>2. 點選「<b>安裝應用程式</b>」或「<b>加到主畫面</b>」即可享受滿版獨立 App 體驗！"}
-      </div>
-    `);
-  }
-
   function startTitleParticles(isPausedFn) {
     const cv = document.getElementById("titleBgCanvas");
     if (!cv) return;
@@ -195,5 +165,5 @@ window.SHIN_UI = (function () {
     requestAnimationFrame(tick);
   }
 
-  return { onTap, openModal, closeModal, toast, showPopoverAt, hidePopover, playStory, initPwaAndAutoUpdate, checkVersionOnline, triggerInstallApp, startTitleParticles };
+  return { onTap, openModal, closeModal, toast, showPopoverAt, hidePopover, playStory, initPwaAndAutoUpdate, checkVersionOnline, startTitleParticles };
 })();

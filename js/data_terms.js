@@ -1,5 +1,5 @@
 window.SHIN_DATA = (function () {
-  const version = "v0.1.4";
+  const version = "v0.1.5";
   const storageKey = "shinDog_v1_save";
 
   // 統一五元素定義與相剋循環：火 → 冰 → 風 → 岩 → 雷 → 火
@@ -16,8 +16,8 @@ window.SHIN_DATA = (function () {
   function getElemMult(atkElem, defElem) {
     const a = ELEMENTS[atkElem], d = ELEMENTS[defElem];
     if (!a || !d) return { mult: 1.0, state: "normal" };
-    if (a.beats === d.id) return { mult: 1.45, state: "strong" };
-    if (d.beats === a.id) return { mult: 0.65, state: "weak" };
+    if (a.beats === d.id) return { mult: 1.50, state: "strong" };
+    if (d.beats === a.id) return { mult: 0.60, state: "weak" };
     return { mult: 1.0, state: "normal" };
   }
 
@@ -135,18 +135,18 @@ window.SHIN_DATA = (function () {
       const elem = elemOrder[(w - 1) % elemOrder.length];
       const isBoss = w === 20;
       const isElite = w === 5 || w === 10 || w === 15;
-      const count = isBoss ? 1 : (isElite ? 6 + Math.floor(w * 0.4) : 5 + Math.floor(w * 0.55));
-      const baseHp = Math.round((12 + w * 4.2 + (w * w) * 0.28) * scale);
-      const shield = (w >= 4 && (w % 3 === 1 || isElite || isBoss)) ? Math.round(baseHp * (isBoss ? 0.55 : 0.45)) : 0;
-      const armor = (w >= 6 && (w % 4 === 2 || isElite || isBoss)) ? 0.30 : 0;
+      const count = isBoss ? 1 : (isElite ? 7 + Math.floor(w * 0.35) : 5 + Math.floor(w * 0.55));
+      const baseHp = Math.round((11 + w * 4.4 + (w * w) * 0.36) * scale);
+      const shield = (w >= 4 && (w % 3 === 1 || isElite || isBoss)) ? Math.round(baseHp * (isBoss ? 0.65 : (isElite ? 0.55 : 0.45))) : 0;
+      const armor = (w >= 6 && (w % 4 === 2 || isElite || isBoss)) ? 0.32 : 0;
       const flying = (w >= 7 && w % 5 === 3);
       out.push({
         wave: w, elem, count, isBoss, isElite,
-        hp: isBoss ? Math.round(baseHp * 3.4) : (isElite ? Math.round(baseHp * 1.45) : baseHp),
+        hp: isBoss ? Math.round(baseHp * 3.8) : (isElite ? Math.round(baseHp * 1.38) : baseHp),
         shield, armor, flying,
-        speed: isBoss ? 0.34 : (flying ? 0.62 : 0.48), // 放慢行軍節奏，絕不一下結束
-        spawnGap: isBoss ? 1.5 : Math.max(0.85, 1.35 - w * 0.02),
-        goldPerKill: isBoss ? 50 : (isElite ? 12 : 7)
+        speed: isBoss ? 0.45 : (flying ? 0.78 : 0.62), // 依 v0.1.4 實測精調，每波約 20~35s 節奏最耐玩
+        spawnGap: isBoss ? 1.5 : Math.max(0.68, 1.15 - w * 0.02),
+        goldPerKill: isBoss ? 55 : (isElite ? 13 : 8)
       });
     }
     return out;
@@ -168,7 +168,7 @@ window.SHIN_DATA = (function () {
         img: "assets/story/prologue_meteor.jpg",
         lines: [
           { spk: "旁白（說書犬）", txt: "黃昏的桃園犬村飄著烤肉香——突然一顆紫黑魔氣罐頭從天砸翻烤爐，五元素黃巾妖獸傾巢而出！" },
-          { spk: "灰貴賓・關羽", txt: "鼠輩還分五行屬性？看清楚上方【🔥→❄️→🌪️→🪨→⚡】相剋環，剋屬打下去痛 1.45 倍！" },
+          { spk: "灰貴賓・關羽", txt: "鼠輩還分五行屬性？看清楚上方【🔥→❄️→🌪️→🪨→⚡】相剋環，剋屬打下去痛 1.5 倍！" },
           { spk: "薩摩耶・劉備", txt: "主公，全軍初始還沒蓋兵營所以場上乾淨無小兵；點空高台招將、下方中軍帥帳放輔助，一起撐過 20 波帶木材回家！" }
         ],
         cta: "⚔️ 拔刀開戰！"
@@ -194,7 +194,7 @@ window.SHIN_DATA = (function () {
         [1,5],[1,6],[1,7],[2,7],[3,7],[4,7],[5,7],[6,7],
         [6,8],[6,9],[5,9],[4,9],[3,9],[3,10],[3,11]
       ],
-      waves: build20Waves(["ice", "fire", "earth", "wind", "thunder"], 1.38),
+      waves: build20Waves(["ice", "fire", "earth", "wind", "thunder"], 1.34),
       introStory: {
         title: "第二章・雙橋會師",
         img: "assets/heroes/demon/lubu_demon.png",
@@ -216,14 +216,14 @@ window.SHIN_DATA = (function () {
   ];
 
   const ENCYCLOPEDIA = [
-    { cat: "屬性相剋", name: "🔥→❄️→🌪️→🪨→⚡→🔥", desc: "單循環五行相剋：剋制造成 1.45× 暴痛傷害、被剋僅 0.65×（灰字刮痧）。戰場上方常駐相剋環與本波／下波屬性預告。" },
+    { cat: "屬性相剋", name: "🔥→❄️→🌪️→🪨→⚡→🔥", desc: "單循環五行相剋：剋制造成 1.50× 暴痛傷害、被剋僅 0.60×（灰字刮痧）。戰場上方常駐相剋環與本波／下波屬性預告。" },
     { cat: "精簡數值", name: "📐 攻擊從 1 起跳", desc: "全軍攻擊力從 1～5 精緻起步，裝備加 +1～+7，徹底杜絕後期膨脹到幾億幾aa 的無感數字。" },
     { cat: "自由布陣", name: "⚔️ 無限彈性不鎖人", desc: "不限制同名武將數量、也不鎖出戰名單，想玩百花齊放或複製人軍團都行，靠屬性相剋與職責搭配決勝。" },
     { cat: "兵營規則", name: "⛺ 蓋兵營才派下班小兵", desc: "開局乾淨無小兵！在犬村蓋好【⛺護國兵營】後，出征每將限派 1 隻犬兵（重盾只擋 1 隻），時間到沿路走回帥門下班。" },
     { cat: "裝備鍛造", name: "⚒️ 固定＋隨機詞條 & 搞笑裝", desc: "鍛造坊隨機打造 4 大部位（武器／護甲／坐騎／搞笑飾品），含固定主屬性與隨機副詞條；做出同名裝會跳新舊比較，自己決定留或拆。" },
     { cat: "防卡關", name: "🎖️ 里程碑獎勵 ＋ 敗戰軍功章", desc: "每撐過第 5/10/15/20 波即時結算物資；滿 3 波戰敗送【軍功章】與戰術診斷，可到主公府換剋屬便當與鍛造券精準破關，不用苦農。" },
     { cat: "終局走向", name: "🌀 20 波後的終局藍圖", desc: "① 無盡魔潮（第 21 波起無限挑戰）；② 週替換鬼神詞綴試煉；③ 雙人合作＆雙人 PK 公平數值壓縮排位賽。" },
-    { cat: "系統", name: "📲 Chrome 下載與自動更新", desc: "支援 Chrome 一鍵下載為獨立 App（Q 版犬關羽捷徑圖示），並自動檢查 version.json 提示熱更新；獨立存檔 shinDog_v1_save 絕不動舊版。" }
+    { cat: "系統", name: "📲 Chrome 下載與自動更新", desc: "支援 Chrome 瀏覽器原生下載／安裝為獨立 App（Q 版犬關羽捷徑圖示），並自動檢查 version.json 提示熱更新；獨立存檔 shinDog_v1_save 絕不動舊版。" }
   ];
 
   return {

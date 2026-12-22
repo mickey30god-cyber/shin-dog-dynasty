@@ -308,12 +308,17 @@ window.SHIN_BOARD_GFX = (function () {
       ctx.font = `${Math.max(9, Math.round(lay.cell * 0.2))}px sans-serif`; ctx.textAlign = "center";
       ctx.fillText(elDef.ico, ux + rad * 0.78, uy - rad * 0.62);
 
-      // 底部等級牌
+      // 底部等級牌 ＋ 魔氣充能條（滿 100 閃紅金光提示可點開 14 秒魔化爆發！）
       ctx.fillStyle = "rgba(14, 12, 10, 0.9)";
-      rrect(ctx, ux - rad, uy + rad * 0.44, rad * 2, 12, 5); ctx.fill();
-      ctx.fillStyle = u.demon ? "#ff9fb2" : "#ffe699";
+      rrect(ctx, ux - rad, uy + rad * 0.40, rad * 2, 12, 5); ctx.fill();
+      ctx.fillStyle = u.demon ? "#ff9fb2" : ((u.rage || 0) >= 100 ? "#ffdf70" : "#ffe699");
       ctx.font = "900 9px sans-serif"; ctx.textAlign = "center";
-      ctx.fillText((u.demon ? "🩸" : "") + "Lv." + (u.lv || 1), ux, uy + rad * 0.44 + 9.2);
+      ctx.fillText((u.demon ? "🩸" : ((u.rage || 0) >= 100 ? "⚡" : "")) + "Lv." + (u.lv || 1), ux, uy + rad * 0.40 + 9.2);
+      const rPct = u.demon ? Math.max(0, (u.demonTimer || 0) / 14) : Math.min(1, (u.rage || 0) / 100);
+      ctx.fillStyle = "rgba(0,0,0,0.75)";
+      ctx.fillRect(ux - rad * 0.85, uy + rad * 0.40 + 13, rad * 1.7, 3);
+      ctx.fillStyle = u.demon ? "#ff3b6b" : (rPct >= 1 ? "#ffe066" : "#b56bff");
+      ctx.fillRect(ux - rad * 0.85, uy + rad * 0.40 + 13, rad * 1.7 * rPct, 3);
     }
 
     // 9. 華麗手遊級攻擊特效（刀弧、雷電鏈、火環、冰爆、岩震、破盾藍晶粒子）
