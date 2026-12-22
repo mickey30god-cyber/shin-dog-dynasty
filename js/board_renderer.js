@@ -20,7 +20,67 @@ window.SHIN_BOARD_GFX = (function () {
     ctx.arcTo(x, y, x + w, y, rr); ctx.closePath();
   }
 
-  // 無外框滿版自適應：依裝置比例把棋盤撐到極致（兼顧上方浮動膠囊不遮到敵門）
+  // RO 仙境傳說經典多尖角漫畫爆炸暴擊底框！
+  function drawRoCritBurst(ctx, x, y, radius, scale) {
+    const spikes = 10;
+    const outerR = radius * scale;
+    const innerR = outerR * 0.56;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.beginPath();
+    for (let i = 0; i < spikes * 2; i++) {
+      const r = (i % 2 === 0) ? outerR : innerR;
+      const ang = (i * Math.PI) / spikes - Math.PI / 2;
+      const px = Math.cos(ang) * r * 1.28;
+      const py = Math.sin(ang) * r * 0.88;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    const g = ctx.createRadialGradient(0, 0, 2, 0, 0, outerR * 1.2);
+    g.addColorStop(0, "#fff8b8");
+    g.addColorStop(0.55, "#ffae24");
+    g.addColorStop(1, "#e62e1e");
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.strokeStyle = "#5c0b05";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 六角流光水藍能量護盾罩
+  function drawHexShield(ctx, x, y, rad, timeSec, ratio, hitPulse) {
+    ctx.save();
+    ctx.translate(x, y);
+    const r = rad * (1.28 + (hitPulse > 0 ? 0.14 * hitPulse : 0));
+    const g = ctx.createRadialGradient(0, 0, rad * 0.4, 0, 0, r);
+    g.addColorStop(0, "rgba(80, 225, 255, 0.04)");
+    g.addColorStop(0.75, `rgba(76, 224, 255, ${0.24 + ratio * 0.18})`);
+    g.addColorStop(1, "rgba(175, 250, 255, 0.85)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+
+    // 旋轉六角晶格框
+    ctx.rotate(timeSec * 0.8);
+    ctx.strokeStyle = hitPulse > 0 ? "#ffffff" : "rgba(130, 245, 255, 0.88)";
+    ctx.lineWidth = hitPulse > 0 ? 2.4 : 1.5;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI / 3) * i;
+      const px = Math.cos(a) * r, py = Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.stroke();
+
+    // 內環弧光
+    ctx.rotate(-timeSec * 1.8);
+    ctx.strokeStyle = "rgba(220, 255, 255, 0.72)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.82, 0, Math.PI * 0.75); ctx.stroke();
+    ctx.restore();
+  }
+
   function computeLayout(canvas, cols, rows, powerSaver) {
     const maxDpr = powerSaver ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     const rect = canvas.getBoundingClientRect();
@@ -30,7 +90,7 @@ window.SHIN_BOARD_GFX = (function () {
       canvas.width = Math.floor(cw * maxDpr);
       canvas.height = Math.floor(ch * maxDpr);
     }
-    const padX = 2, padTop = 28, padBot = 6;
+    const padX = 2, padTop = 6, padBot = 4;
     const cell = Math.max(18, Math.floor(Math.min((cw - padX * 2) / cols, (ch - padTop - padBot) / rows)));
     const bw = cell * cols, bh = cell * rows;
     const ox = Math.floor((cw - bw) / 2);
@@ -42,17 +102,17 @@ window.SHIN_BOARD_GFX = (function () {
     const h = 5.5;
     const ratio = Math.max(0, Math.min(1, hp / Math.max(1, maxHp)));
     const gRatio = Math.max(0, Math.min(1, ghostHp / Math.max(1, maxHp)));
-    ctx.fillStyle = "rgba(8, 7, 6, 0.88)";
+    ctx.fillStyle = "rgba(8, 7, 6, 0.9)";
     ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
     if (gRatio > ratio) { ctx.fillStyle = "#ff9d3b"; ctx.fillRect(x, y, w * gRatio, h); }
     ctx.fillStyle = healFlash > 0 ? "#52ffab" : "#e8453c";
     ctx.fillRect(x, y, w * ratio, h);
     ctx.fillStyle = "rgba(255,255,255,0.28)";
-    ctx.fillRect(x, y, w * ratio, 1.4);
+    ctx.fillRect(x, y, w * ratio, 1.3);
     if (shield > 0) {
-      const sr = Math.max(0.12, Math.min(1, shield / Math.max(1, maxShield || shield)));
-      ctx.strokeStyle = "#6ef0ff"; ctx.lineWidth = 1.6;
-      ctx.strokeRect(x - 1.5, y - 1.5, w * sr + 3, h + 3);
+      const sr = Math.max(0.1, Math.min(1, shield / Math.max(1, maxShield || shield)));
+      ctx.fillStyle = "#6ef0ff";
+      ctx.fillRect(x, y - 3, w * sr, 2.5);
     }
   }
 
@@ -63,14 +123,13 @@ window.SHIN_BOARD_GFX = (function () {
     ctx.save();
     ctx.scale(lay.dpr, lay.dpr);
 
-    // 1. 無邊框自然延展水墨青石地景（左右多餘區自動無縫延伸草坡竹影，絕不出現死板黑框！）
-    const bgG = ctx.createRadialGradient(lay.cw * 0.5, lay.ch * 0.45, 30, lay.cw * 0.5, lay.ch * 0.5, Math.max(lay.cw, lay.ch) * 0.78);
+    // 1. 無邊框自然延展青石地景（直接吃滿整個螢幕）
+    const bgG = ctx.createRadialGradient(lay.cw * 0.5, lay.ch * 0.45, 30, lay.cw * 0.5, lay.ch * 0.5, Math.max(lay.cw, lay.ch) * 0.8);
     bgG.addColorStop(0, opts && opts.isPvpEnemy ? "#2b1c1c" : "#223427");
-    bgG.addColorStop(1, opts && opts.isPvpEnemy ? "#140c0c" : "#111a14");
+    bgG.addColorStop(1, opts && opts.isPvpEnemy ? "#130b0b" : "#101913");
     ctx.fillStyle = bgG;
     ctx.fillRect(0, 0, lay.cw, lay.ch);
 
-    // 外圍淡雅無縫格紋延展至螢幕邊緣
     ctx.strokeStyle = "rgba(180, 230, 195, 0.045)";
     ctx.lineWidth = 1;
     const startX = lay.ox % lay.cell, startY = lay.oy % lay.cell;
@@ -80,7 +139,7 @@ window.SHIN_BOARD_GFX = (function () {
     const pathSet = new Set(stage.path.map(([c, r]) => `${c},${r}`));
     const depth = Math.max(4, Math.round(lay.cell * 0.13));
 
-    // 2. 逐列繪製 2.5D 立體格子（下凹石道 vs 隆起翡翠高台）
+    // 2. 2.5D 立體格子
     for (let r = 0; r < stage.rows; r++) {
       for (let c = 0; c < stage.cols; c++) {
         const x = lay.ox + c * lay.cell, y = lay.oy + r * lay.cell, s = lay.cell;
@@ -98,8 +157,7 @@ window.SHIN_BOARD_GFX = (function () {
           ctx.strokeStyle = "rgba(255, 232, 185, 0.08)";
           ctx.strokeRect(x + 1.5, y + 1.5, s - 3, s - 3);
         } else {
-          const pad = 1.5;
-          const bx = x + pad, by = y + pad, bw = s - pad * 2, bh = s - pad * 2;
+          const pad = 1.5, bx = x + pad, by = y + pad, bw = s - pad * 2, bh = s - pad * 2;
           rrect(ctx, bx, by + 2, bw, bh, 5);
           ctx.fillStyle = "#121f17"; ctx.fill();
 
@@ -114,7 +172,7 @@ window.SHIN_BOARD_GFX = (function () {
           ctx.lineWidth = isSel ? 2 : 1; ctx.stroke();
 
           if (!opts.isPartner && !board.units.some(u => !u.isSupport && u.c === c && u.r === r)) {
-            ctx.fillStyle = isSel ? "rgba(255,229,127,0.75)" : "rgba(215,248,224,0.16)";
+            ctx.fillStyle = isSel ? "rgba(255,229,127,0.78)" : "rgba(215,248,224,0.16)";
             ctx.beginPath(); ctx.arc(bx + bw / 2, topY + (bh - depth * 0.28) / 2, Math.max(2, s * 0.075), 0, Math.PI * 2); ctx.fill();
           }
         }
@@ -123,16 +181,15 @@ window.SHIN_BOARD_GFX = (function () {
 
     // 3. 流動行軍虛線
     ctx.save();
-    ctx.strokeStyle = "rgba(234, 185, 85, 0.26)";
+    ctx.strokeStyle = "rgba(234, 185, 85, 0.25)";
     ctx.lineWidth = Math.max(2, lay.cell * 0.055);
-    ctx.setLineDash([6, 8]); ctx.lineDashOffset = -timeSec * 24;
+    ctx.setLineDash([6, 8]); ctx.lineDashOffset = -timeSec * 22;
     ctx.beginPath();
     stage.path.forEach(([c, r], idx) => {
       const px = lay.ox + (c + 0.5) * lay.cell, py = lay.oy + (r + 0.5) * lay.cell;
       if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     });
-    ctx.stroke();
-    ctx.restore();
+    ctx.stroke(); ctx.restore();
 
     // 4. 敵門 & 帥門光陣
     const [sc0, sr0] = stage.path[0], [scE, srE] = stage.path[stage.path.length - 1];
@@ -147,7 +204,7 @@ window.SHIN_BOARD_GFX = (function () {
     ctx.beginPath(); ctx.arc(gxE, gyE, lay.cell * 0.4 * pulse, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = "#b8ffdc"; ctx.fillText("帥門", gxE, gyE + 4);
 
-    // 5. 選取武將時高亮攻擊格
+    // 5. 選取武將高亮攻擊範圍格
     if (opts && opts.selUnit && !opts.selUnit.isSupport) {
       const su = opts.selUnit, sh = D.heroes.find(x => x.id === su.heroId);
       if (sh) {
@@ -162,7 +219,7 @@ window.SHIN_BOARD_GFX = (function () {
       }
     }
 
-    // 6. 路面犬兵與後勤犬
+    // 6. 路面犬兵與後勤犬（有蓋護國兵營或帥帳輔助才會出現）
     for (const u of board.units) {
       const s = u.soldier;
       if (!s || !s.active) continue;
@@ -181,39 +238,57 @@ window.SHIN_BOARD_GFX = (function () {
       ctx.fillText(s.returning ? "下班" : (u.isSupport ? "後勤" : "兵"), cx, cy + 3);
     }
 
-    // 7. 敵軍
+    // 7. 敵軍（帶統一屬性標誌＋六角水藍護盾特效＋3D殘影血條）
     for (const e of board.enemies) {
       const pIdx = Math.max(0, Math.min(stage.path.length - 1, e.pathIdx));
       const i0 = Math.floor(pIdx), i1 = Math.min(stage.path.length - 1, i0 + 1), f = pIdx - i0;
       const ex = (stage.path[i0][0] * (1 - f) + stage.path[i1][0] * f + 0.5) * lay.cell + lay.ox;
       const ey = (stage.path[i0][1] * (1 - f) + stage.path[i1][1] * f + 0.5) * lay.cell + lay.oy;
-      const bob = Math.abs(Math.sin(timeSec * 8 + e.id)) * 2.5;
-      const rad = lay.cell * (e.isBoss ? 0.35 : 0.24);
-      const sx = e.hitShake > 0 ? (Math.random() - 0.5) * 4 : 0;
+      const bob = Math.abs(Math.sin(timeSec * 7 + e.id)) * (e.flying ? 5 : 2.5);
+      const rad = lay.cell * (e.isBoss ? 0.36 : (e.isElite ? 0.30 : 0.24));
+      const sx = e.hitShake > 0 ? (Math.random() - 0.5) * 4.5 : 0;
+      const elDef = D.ELEMENTS[e.elem] || D.ELEMENTS.earth;
 
       ctx.fillStyle = "rgba(0,0,0,0.48)";
-      ctx.beginPath(); ctx.ellipse(ex, ey + rad * 0.8, rad * 0.9, rad * 0.38, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = e.isBoss ? "#c9312a" : (e.isPvpSent ? "#9c3bd4" : (e.shield > 0 ? "#2e96c4" : "#8c6142"));
+      ctx.beginPath(); ctx.ellipse(ex, ey + rad * 0.85, rad * 0.9, rad * 0.38, 0, 0, Math.PI * 2); ctx.fill();
+
+      const eg = ctx.createRadialGradient(ex - rad * 0.3, ey - bob - rad * 0.3, 2, ex, ey - bob, rad);
+      if (e.isBoss) { eg.addColorStop(0, "#ff6859"); eg.addColorStop(1, "#6b1111"); }
+      else if (e.isPvpSent) { eg.addColorStop(0, "#d46bff"); eg.addColorStop(1, "#4b136e"); }
+      else { eg.addColorStop(0, elDef.color); eg.addColorStop(1, "#2a201a"); }
+      ctx.fillStyle = eg;
       ctx.beginPath(); ctx.arc(ex + sx, ey - bob, rad, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = e.hitFlash > 0 ? "#fff" : "rgba(255,240,210,0.5)"; ctx.lineWidth = 1.4; ctx.stroke();
-      ctx.fillStyle = "#fff"; ctx.font = `900 ${Math.max(8, Math.round(lay.cell * 0.2))}px sans-serif`; ctx.textAlign = "center";
-      ctx.fillText(e.isBoss ? "王" : (e.isPvpSent ? "魔" : (e.shield > 0 ? "盾" : "鼠")), ex + sx, ey - bob + 3.5);
-      drawHpBar3D(ctx, ex - rad * 1.15, ey - rad - 9, rad * 2.3, e.hp, e.maxHp, e.ghostHp, 0, e.shield, e.maxShield);
+      ctx.strokeStyle = e.hitFlash > 0 ? "#ffffff" : "rgba(255,240,210,0.55)";
+      ctx.lineWidth = e.hitFlash > 0 ? 2.4 : 1.3; ctx.stroke();
+
+      // 統一屬性小徽章在怪物本體中央
+      ctx.font = `${Math.max(10, Math.round(lay.cell * 0.24))}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillText(e.isBoss ? "👹" : (e.flying ? "🦇" : elDef.ico), ex + sx, ey - bob + 4);
+
+      // 優化六角水藍護盾罩
+      if (e.shield > 0) {
+        drawHexShield(ctx, ex + sx, ey - bob, rad, timeSec, e.shield / Math.max(1, e.maxShield), e.shieldHit || 0);
+      }
+
+      drawHpBar3D(ctx, ex - rad * 1.15, ey - rad - 11, rad * 2.3, e.hp, e.maxHp, e.ghostHp, 0, e.shield, e.maxShield);
     }
 
-    // 8. 高台犬武將
+    // 8. 高台犬武將（帶統一元素徽章＋等級＋魔化黑紅光焰）
     for (const u of board.units) {
       if (u.isSupport) continue;
       const h = D.heroes.find(x => x.id === u.heroId);
       if (!h) continue;
+      const elDef = D.ELEMENTS[h.elem] || D.ELEMENTS.wind;
       const ux = lay.ox + (u.c + 0.5) * lay.cell;
       const uy = lay.oy + (u.r + 0.5) * lay.cell - Math.round(depth * 0.32);
       const rad = lay.cell * 0.35;
       const recoil = u.atkAnim > 0 ? Math.sin(u.atkAnim * Math.PI * 5) * 3.5 : 0;
 
       if (u.demon) {
-        ctx.fillStyle = "rgba(235, 42, 82, 0.28)";
-        ctx.beginPath(); ctx.arc(ux, uy, rad * 1.24, 0, Math.PI * 2); ctx.fill();
+        const dp = 1 + Math.sin(timeSec * 9) * 0.08;
+        ctx.fillStyle = "rgba(235, 42, 82, 0.32)";
+        ctx.beginPath(); ctx.arc(ux, uy, rad * 1.26 * dp, 0, Math.PI * 2); ctx.fill();
       }
       ctx.fillStyle = "rgba(0,0,0,0.5)";
       ctx.beginPath(); ctx.ellipse(ux, uy + rad * 0.78, rad * 0.88, rad * 0.36, 0, 0, Math.PI * 2); ctx.fill();
@@ -225,32 +300,102 @@ window.SHIN_BOARD_GFX = (function () {
         const cg = ctx.createRadialGradient(ux - rad * 0.3, uy - rad * 0.3 - recoil, 2, ux, uy - recoil, rad);
         cg.addColorStop(0, u.demon ? "#ff4c6d" : h.color); cg.addColorStop(1, u.demon ? "#3b0a18" : "#15201b");
         ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(ux, uy - recoil, rad, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = u.demon ? "#ff829b" : "#ffe082"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.strokeStyle = u.demon ? "#ff829b" : elDef.color; ctx.lineWidth = 2; ctx.stroke();
         ctx.fillStyle = "#fff9eb"; ctx.font = `900 ${Math.max(9, Math.round(lay.cell * 0.23))}px sans-serif`; ctx.textAlign = "center";
         ctx.fillText(h.name, ux, uy + 3.5 - recoil);
       }
-      ctx.fillStyle = "rgba(14, 12, 10, 0.88)";
+      // 右上角統一元素小圓標
+      ctx.font = `${Math.max(9, Math.round(lay.cell * 0.2))}px sans-serif`; ctx.textAlign = "center";
+      ctx.fillText(elDef.ico, ux + rad * 0.78, uy - rad * 0.62);
+
+      // 底部等級牌
+      ctx.fillStyle = "rgba(14, 12, 10, 0.9)";
       rrect(ctx, ux - rad, uy + rad * 0.44, rad * 2, 12, 5); ctx.fill();
       ctx.fillStyle = u.demon ? "#ff9fb2" : "#ffe699";
       ctx.font = "900 9px sans-serif"; ctx.textAlign = "center";
       ctx.fillText((u.demon ? "🩸" : "") + "Lv." + (u.lv || 1), ux, uy + rad * 0.44 + 9.2);
     }
 
-    // 9. 刀光與跳字
-    for (const b of board.beams) {
-      ctx.save(); ctx.globalAlpha = Math.max(0, b.life / b.maxLife);
-      ctx.strokeStyle = b.color; ctx.lineWidth = b.width || 2.5; ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(lay.ox + (b.c1 + 0.5) * lay.cell, lay.oy + (b.r1 + 0.5) * lay.cell);
-      ctx.lineTo(lay.ox + (b.c2 + 0.5) * lay.cell, lay.oy + (b.r2 + 0.5) * lay.cell);
-      ctx.stroke(); ctx.restore();
+    // 9. 華麗手遊級攻擊特效（刀弧、雷電鏈、火環、冰爆、岩震、破盾藍晶粒子）
+    for (const v of board.vfx) {
+      const p = 1 - Math.max(0, v.life / v.maxLife);
+      const alpha = Math.max(0, 1 - p);
+      const x1 = lay.ox + (v.c1 + 0.5) * lay.cell, y1 = lay.oy + (v.r1 + 0.5) * lay.cell;
+      const x2 = lay.ox + (v.c2 + 0.5) * lay.cell, y2 = lay.oy + (v.r2 + 0.5) * lay.cell;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      if (v.kind === "slash") {
+        // 風系青龍／鬼神半月刀弧
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        ctx.translate(x2, y2); ctx.rotate(ang);
+        ctx.strokeStyle = v.color; ctx.lineWidth = 5 * alpha + 1.5; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.arc(-lay.cell * 0.2, 0, lay.cell * (0.42 + p * 0.22), -0.95, 0.95); ctx.stroke();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2 * alpha;
+        ctx.beginPath(); ctx.arc(-lay.cell * 0.16, 0, lay.cell * (0.38 + p * 0.2), -0.8, 0.8); ctx.stroke();
+      } else if (v.kind === "lightning") {
+        // 雷系鋸齒電弧鏈＋落雷高光
+        ctx.strokeStyle = v.color; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(x1, y1);
+        for (let s = 1; s < 5; s++) {
+          const t = s / 5;
+          const jx = (Math.sin(v.seed * s * 13) * 10), jy = (Math.cos(v.seed * s * 17) * 10);
+          ctx.lineTo(x1 + (x2 - x1) * t + jx, y1 + (y2 - y1) * t + jy);
+        }
+        ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.4; ctx.stroke();
+      } else if (v.kind === "fire" || v.kind === "earth" || v.kind === "ice") {
+        // 火浪爆環 / 冰晶星芒 / 岩震衝擊圈
+        const rad = lay.cell * (0.22 + p * 0.62);
+        const rg = ctx.createRadialGradient(x2, y2, 2, x2, y2, rad);
+        rg.addColorStop(0, "rgba(255,255,255,0.85)");
+        rg.addColorStop(0.45, v.color);
+        rg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.arc(x2, y2, rad, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = v.color; ctx.lineWidth = 2.5 * alpha;
+        ctx.beginPath(); ctx.arc(x2, y2, rad, 0, Math.PI * 2); ctx.stroke();
+      } else if (v.kind === "shatter") {
+        // 破盾藍晶碎裂粒子飛散！
+        for (let k = 0; k < 8; k++) {
+          const a = (Math.PI * 2 * k) / 8 + v.seed;
+          const dist = lay.cell * (0.15 + p * 0.72);
+          const px = x2 + Math.cos(a) * dist, py = y2 + Math.sin(a) * dist;
+          ctx.fillStyle = k % 2 === 0 ? "#8ef6ff" : "#ffffff";
+          ctx.beginPath(); ctx.moveTo(px, py - 4); ctx.lineTo(px + 4, py); ctx.lineTo(px, py + 4); ctx.lineTo(px - 4, py); ctx.closePath(); ctx.fill();
+        }
+      } else if (v.kind === "spark") {
+        // 命中火花粒子
+        const px = x2 + v.vx * p * lay.cell, py = y2 + v.vy * p * lay.cell;
+        ctx.fillStyle = v.color;
+        ctx.beginPath(); ctx.arc(px, py, Math.max(1.5, 3.2 * alpha), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
     }
+
+    // 10. 戰鬥跳字（RO 經典爆炸暴擊框 + 剋制大字 + 被剋灰小字 + 補血翠綠上浮）
     for (const f of board.fxTexts) {
-      const fx = lay.ox + (f.cx + 0.5) * lay.cell + f.ox, fy = lay.oy + (f.cy + 0.5) * lay.cell + f.oy;
-      ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 2));
-      ctx.font = f.big ? "900 14px sans-serif" : "800 10.5px sans-serif"; ctx.textAlign = "center";
-      ctx.strokeStyle = "rgba(0,0,0,0.85)"; ctx.lineWidth = 2.8; ctx.strokeText(f.text, fx, fy);
-      ctx.fillStyle = f.color; ctx.fillText(f.text, fx, fy); ctx.restore();
+      const fx = lay.ox + (f.cx + 0.5) * lay.cell + f.ox;
+      const fy = lay.oy + (f.cy + 0.5) * lay.cell + f.oy;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 2.2));
+      if (f.isCrit) {
+        const popScale = f.life > 0.45 ? 1.2 : 1.0;
+        drawRoCritBurst(ctx, fx, fy - 4, 15, popScale);
+        ctx.font = "900 14.5px sans-serif";
+        ctx.textAlign = "center";
+        ctx.strokeStyle = "#3a0602"; ctx.lineWidth = 3.2;
+        ctx.strokeText(f.text, fx, fy + 1);
+        ctx.fillStyle = "#fff9d6";
+        ctx.fillText(f.text, fx, fy + 1);
+      } else {
+        ctx.font = f.big ? "900 13.5px sans-serif" : (f.isWeak ? "700 10px sans-serif" : "800 11.5px sans-serif");
+        ctx.textAlign = "center";
+        ctx.strokeStyle = "rgba(0,0,0,0.88)"; ctx.lineWidth = 2.6;
+        ctx.strokeText(f.text, fx, fy);
+        ctx.fillStyle = f.color;
+        ctx.fillText(f.text, fx, fy);
+      }
+      ctx.restore();
     }
 
     ctx.restore();

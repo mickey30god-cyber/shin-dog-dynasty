@@ -1,8 +1,25 @@
 {
   "name": "真•犬國無雙",
-  "short_name": "真犬國",
+  "short_name": "真犬國無雙",
+  "description": "水墨三國 2.5D 立體大棋盤塔防 × 32×32 自由生活技能犬村",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#0c100d",
-  "theme_color": "#0d110e"
+  "theme_color": "#0d110e",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }

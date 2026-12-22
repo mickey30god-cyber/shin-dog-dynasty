@@ -1,23 +1,13 @@
 window.SHIN_AUDIO = (function () {
   const PREF_KEY = "shinDog_v1_audio";
   let ctx = null;
-  let prefs = { bgmOn: true, sfxOn: true, bgmVol: 0.45, sfxVol: 0.65 };
+  let prefs = { bgmOn: true, sfxOn: true, bgmVol: 0.42, sfxVol: 0.65 };
   let bgmAudio = null;
   let curBgmKey = "";
-
-  try {
-    const raw = localStorage.getItem(PREF_KEY);
-    if (raw) prefs = Object.assign(prefs, JSON.parse(raw));
-  } catch (e) {}
-
-  function savePrefs() {
-    try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) {}
-  }
+  try { const raw = localStorage.getItem(PREF_KEY); if (raw) prefs = Object.assign(prefs, JSON.parse(raw)); } catch (e) {}
+  function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) {} }
   function unlock() {
-    if (!ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) ctx = new AC();
-    }
+    if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ctx = new AC(); }
     if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
   }
   function applyBgmVol() {
@@ -38,38 +28,34 @@ window.SHIN_AUDIO = (function () {
   }
   function playSfx(kind) {
     if (!prefs.sfxOn || prefs.sfxVol <= 0.01) return;
-    unlock();
-    if (!ctx) return;
-    const t = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
+    unlock(); if (!ctx) return;
+    const t = ctx.currentTime, osc = ctx.createOscillator(), g = ctx.createGain();
     osc.connect(g); g.connect(ctx.destination);
-    const v = 0.14 * prefs.sfxVol;
+    const v = 0.13 * prefs.sfxVol;
     if (kind === "forge") {
-      osc.type = "triangle"; osc.frequency.setValueAtTime(740, t); osc.frequency.exponentialRampToValueAtTime(320, t + 0.18);
+      osc.type = "triangle"; osc.frequency.setValueAtTime(760, t); osc.frequency.exponentialRampToValueAtTime(320, t + 0.16);
+      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+      osc.start(t); osc.stop(t + 0.18);
+    } else if (kind === "crit") {
+      osc.type = "sawtooth"; osc.frequency.setValueAtTime(560, t); osc.frequency.exponentialRampToValueAtTime(180, t + 0.11);
+      g.gain.setValueAtTime(v * 0.75, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+      osc.start(t); osc.stop(t + 0.12);
+    } else if (kind === "shatter") {
+      osc.type = "sine"; osc.frequency.setValueAtTime(1240, t); osc.frequency.exponentialRampToValueAtTime(420, t + 0.18);
       g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
       osc.start(t); osc.stop(t + 0.2);
-    } else if (kind === "crit") {
-      osc.type = "sawtooth"; osc.frequency.setValueAtTime(520, t); osc.frequency.exponentialRampToValueAtTime(170, t + 0.12);
-      g.gain.setValueAtTime(v * 0.8, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
-      osc.start(t); osc.stop(t + 0.13);
     } else if (kind === "demon") {
-      osc.type = "sawtooth"; osc.frequency.setValueAtTime(160, t); osc.frequency.exponentialRampToValueAtTime(540, t + 0.22);
-      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
-      osc.start(t); osc.stop(t + 0.24);
+      osc.type = "sawtooth"; osc.frequency.setValueAtTime(150, t); osc.frequency.exponentialRampToValueAtTime(560, t + 0.2);
+      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      osc.start(t); osc.stop(t + 0.22);
     } else {
-      osc.type = "sine"; osc.frequency.setValueAtTime(520, t); osc.frequency.exponentialRampToValueAtTime(760, t + 0.09);
-      g.gain.setValueAtTime(v * 0.7, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
-      osc.start(t); osc.stop(t + 0.1);
+      osc.type = "sine"; osc.frequency.setValueAtTime(520, t); osc.frequency.exponentialRampToValueAtTime(760, t + 0.08);
+      g.gain.setValueAtTime(v * 0.65, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+      osc.start(t); osc.stop(t + 0.09);
     }
   }
-  function setPrefs(patch) {
-    Object.assign(prefs, patch);
-    savePrefs();
-    applyBgmVol();
-  }
+  function setPrefs(patch) { Object.assign(prefs, patch); savePrefs(); applyBgmVol(); }
   function pauseAll() { if (bgmAudio) bgmAudio.pause(); }
   function resumeAll() { if (prefs.bgmOn && bgmAudio && curBgmKey) bgmAudio.play().catch(() => {}); }
-
   return { getPrefs: () => ({ ...prefs }), setPrefs, unlock, playBgm, playSfx, pauseAll, resumeAll };
 })();
