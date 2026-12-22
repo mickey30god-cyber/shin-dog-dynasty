@@ -1,15 +1,15 @@
-const CACHE = "shindog-pwa-v015";
+const CACHE = "shindog-pwa-v016";
 const CORE = [
   "./", "./index.html", "./manifest.json",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png",
-  "./css/style.css?v=0.1.5",
-  "./js/data_terms.js?v=0.1.5",
-  "./js/audio_engine.js?v=0.1.5",
-  "./js/board_renderer.js?v=0.1.5",
-  "./js/village_engine.js?v=0.1.5",
-  "./js/ui_shell.js?v=0.1.5",
-  "./js/autotest_sim.js?v=0.1.5",
-  "./js/game_v015.js?v=0.1.5"
+  "./css/style.css?v=0.1.6",
+  "./js/data_terms.js?v=0.1.6",
+  "./js/audio_engine.js?v=0.1.4",
+  "./js/board_renderer.js?v=0.1.6",
+  "./js/village_engine.js?v=0.1.4",
+  "./js/ui_shell.js?v=0.1.6",
+  "./js/autotest_sim.js?v=0.1.6",
+  "./js/game_v016.js?v=0.1.6"
 ];
 
 self.addEventListener("install", (e) => {
@@ -29,7 +29,6 @@ self.addEventListener("message", (e) => {
 
 self.addEventListener("fetch", (e) => {
   const url = e.request.url;
-  // version.json 與主頁採網路優先，確保自動檢查更新即時準確
   if (url.includes("version.json") || e.request.mode === "navigate") {
     e.respondWith(
       fetch(e.request, { cache: "no-store" })
