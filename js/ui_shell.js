@@ -1,4 +1,3 @@
-/* 真•犬國無雙 v0.1.1 — 跨平台 UI 介面與主畫面管理模組 */
 window.SHIN_UI = (function () {
   function openModal(title, html, onBind) {
     document.getElementById("modalTitle").textContent = title;
@@ -10,42 +9,62 @@ window.SHIN_UI = (function () {
   function closeModal() {
     document.getElementById("modalOverlay").classList.add("hidden");
   }
-  function enterGame(viewName) {
-    document.getElementById("titleScreen").classList.add("hidden");
-    document.getElementById("gameShell").classList.remove("hidden");
-    switchView(viewName || "march");
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.add("hidden"), 2000);
   }
-  function backToTitle() {
-    document.getElementById("gameShell").classList.add("hidden");
-    document.getElementById("titleScreen").classList.remove("hidden");
+  function hidePopover() {
+    const p = document.getElementById("gridPopover");
+    if (p) p.classList.add("hidden");
   }
-  function switchView(viewName) {
-    document.querySelectorAll(".tabBtn, .mNavBtn").forEach(b => {
-      b.classList.toggle("active", b.dataset.view === viewName);
-    });
-    document.querySelectorAll(".viewPanel").forEach(p => {
-      p.classList.toggle("active", p.id === "view" + viewName[0].toUpperCase() + viewName.slice(1));
-    });
-    if (typeof window.SHIN_ON_VIEW_CHANGE === "function") window.SHIN_ON_VIEW_CHANGE(viewName);
+  function showPopoverAt(stageEl, px, py, html, onBind) {
+    const pop = document.getElementById("gridPopover");
+    pop.innerHTML = html;
+    pop.classList.remove("hidden");
+    const sw = stageEl.clientWidth, sh = stageEl.clientHeight;
+    const pw = pop.offsetWidth || 280, ph = pop.offsetHeight || 190;
+    const left = Math.max(6, Math.min(sw - pw - 6, px - pw / 2));
+    let top = py - ph - 12;
+    if (top < 6) top = Math.min(sh - ph - 6, py + 18);
+    pop.style.left = left + "px";
+    pop.style.top = Math.max(6, top) + "px";
+    if (typeof onBind === "function") onBind(pop);
   }
-  function bindShell() {
-    document.getElementById("btnTitleMarch").onclick = () => enterGame("march");
-    document.getElementById("btnTitleVillage").onclick = () => enterGame("village");
-    document.getElementById("btnBackTitle").onclick = backToTitle;
-    document.getElementById("btnCloseModal").onclick = closeModal;
-    document.getElementById("modalOverlay").onclick = (e) => {
-      if (e.target.id === "modalOverlay") closeModal();
-    };
-    document.querySelectorAll("[data-open-view]").forEach(btn => {
-      btn.onclick = () => enterGame(btn.dataset.openView);
-    });
-    document.querySelectorAll(".tabBtn, .mNavBtn").forEach(btn => {
-      btn.onclick = () => switchView(btn.dataset.view);
-    });
-    const mTog = document.getElementById("btnToggleDrawerMarch");
-    if (mTog) mTog.onclick = () => document.getElementById("marchSide").classList.toggle("collapsed");
-    const vTog = document.getElementById("btnToggleDrawerVillage");
-    if (vTog) vTog.onclick = () => document.getElementById("villageSide").classList.toggle("collapsed");
+
+  // 主畫面微飄水墨桃花瓣動畫
+  function startTitleParticles() {
+    const cv = document.getElementById("titleBgCanvas");
+    if (!cv) return;
+    const ctx = cv.getContext("2d");
+    const petals = Array.from({ length: 28 }, () => ({
+      x: Math.random(), y: Math.random(),
+      vx: (Math.random() - 0.35) * 0.0005, vy: 0.0006 + Math.random() * 0.0009,
+      r: 3 + Math.random() * 4.5, a: 0.25 + Math.random() * 0.45, rot: Math.random() * 6
+    }));
+    function tick() {
+      const ts = document.getElementById("titleScreen");
+      if (!ts.classList.contains("hidden")) {
+        const w = cv.width = ts.clientWidth || 400;
+        const h = cv.height = ts.clientHeight || 700;
+        const g = ctx.createLinearGradient(0, 0, w, h);
+        g.addColorStop(0, "#121c17"); g.addColorStop(0.55, "#1f1b15"); g.addColorStop(1, "#12100e");
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        for (const p of petals) {
+          p.x = (p.x + p.vx + 1) % 1; p.y = (p.y + p.vy) % 1; p.rot += 0.02;
+          ctx.save();
+          ctx.translate(p.x * w, p.y * h); ctx.rotate(p.rot);
+          ctx.fillStyle = `rgba(255, 196, 210, ${p.a})`;
+          ctx.beginPath(); ctx.ellipse(0, 0, p.r * 1.6, p.r * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
   }
-  return { openModal, closeModal, enterGame, backToTitle, switchView, bindShell };
+
+  return { openModal, closeModal, toast, showPopoverAt, hidePopover, startTitleParticles };
 })();

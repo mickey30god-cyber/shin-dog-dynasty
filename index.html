@@ -5,163 +5,180 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="theme-color" content="#161412">
-  <title>真•犬國無雙 v0.1.1</title>
+  <meta name="theme-color" content="#0f1210">
+  <title>真•犬國無雙 v0.1.2</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="css/style.css?v=0.1.1">
+  <link rel="stylesheet" href="css/style.css?v=0.1.2">
 </head>
 <body>
   <div id="app">
-    <!-- ==================== 主畫面（Title Screen） ==================== -->
+    <!-- ==================== 主畫面（滿版立體水墨大氣首頁） ==================== -->
     <section id="titleScreen" class="titleScreen">
-      <div class="titleBackdrop"></div>
+      <canvas id="titleBgCanvas" class="titleBgCanvas"></canvas>
+      <div class="titleVignette"></div>
       <div class="titleCard">
-        <div class="titleBadgeRow">
-          <span class="pillGold">全新獨立企劃</span>
-          <span class="pillVer">v0.1.1</span>
+        <div class="titleTopTag">
+          <span class="sealBadge">全新獨立企劃</span>
+          <span class="verBadge">v0.1.2</span>
         </div>
         <h1 class="titleLogo">真•犬國無雙</h1>
-        <p class="titleSub">水墨三國 × 7×10 高台大棋盤 × 20×20 自由犬村</p>
+        <p class="titleSub">2.5D 立體青石大棋盤 × 自由拼磚犬村 × 支援雙人合作／PK</p>
 
-        <div class="titlePrimaryBtns">
-          <button id="btnTitleMarch" class="ctaBtn jade" type="button">
-            <span class="ctaIco">⚔️</span>
-            <span class="ctaTxt"><b>開始出征</b><small>7×10 棋盤・帶回木材</small></span>
+        <div class="titleHeroModes">
+          <button id="btnTitleSolo" class="heroModeBtn jade" type="button">
+            <span class="hmIco">⚔️</span>
+            <span class="hmTxt"><b>單人出征</b><small>7×10 立體高台棋盤・贏木材建村</small></span>
+            <span class="hmGo">▶</span>
           </button>
-          <button id="btnTitleVillage" class="ctaBtn amber" type="button">
-            <span class="ctaIco">🏡</span>
-            <span class="ctaTxt"><b>進入犬村</b><small>自由蓋房・自動入住</small></span>
+          <div class="titleDualRow">
+            <button id="btnTitleCoop" class="heroModeBtn teal" type="button">
+              <span class="hmIco">🤝</span>
+              <span class="hmTxt"><b>雙人合作</b><small>雙盤共守・AI模擬</small></span>
+            </button>
+            <button id="btnTitlePvp" class="heroModeBtn crimson" type="button">
+              <span class="hmIco">🔥</span>
+              <span class="hmTxt"><b>雙人 PK</b><small>殺怪互送・對決版面</small></span>
+            </button>
+          </div>
+          <button id="btnTitleVillage" class="heroModeBtn amber" type="button">
+            <span class="hmIco">🏡</span>
+            <span class="hmTxt"><b>進入犬村封地</b><small>20×20 滿版拼磚・自動入住・日夜打架</small></span>
+            <span class="hmGo">▶</span>
           </button>
         </div>
 
-        <div class="titleMenuGrid">
-          <button class="menuIconBtn" data-open-view="talent" type="button"><span>🌳</span><b>天賦樹</b></button>
-          <button class="menuIconBtn" data-open-view="story" type="button"><span>📖</span><b>故事</b></button>
-          <button class="menuIconBtn" data-open-view="glossary" type="button"><span>📜</span><b>名詞</b></button>
-          <button class="menuIconBtn" id="btnTitleSettings" type="button"><span>⚙️</span><b>設定</b></button>
+        <div class="titleQuickBar">
+          <button class="qBtn" data-open-modal="talent" type="button"><span>🌳</span><b>天賦樹</b></button>
+          <button class="qBtn" data-open-modal="story" type="button"><span>📖</span><b>故事</b></button>
+          <button class="qBtn" data-open-modal="glossary" type="button"><span>📜</span><b>名詞</b></button>
+          <button class="qBtn" id="btnTitleSettings" type="button"><span>⚙️</span><b>設定</b></button>
         </div>
-
-        <div class="titleFooter">
-          <span id="titleSaveHint">獨立存檔：shinDog_v1_save（不影響舊版）</span>
-        </div>
+        <div class="titleFootNote">獨立存檔 <code>shinDog_v1_save</code> · 舊版《犬國無雙》零影響封存</div>
       </div>
     </section>
 
-    <!-- ==================== 遊戲主框架（Header + Main + Mobile Bottom Nav） ==================== -->
+    <!-- ==================== 滿版遊戲主舞台（100dvh 零捲動） ==================== -->
     <div id="gameShell" class="gameShell hidden">
-      <header class="topBar">
-        <div class="topLeft">
-          <button id="btnBackTitle" class="iconBtn" type="button" title="回主畫面">🏠</button>
-          <span class="brandTitle">真•犬國無雙</span>
-          <span class="brandVer">v0.1.1</span>
+      <!-- 極簡懸浮頂部條（不浪費版面） -->
+      <header class="miniHud">
+        <div class="hudGroup left">
+          <button id="btnBackTitle" class="hudIconBtn" type="button" title="回主畫面">🏠</button>
+          <div class="modeSwitchPill">
+            <button id="btnGoMarch" class="msBtn active" type="button">⚔️出征</button>
+            <button id="btnGoVillage" class="msBtn" type="button">🏡犬村</button>
+          </div>
+          <div id="marchSubModePill" class="subModePill">
+            <button class="smBtn active" data-bmode="solo" type="button">單人</button>
+            <button class="smBtn" data-bmode="coop" type="button">🤝合作</button>
+            <button class="smBtn" data-bmode="pvp" type="button">🔥PK</button>
+          </div>
         </div>
-        <nav class="desktopTabs" aria-label="主選單">
-          <button class="tabBtn active" data-view="march" type="button">⚔️ 出征</button>
-          <button class="tabBtn" data-view="village" type="button">🏡 犬村</button>
-          <button class="tabBtn" data-view="talent" type="button">🌳 天賦</button>
-          <button class="tabBtn" data-view="story" type="button">📖 故事</button>
-          <button class="tabBtn" data-view="glossary" type="button">📜 名詞</button>
-        </nav>
-        <div class="resBar" id="resBar"></div>
+
+        <div class="hudGroup center" id="hudCenterStats">
+          <!-- 動態塞入波次／血量／銅錢 或 日夜／木材／鮮肉 -->
+        </div>
+
+        <div class="hudGroup right">
+          <button id="btnSpeed" class="hudIconBtn" type="button" title="倍速">1x</button>
+          <button class="hudIconBtn" data-open-modal="talent" type="button" title="9節點天賦樹">🌳</button>
+          <button class="hudIconBtn" data-open-modal="story" type="button" title="故事過場">📖</button>
+          <button class="hudIconBtn" data-open-modal="glossary" type="button" title="名詞與設定">📜</button>
+        </div>
       </header>
 
-      <main class="mainView">
-        <!-- 出征 -->
-        <section id="viewMarch" class="viewPanel active">
-          <div class="panelHead">
-            <div>
-              <strong id="stageTitle">第一章・竹林青石陣</strong>
-              <span class="subNote" id="stageDesc">7×10 水墨大棋盤｜高台武將・路面犬兵・帥帳輔助</span>
+      <!-- ========== 舞台 1：滿版出征棋盤（單人 / 雙人合作 / 雙人 PK 自適應） ========== -->
+      <main id="stageMarch" class="stageViewport active">
+        <div id="battleArenaWrap" class="battleArenaWrap mode-solo">
+          <!-- 合作／PK 對手或隊友盤面（單人時自動隱藏，讓單人棋盤 100% 滿版） -->
+          <div id="partnerBoardPane" class="boardPane partnerPane hidden">
+            <div class="paneBadge">
+              <span id="partnerBadgeName">🤝 隊友・AI軍師</span>
+              <span id="partnerBadgeStat">❤️ 20 · 0將</span>
             </div>
-            <div class="rowActions">
-              <button id="btnWave" class="btn primary" type="button">啟動波次</button>
-              <button id="btnStageSwitch" class="btn" type="button">換關卡</button>
-              <button id="btnToggleDrawerMarch" class="btn mobileOnly" type="button">將領面板</button>
+            <div class="canvasStage">
+              <canvas id="partnerCanvas"></canvas>
             </div>
           </div>
-          <div class="splitLayout">
-            <div class="canvasWrap">
-              <canvas id="marchCanvas" width="700" height="760"></canvas>
-              <div class="campBar" id="campBar"></div>
-            </div>
-            <aside class="sideCard" id="marchSide">
-              <h3>武將招募（免課稅・可重複）</h3>
-              <div id="heroRoster" class="rosterList"></div>
-              <div id="selectedInfo" class="infoBox">先選取右側武將，再點棋盤高台格或下方帥帳席部署。</div>
-            </aside>
-          </div>
-        </section>
 
-        <!-- 犬村 -->
-        <section id="viewVillage" class="viewPanel">
-          <div class="panelHead">
-            <div>
-              <strong>🏡 犬村封地（20×20 拼磚・自動入住）</strong>
-              <span class="subNote" id="dayCycleLabel">🌅 清晨</span>
+          <!-- 合作／PK 中央互動分隔條（顯示總進度、送怪能量條、快捷表情） -->
+          <div id="versusStrip" class="versusStrip hidden">
+            <div class="vsInfo">
+              <span id="vsModeTag">🤝 雙人協力防線</span>
+              <span id="vsSubTag">共享首領討伐</span>
             </div>
-            <div class="rowActions">
-              <button id="btnClaimAll" class="btn primary" type="button">一鍵收菜</button>
-              <button id="btnSkipPhase" class="btn" type="button">跳時段</button>
-              <button id="btnTriggerEvent" class="btn" type="button">卡卡西亂入</button>
-              <button id="btnToggleDrawerVillage" class="btn mobileOnly" type="button">建築面板</button>
+            <div class="vsActions">
+              <button id="btnPvpSend" class="vsActionBtn hidden" type="button">👹 送魔怪 (💰60)</button>
+              <button id="btnEmotePing" class="vsEmoteBtn" type="button" title="發送訊號">📣 衝啊!</button>
             </div>
           </div>
-          <div class="splitLayout">
-            <div class="canvasWrap">
-              <canvas id="villageCanvas" width="760" height="640"></canvas>
+
+          <!-- 我方主棋盤（核心視覺主體，2.5D 立體青石盤） -->
+          <div id="playerBoardPane" class="boardPane playerPane">
+            <div class="paneBadge soloHide">
+              <span>🛡️ 我方陣地</span>
+              <span id="playerBadgeStat">❤️ 20 · 0將</span>
             </div>
-            <aside class="sideCard" id="villageSide">
-              <h3>建築工坊（預留最終格數）</h3>
-              <div id="buildShop" class="rosterList"></div>
-              <h3>犬村動態與打架紀錄</h3>
-              <div id="villageLog" class="logBox"></div>
-            </aside>
+            <div class="canvasStage" id="playerCanvasStage">
+              <canvas id="marchCanvas"></canvas>
+              <!-- 點格子原地浮現的零滑動點將／操作浮層（就在手指旁邊！） -->
+              <div id="gridPopover" class="gridPopover hidden"></div>
+            </div>
           </div>
-        </section>
+        </div>
 
-        <!-- 天賦樹 -->
-        <section id="viewTalent" class="viewPanel">
-          <div class="panelHead">
-            <strong>🌳 外置 9 節點真天賦樹（局內零彈窗）</strong>
-            <button id="btnRefundTalent" class="btn" type="button">免費洗點</button>
-          </div>
-          <div id="talentBody" class="talentGrid"></div>
-        </section>
+        <!-- 底部極精簡「零滑動單手操作列」 -->
+        <footer class="marchDock">
+          <!-- 左：3 格獨立金邊帥帳輔助席（絕不佔高台位） -->
+          <div class="dockCampGroup" id="dockCampGroup"></div>
 
-        <!-- 故事 -->
-        <section id="viewStory" class="viewPanel">
-          <div class="panelHead">
-            <strong>📖 故事過場播放器</strong>
-            <button id="btnReplayPrologue" class="btn primary" type="button">重播序章</button>
+          <!-- 中：快速盲召＋選將狀態（免滑動！） -->
+          <div class="dockMidGroup">
+            <button id="btnQuickSummon" class="dockActionBtn gold" type="button">
+              <span class="daTop">🎲 快捷召喚</span>
+              <span class="daSub">💰80 隨機落高台</span>
+            </button>
+            <button id="btnStageNext" class="dockActionBtn ghost" type="button" title="切換關卡">
+              <span class="daTop" id="dockStageName">竹林陣</span>
+              <span class="daSub">換關卡</span>
+            </button>
           </div>
-          <div id="storyBox" class="storyBox"></div>
-        </section>
 
-        <!-- 名詞 -->
-        <section id="viewGlossary" class="viewPanel">
-          <div class="panelHead">
-            <strong>📜 官方名詞總典（遊戲內禁用 A/B）</strong>
-          </div>
-          <div id="glossaryList" class="glossaryGrid"></div>
-        </section>
+          <!-- 右：開波主按鈕 -->
+          <button id="btnWaveStart" class="dockWaveBtn" type="button">
+            <span class="dwTop" id="dwTopTxt">⚔️ 第 1 波</span>
+            <span class="dwSub" id="dwSubTxt">點空高台直接點將</span>
+          </button>
+        </footer>
       </main>
 
-      <!-- 手機底部導覽列 -->
-      <nav class="mobileBottomNav" aria-label="底部選單">
-        <button class="mNavBtn active" data-view="march" type="button"><span>⚔️</span><small>出征</small></button>
-        <button class="mNavBtn" data-view="village" type="button"><span>🏡</span><small>犬村</small></button>
-        <button class="mNavBtn" data-view="talent" type="button"><span>🌳</span><small>天賦</small></button>
-        <button class="mNavBtn" data-view="story" type="button"><span>📖</span><small>故事</small></button>
-        <button class="mNavBtn" data-view="glossary" type="button"><span>📜</span><small>名詞</small></button>
-      </nav>
+      <!-- ========== 舞台 2：滿版 20×20 犬村封地 ========== -->
+      <main id="stageVillage" class="stageViewport">
+        <div class="villageCanvasStage" id="villageCanvasStage">
+          <canvas id="villageCanvas"></canvas>
+          <div class="villageFloatTop">
+            <span class="vfPill" id="vfDayPill">🌅 清晨 · 第1天</span>
+            <span class="vfPill clickable" id="vfLogPill">📜 犬村安好，點我看動態</span>
+          </div>
+          <!-- 建築快捷抽屜（平常收合不佔版面，點建築鈕才展開） -->
+          <div id="buildDrawer" class="buildDrawer hidden"></div>
+        </div>
+
+        <footer class="villageDock">
+          <button id="btnToggleBuild" class="vDockBtn amber" type="button">🏗️ 蓋建築</button>
+          <button id="btnClaimAll" class="vDockBtn jade" type="button">🧺 一鍵收菜</button>
+          <button id="btnSkipDay" class="vDockBtn" type="button">🌓 切時段</button>
+          <button id="btnKakashi" class="vDockBtn purple" type="button">🍥 隨機事件</button>
+          <button id="btnZoomVillage" class="vDockBtn" type="button">🔍 縮放</button>
+        </footer>
+      </main>
     </div>
 
-    <!-- 共用彈窗（設定 / 通知） -->
+    <!-- ==================== 全域共用浮窗（天賦樹 / 故事 / 名詞 / 設定 / 犬村紀錄） ==================== -->
     <div id="modalOverlay" class="modalOverlay hidden">
-      <div class="modalBox">
+      <div class="modalSheet">
         <div class="modalHead">
-          <strong id="modalTitle">設定</strong>
-          <button id="btnCloseModal" class="iconBtn" type="button">✕</button>
+          <strong id="modalTitle">視窗</strong>
+          <button id="btnCloseModal" class="hudIconBtn" type="button">✕</button>
         </div>
         <div id="modalBody" class="modalBody"></div>
       </div>
@@ -170,8 +187,10 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="js/data_terms.js?v=0.1.1"></script>
-  <script src="js/ui_shell.js?v=0.1.1"></script>
-  <script src="js/game_v011.js?v=0.1.1"></script>
+  <script src="js/data_terms.js?v=0.1.2"></script>
+  <script src="js/board_renderer.js?v=0.1.2"></script>
+  <script src="js/village_engine.js?v=0.1.2"></script>
+  <script src="js/ui_shell.js?v=0.1.2"></script>
+  <script src="js/game_v012.js?v=0.1.2"></script>
 </body>
 </html>

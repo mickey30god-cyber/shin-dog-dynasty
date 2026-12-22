@@ -3,6 +3,6 @@
   "short_name": "真犬國",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#141210",
-  "theme_color": "#161412"
+  "background_color": "#0e110f",
+  "theme_color": "#0f1210"
 }
