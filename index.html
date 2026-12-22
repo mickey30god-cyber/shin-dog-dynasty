@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>真•犬國無雙 v0.1.0</title>
+  <link rel="stylesheet" href="css/style.css?v=0.1.0">
+</head>
+<body>
+  <div id="app">
+    <header class="topBar">
+      <div class="brandBox">
+        <span class="brandTitle">真•犬國無雙</span>
+        <span class="brandVer">v0.1.0</span>
+      </div>
+      <nav class="modeTabs">
+        <button id="tabMarch" class="tabBtn active" data-view="march">⚔️ 出征</button>
+        <button id="tabVillage" class="tabBtn" data-view="village">🏡 犬村</button>
+        <button id="tabTalent" class="tabBtn" data-view="talent">🌳 天賦</button>
+        <button id="tabStory" class="tabBtn" data-view="story">📖 故事</button>
+        <button id="tabGlossary" class="tabBtn" data-view="glossary">📜 名詞</button>
+      </nav>
+      <div class="resBar" id="resBar"></div>
+    </header>
+
+    <main class="mainView">
+      <section id="viewMarch" class="viewPanel active">
+        <div class="panelHead">
+          <div>
+            <strong id="stageTitle">第一章・竹林青石陣</strong>
+            <span class="subNote" id="stageDesc">7×10 水墨大棋盤｜高台武將・路面犬兵・帥帳輔助</span>
+          </div>
+          <div class="rowActions">
+            <button id="btnWave" class="btn primary">啟動波次</button>
+            <button id="btnStageSwitch" class="btn">換關卡</button>
+            <button id="btnResetSave" class="btn danger">重開新檔</button>
+          </div>
+        </div>
+        <div class="marchLayout">
+          <div class="canvasWrap">
+            <canvas id="marchCanvas" width="700" height="760"></canvas>
+            <div class="campBar" id="campBar"></div>
+          </div>
+          <aside class="sideCard">
+            <h3>武將招募（免課稅・可重複）</h3>
+            <div id="heroRoster" class="rosterList"></div>
+            <div id="selectedInfo" class="infoBox">點選棋盤格子或武將查看細節。</div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="viewVillage" class="viewPanel">
+        <div class="panelHead">
+          <div>
+            <strong>🏡 犬村封地（20×20 拼磚・自動入住）</strong>
+            <span class="subNote" id="dayCycleLabel">🌅 清晨 · 第 1 天</span>
+          </div>
+          <div class="rowActions">
+            <button id="btnClaimAll" class="btn primary">一鍵收菜</button>
+            <button id="btnSkipPhase" class="btn">跳時段</button>
+            <button id="btnTriggerEvent" class="btn">卡卡西亂入</button>
+          </div>
+        </div>
+        <div class="villageLayout">
+          <div class="canvasWrap">
+            <canvas id="villageCanvas" width="760" height="640"></canvas>
+          </div>
+          <aside class="sideCard">
+            <h3>建築工坊（預留最終格數）</h3>
+            <div id="buildShop" class="rosterList"></div>
+            <h3>犬村動態與打架紀錄</h3>
+            <div id="villageLog" class="logBox"></div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="viewTalent" class="viewPanel">
+        <div class="panelHead">
+          <strong>🌳 外置 9 節點真天賦樹（局內零彈窗）</strong>
+          <button id="btnRefundTalent" class="btn">免費洗點</button>
+        </div>
+        <div id="talentBody" class="talentGrid"></div>
+      </section>
+
+      <section id="viewStory" class="viewPanel">
+        <div class="panelHead">
+          <strong>📖 故事過場播放器</strong>
+          <button id="btnReplayPrologue" class="btn primary">重播序章</button>
+        </div>
+        <div id="storyBox" class="storyBox"></div>
+      </section>
+
+      <section id="viewGlossary" class="viewPanel">
+        <div class="panelHead">
+          <strong>📜 官方名詞總典（遊戲內禁用 A/B）</strong>
+        </div>
+        <div id="glossaryList" class="glossaryGrid"></div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="js/data_terms.js?v=0.1.0"></script>
+  <script src="js/game_v010.js?v=0.1.0"></script>
+</body>
+</html>
