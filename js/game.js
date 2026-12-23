@@ -55,7 +55,7 @@
         heroId: hid, x: 10.8 + (i % 6) * 1.75, y: 15.2 + Math.floor(i / 6) * 1.8, vx: (i % 2 ? 0.55 : -0.55),
         fightTimer: 0, demonAfterglow: 0
       })),
-      villageLogs: ["歡迎來到《真•犬國無雙》v0.2.1！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
+      villageLogs: ["歡迎來到《真•犬國無雙》v0.3.0！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
       daySec: 70,
       talents: {}
     };
@@ -736,7 +736,7 @@
           const full = getHeroFullStats(h.id, 1);
           const cnt = countMap[h.id] || 0;
           const atkStr = h.isSupport ? "輔助" : `攻${full.totalAtk}`;
-          return `<button class="popHeroBtn ${ok ? "canAfford" : "poor"} ${h.isBossHero ? "isBossHero" : ""}" data-sum="${h.id}" data-cost="${h.cost}" type="button">
+          return `<button class="popHeroBtn bg-${h.elem} ${ok ? "canAfford" : "poor"} ${h.isBossHero ? "isBossHero" : ""}" data-sum="${h.id}" data-cost="${h.cost}" type="button">
             <div class="popPortraitBg" style="background:radial-gradient(circle at 50% 35%, ${h.color}aa, #181512)">
               ${makeFallbackPortraitSvg(h)}
               <img class="popPortraitImg" src="${h.imgBattle}" alt="${h.name}" style="position:absolute;inset:0" onerror="this.style.display='none'">
@@ -915,7 +915,7 @@
       if (!u.soldier || !u.soldier.active) {
         if (board.running && (u.isSupport || (isPlayer && hasBarracks()))) {
           u.solCd -= dt;
-          if (u.solCd <= 0) { spawnSoldier(board, u, stage); u.solCd = u.isSupport ? 14 : 16; }
+          if (u.solCd <= 0) { spawnSoldier(board, u, stage); u.solCd = u.isSupport ? 22 : 26; }
         }
       } else {
         const s = u.soldier;
@@ -1226,10 +1226,16 @@
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button id="btnVicVillage" class="mBtn amber" style="flex:1" type="button">🏡 回犬村建房煉兵</button>
-        <button id="btnVicReplay" class="mBtn jade" style="flex:1" type="button">🔄 再戰本關</button>
+        ${save.stageIdx + 1 < D.stages.length ? `<button id="btnVicNext" class="mBtn jade" style="flex:1.2" type="button">➡️ 進軍下一關</button>` : ""}
+        <button id="btnVicVillage" class="mBtn amber" style="flex:1" type="button">🏡 回犬村</button>
+        <button id="btnVicReplay" class="mBtn" style="flex:0.9" type="button">🔄 再戰</button>
       </div>
     `, (b) => {
+      const nb = b.querySelector("#btnVicNext");
+      if (nb) UI.onTap(nb, () => {
+        save.stageIdx = Math.min(D.stages.length - 1, save.stageIdx + 1);
+        playerBoard = makeBoard(); clearSelection(); persist(); UI.closeModal(); enterView("march", "solo", true);
+      });
       UI.onTap(b.querySelector("#btnVicVillage"), () => { UI.closeModal(); enterView("village"); });
       UI.onTap(b.querySelector("#btnVicReplay"), () => { playerBoard = makeBoard(); clearSelection(); UI.closeModal(); renderHudAndDocks(true); });
     });
@@ -2073,7 +2079,7 @@
       const s2 = body.querySelector("#slSfx"); if (s2) s2.oninput = () => AUD.setPrefs({ sfxVol: Number(s2.value) / 100 });
       bind("#btnTogPower", () => { save.powerSaver = !save.powerSaver; persist(); UI.toast(save.powerSaver ? "🔋 已開啟省電模式" : "⚡ 切回標準 60fps"); openSettingsModal("sys"); });
       bind("#btnCheckUpd", () => UI.checkVersionOnline(false));
-      bind("#btnResetAll", () => { localStorage.removeItem(D.storageKey); devUnlocked = false; save = freshSave(); playerBoard = makeBoard(); partnerBoard = makeBoard(); persist(); UI.closeModal(); checkFirstRunOnboarding(); renderHudAndDocks(true); });
+      bind("#btnResetAll", () => { if (!confirm("⚠️ 確定要【全部重置】嗎？所有存檔、武將、神兵裝備、製作圖與犬村進度都會永久清除！")) return; localStorage.removeItem(D.storageKey); devUnlocked = false; save = freshSave(); playerBoard = makeBoard(); partnerBoard = makeBoard(); persist(); UI.closeModal(); UI.toast("🧨 已全部重置，重新開始！"); checkFirstRunOnboarding(); renderHudAndDocks(true); });
 
       const tryDevUnlock = () => {
         const inp = body.querySelector("#devPwdIn");

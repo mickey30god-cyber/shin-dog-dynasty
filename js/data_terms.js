@@ -1,5 +1,5 @@
 window.SHIN_DATA = (function () {
-  const version = "v0.2.1";
+  const version = "v0.3.0";
   const storageKey = "shinDog_v1_save";
 
   const ELEMENTS = {
@@ -204,6 +204,37 @@ window.SHIN_DATA = (function () {
     { key: "solLife",     label: "犬兵時長", fmt: v => `+${v}秒`,                 min: 2, max: 5, isInt: true }
   ];
 
+
+  const FACTIONS = {
+    shu: { id: "shu", name: "蜀漢", seal: "蜀", color: "#2ab57b", leader: "guanyu", desc: "五虎暴力物理爆發・正面碾壓" },
+    wei: { id: "wei", name: "曹魏", seal: "魏", color: "#4d78db", leader: "caocao", desc: "冰系深凍控場・破防高暴擊" },
+    wu:  { id: "wu",  name: "東吳", seal: "吳", color: "#d95232", leader: "zhouyu", desc: "雙遠距狙擊・火岩連環反應與滾錢" }
+  };
+
+  const DIFFICULTIES = [
+    { id: "novice",   name: "初入江湖", ico: "🌱", mul: 1.00, dropMul: 1.0, maxRar: "rare",   desc: "熟悉陣容與地形・穩產凡品／精良圖" },
+    { id: "veteran",  name: "沙場老將", ico: "⚔️", mul: 1.45, dropMul: 0.78, maxRar: "epic",   desc: "草叢隱身與泥濘啟用・解鎖名品藍圖" },
+    { id: "warlord",  name: "無雙霸主", ico: "🔥", mul: 2.00, dropMul: 0.58, maxRar: "epic",   desc: "雙防菁英與護盾・解鎖絕世紫圖(5場保底)" },
+    { id: "inferno",  name: "煉獄魔潮", ico: "💀", mul: 2.75, dropMul: 0.42, maxRar: "legend", desc: "魔王狂暴雙階段・專屬神話無雙金紅圖" }
+  ];
+
+  const RARITY_META = {
+    common: { name: "凡品", color: "#cfd6dc", mult: 1.00 },
+    rare:   { name: "精良", color: "#5beea8", mult: 1.25 },
+    epic:   { name: "名品", color: "#68c7ff", mult: 1.60 },
+    legend: { name: "絕世", color: "#c48aff", mult: 2.10 },
+    mythic: { name: "神話無雙", color: "#ffae33", mult: 2.70 }
+  };
+
+  const BIOMES = {
+    bamboo: { id: "bamboo", name: "竹林青石", high: "assets/battle/tile_battle_highland.jpg", road: "assets/battle/tile_battle_road.jpg", weather: "leaf" },
+    wall:   { id: "wall",   name: "虎牢城牆", high: "assets/battle/tile_battle_wall.jpg",     road: "assets/battle/tile_battle_road.jpg", weather: "dust" },
+    snow:   { id: "snow",   name: "寒松雪原", high: "assets/battle/tile_battle_snow_high.jpg",road: "assets/battle/tile_battle_snow_road.jpg", weather: "snow" },
+    autumn: { id: "autumn", name: "長坂秋林", high: "assets/battle/tile_battle_highland.jpg", road: "assets/battle/tile_battle_autumn_road.jpg", weather: "maple" },
+    chibi:  { id: "chibi",  name: "赤壁水寨", high: "assets/battle/tile_battle_ship_deck.jpg",road: "assets/battle/tile_battle_bridge.jpg", weather: "ember" },
+    demon:  { id: "demon",  name: "五丈魔域", high: "assets/battle/tile_battle_obsidian.jpg", road: "assets/battle/tile_battle_road.jpg", weather: "miasma" }
+  };
+
   const LAND_TIERS = [
     { lv: 0, size: 12, min: 10, max: 22, costWood: 0,   label: "12×12 初期犬村" },
     { lv: 1, size: 18, min: 7,  max: 25, costWood: 55,  label: "18×18 繁榮大鎮" },
@@ -235,7 +266,10 @@ window.SHIN_DATA = (function () {
     { id: "xuchu",        faction: "wei",     hasArt: true,  name: "許褚",   breed: "鬥牛犬",   fullName: "鬥牛犬・許褚",   role: "控場", dmgType: "phys",    elem: "earth",   lifeSkill: "cook",    cost: 56,  atk: 3, cd: 1.18, crit: 0.14, critDmg: 1.60, rangeTier: 1, range: 1.55, targets: 2, stun: 0.36, color: "#a86c43", favBuilding: "bbq",      isSupport: false, soldier: "重盾犬",     rival: "machao",   imgBattle: "assets/heroes/battle/wei/xuchu.png",      imgCasual: "assets/heroes/casual/xuchu_casual.png",      imgDemon: "assets/heroes/demon/xuchu_demon.png",      tree: makeTree("虎癡震地", "裸衣狂錘") },
     { id: "zhanghe",      faction: "wei",     hasArt: true,  name: "張郃",   breed: "惠比特",   fullName: "惠比特・張郃",   role: "對空", dmgType: "phys",    elem: "thunder", lifeSkill: "drill",   cost: 56,  atk: 3, cd: 0.88, crit: 0.22, critDmg: 1.75, rangeTier: 3, range: 2.95, targets: 1, isRangedPhys: true, color: "#6862b5", favBuilding: "barracks", isSupport: false, soldier: "弓箭犬", rival: "zhangfei", imgBattle: "assets/heroes/battle/wei/zhanghe.png", imgCasual: "assets/heroes/casual/zhanghe_casual.png", imgDemon: "assets/heroes/demon/zhanghe_demon.png", tree: makeTree("巧變穿雲", "電爪貫空") },
 
-    // ===== 東吳 (8：孫權/周瑜/陸遜/呂蒙/甘寧/太史慈/孫尚香/大喬) =====
+    { id: "caoren",       faction: "wei",     hasArt: true,  name: "曹仁",   breed: "聖伯納",   fullName: "聖伯納・曹仁",   role: "控場", dmgType: "phys",    elem: "earth",   lifeSkill: "govern",  cost: 58,  atk: 3, cd: 1.12, crit: 0.14, critDmg: 1.60, rangeTier: 1, range: 1.65, targets: 3, stun: 0.28, color: "#4d6fa3", favBuilding: "hall",     isSupport: false, soldier: "重盾犬",     rival: "zhouyu",   imgBattle: "assets/heroes/battle/wei/caoren.png",     imgCasual: "assets/heroes/casual/caoren_casual.png",     imgDemon: "assets/heroes/demon/caoren_demon.png",     tree: makeTree("八門金鎖", "鐵壁反震") },
+    { id: "xuhuang",      faction: "wei",     hasArt: true,  name: "徐晃",   breed: "藏獒",     fullName: "藏獒・徐晃",     role: "破甲", dmgType: "phys",    elem: "fire",    lifeSkill: "smith",   cost: 60,  atk: 4, cd: 1.04, crit: 0.20, critDmg: 1.75, rangeTier: 2, range: 1.90, targets: 2, color: "#85523b", favBuilding: "forge",    isSupport: false, soldier: "重盾犬",     rival: "guanyu",   imgBattle: "assets/heroes/battle/wei/xuhuang.png",    imgCasual: "assets/heroes/casual/xuhuang_casual.png",    imgDemon: "assets/heroes/demon/xuhuang_demon.png",    tree: makeTree("長驅直入", "巨斧斷甲") },
+
+    // ===== 東吳 (10：孫權/周瑜/陸遜/呂蒙/甘寧/太史慈/孫尚香/大喬/黃蓋/周泰) =====
     { id: "sunquan",      faction: "wu",      hasArt: true,  name: "孫權",   breed: "鬆獅",     fullName: "鬆獅・孫權",     role: "輔助", dmgType: "support", elem: "fire",    lifeSkill: "govern",  cost: 56,  atk: 0, cd: 4.20, crit: 0,    critDmg: 1.50, rangeTier: 0, range: 0,    targets: 0, color: "#d65a24", favBuilding: "hall",     isSupport: true,  soldier: "運糧押鏢犬", rival: "caocao",   imgBattle: "assets/heroes/battle/wu/sunquan.png",     imgCasual: "assets/heroes/casual/sunquan_casual.png",    imgDemon: "assets/heroes/demon/sunquan_demon.png",    tree: makeTree("江東商路", "火油奇計") },
     { id: "zhouyu",       faction: "wu",      hasArt: true,  name: "周瑜",   breed: "狐狸犬",   fullName: "狐狸犬・周瑜",   role: "法師", dmgType: "magic",   elem: "fire",    lifeSkill: "scholar", cost: 64,  atk: 3, cd: 1.08, crit: 0.16, critDmg: 1.65, rangeTier: 3, range: 2.75, targets: 3, color: "#eb5a2e", favBuilding: "academy",  isSupport: false, soldier: "弓箭犬",     rival: "zhuge",    imgBattle: "assets/heroes/battle/wu/zhouyu.png",      imgCasual: "assets/heroes/casual/zhouyu_casual.png",     imgDemon: "assets/heroes/demon/zhouyu_demon.png",     tree: makeTree("赤壁連營", "業火焚城") },
     { id: "luxun",        faction: "wu",      hasArt: true,  name: "陸遜",   breed: "可卡犬",   fullName: "可卡犬・陸遜",   role: "法師", dmgType: "magic",   elem: "fire",    lifeSkill: "scholar", cost: 62,  atk: 3, cd: 1.04, crit: 0.15, critDmg: 1.60, rangeTier: 3, range: 2.75, targets: 4, color: "#d44d2a", favBuilding: "academy",  isSupport: false, soldier: "弓箭犬",     rival: "liubei",   imgBattle: "assets/heroes/battle/wu/luxun.png",       imgCasual: "assets/heroes/casual/luxun_casual.png",      imgDemon: "assets/heroes/demon/luxun_demon.png",      tree: makeTree("火燒連營", "儒將焚天") },
@@ -244,6 +278,9 @@ window.SHIN_DATA = (function () {
     { id: "taishici",     faction: "wu",      hasArt: true,  name: "太史慈", breed: "拉布拉多", fullName: "拉布拉多・太史慈", role: "碎盾", dmgType: "phys",  elem: "ice",     lifeSkill: "drill",   cost: 58,  atk: 3, cd: 0.92, crit: 0.20, critDmg: 1.70, rangeTier: 3, range: 2.95, targets: 2, isRangedPhys: true, color: "#2f8fbd", favBuilding: "barracks", isSupport: false, soldier: "弓箭犬", rival: "sunquan", imgBattle: "assets/heroes/battle/wu/taishici.png", imgCasual: "assets/heroes/casual/taishici_casual.png", imgDemon: "assets/heroes/demon/taishici_demon.png", tree: makeTree("信義連珠", "寒箭碎盾") },
     { id: "sunshangxiang",faction: "wu",      hasArt: true,  name: "孫尚香", breed: "蝴蝶犬",   fullName: "蝴蝶犬・孫尚香", role: "對空", dmgType: "phys",    elem: "wind",    lifeSkill: "cook",    cost: 56,  atk: 3, cd: 0.86, crit: 0.24, critDmg: 1.75, rangeTier: 3, range: 3.00, targets: 2, isRangedPhys: true, color: "#d45388", favBuilding: "bbq",      isSupport: false, soldier: "弓箭犬", rival: "liubei",   imgBattle: "assets/heroes/battle/wu/sunshangxiang.png", imgCasual: "assets/heroes/casual/sunshangxiang_casual.png", imgDemon: "assets/heroes/demon/sunshangxiang_demon.png", tree: makeTree("弓腰飛矢", "梟姬絕射") },
     { id: "daqiao",       faction: "wu",      hasArt: true,  name: "大喬",   breed: "瑪爾濟斯", fullName: "瑪爾濟斯・大喬", role: "控場", dmgType: "magic",   elem: "ice",     lifeSkill: "cook",    cost: 54,  atk: 2, cd: 1.10, crit: 0.14, critDmg: 1.55, rangeTier: 3, range: 2.65, targets: 3, stun: 0.34, color: "#58b8d9", favBuilding: "bbq",      isSupport: false, soldier: "弓箭犬",     rival: "caocao",   imgBattle: "assets/heroes/battle/wu/daqiao.png",      imgCasual: "assets/heroes/casual/daqiao_casual.png",     imgDemon: "assets/heroes/demon/daqiao_demon.png",     tree: makeTree("國色冰舞", "流離定身") },
+
+    { id: "huanggai",     faction: "wu",      hasArt: true,  name: "黃蓋",   breed: "拳師犬",   fullName: "拳師犬・黃蓋",   role: "碎盾", dmgType: "phys",    elem: "earth",   lifeSkill: "smith",   cost: 56,  atk: 3, cd: 0.94, crit: 0.18, critDmg: 1.65, rangeTier: 2, range: 1.85, targets: 2, color: "#9e442c", favBuilding: "forge",    isSupport: false, soldier: "重盾犬",     rival: "caocao",   imgBattle: "assets/heroes/battle/wu/huanggai.png",    imgCasual: "assets/heroes/casual/huanggai_casual.png",    imgDemon: "assets/heroes/demon/huanggai_demon.png",    tree: makeTree("苦肉火船", "鐵鞭碎盾") },
+    { id: "zhoutai",      faction: "wu",      hasArt: true,  name: "周泰",   breed: "羅德西亞", fullName: "脊背犬・周泰",   role: "破甲", dmgType: "phys",    elem: "earth",   lifeSkill: "drill",   cost: 60,  atk: 4, cd: 0.98, crit: 0.22, critDmg: 1.75, rangeTier: 2, range: 1.90, targets: 2, color: "#8c3333", favBuilding: "barracks", isSupport: false, soldier: "長槍犬",     rival: "dianwei",  imgBattle: "assets/heroes/battle/wu/zhoutai.png",     imgCasual: "assets/heroes/casual/zhoutai_casual.png",     imgDemon: "assets/heroes/demon/zhoutai_demon.png",     tree: makeTree("浴血不屈", "殘敵處決") },
 
     // ===== 群雄／鬼神客卿 (4：呂布/貂蟬/華佗/魔關羽) =====
     { id: "lubu",         faction: "neutral", hasArt: true,  name: "呂布",   breed: "柯基",     fullName: "柯基鬼神・呂布", role: "破甲", dmgType: "phys",    elem: "fire",    lifeSkill: "smith",   cost: 115, atk: 8, cd: 0.92, crit: 0.28, critDmg: 2.00, rangeTier: 2, range: 2.10, targets: 2, upCostMul: 1.35, lvAtkStep: 3, isBossHero: true, color: "#e83558", favBuilding: "forge", isSupport: false, soldier: "長槍犬", rival: "guanyu", imgBattle: "assets/heroes/battle/neutral/lubu.png", imgCasual: "assets/heroes/casual/lubu_casual.png", imgDemon: "assets/heroes/demon/lubu_demon.png", tree: makeTree("貼地衝鋒", "無雙修羅") },
@@ -294,79 +331,97 @@ window.SHIN_DATA = (function () {
 
   const stages = [
     {
-      id: "bamboo_1", name: "第一章・竹林青石陣", shortName: "竹林 7×12",
-      diffLabel: "入門 20 波 · 7×12 滿版棋盤",
-      cols: 7, rows: 12,
+      id: "bamboo_1", name: "第一章・竹林青石陣", shortName: "竹林 5×9", biome: "bamboo",
+      diffLabel: "20 波 · 大格 5×9", cols: 5, rows: 9,
+      special: { mud: ["2,3"], bush: ["1,5"], drum: ["2,4"] },
       rewards: {
         w5:  { wood: 20, meat: 16, iron: 9,  bpPool: ["wpn_iron_dao", "arm_cone", "trk_bone"] },
         w10: { wood: 28, meat: 24, iron: 14, bpPool: ["wpn_silver_sp", "wpn_frost_sp", "mnt_roomba", "trk_wagyu"] },
         w15: { wood: 38, meat: 30, iron: 18, bpPool: ["wpn_bagua_fan", "arm_frisbee", "trk_leash"] },
         w20: { wood: 58, meat: 48, iron: 26, bpPool: ["wpn_guandao", "trk_jadeseal"] }
       },
-      path: [
-        [3,0],[3,1],[2,1],[1,1],
-        [1,2],[1,3],[2,3],[3,3],[4,3],[5,3],
-        [5,4],[5,5],[4,5],[3,5],[2,5],[1,5],
-        [1,6],[1,7],[2,7],[3,7],[4,7],[5,7],
-        [5,8],[5,9],[4,9],[3,9],[3,10],[3,11]
-      ],
-      waves: build20Waves(["earth", "ice", "wind", "thunder", "fire"], 1.10),
+      path: [[2,0],[2,1],[1,1],[0,1],[0,2],[0,3],[1,3],[2,3],[3,3],[4,3],[4,4],[4,5],[3,5],[2,5],[1,5],[0,5],[0,6],[0,7],[1,7],[2,7],[2,8]],
+      waves: build20Waves(["earth", "ice", "wind", "thunder", "fire"], 0.96),
       introStory: {
         title: "序章・桃園大拆家",
         img: "assets/story/prologue_meteor.jpg",
         lines: [
-          { spk: "旁白（說書犬）", txt: "黃昏的桃園犬村飄著烤肉香——一顆紫黑魔氣罐頭從天砸翻烤爐，帶著物防與魔防的五元素鼠軍傾巢而出！" },
-          { spk: "灰貴賓・關羽", txt: "別小看這群妖獸！把不同屬性武將擺在相鄰高台就能【合成新元素】，湊齊五虎或桃園三結義更有群體羈絆！" },
-          { spk: "薩摩耶・劉備", txt: "主公，我們三位輔助主公現在也直接站上高台、可以升等囉！打過 5/10/15/20 波還會掉【神兵製作圖】帶回鍛造坊！" }
+          { spk: "旁白（說書犬）", txt: "黃昏的桃園犬村飄著烤肉香——一顆紫黑魔氣罐頭砸翻烤爐，帶著物防魔防的妖獸大軍傾巢而出！" },
+          { spk: "灰貴賓・關羽", txt: "大格城牆更好擺陣！記得善用【🥁戰鼓攻速台】、【🟤泥濘減速】跟【🌿草叢反隱】，一起破陣！" }
         ],
         cta: "⚔️ 拔刀開戰！"
-      },
-      winStory: {
-        title: "第一章凱旋・製作圖入手",
-        img: "assets/heroes/casual/guanyu_casual.png",
-        lines: [
-          { spk: "柴犬・張飛", txt: "20 波全清！帶回來的木材跟製作圖，足夠去百煉鍛造坊敲新神兵、順便蓋【⛺護國兵營】派小兵上場！" },
-          { spk: "邊牧・諸葛亮", txt: "下一章〈桃園雙橋大陣〉是 8×13 大陣，重甲高物防與妖霧高魔防輪番上陣，記得把物理與法師都帶齊！" }
-        ],
-        cta: "🏡 回犬村建房煉兵"
       }
     },
     {
-      id: "peach_2", name: "第二章・桃園雙橋大陣", shortName: "雙橋 8×13",
-      diffLabel: "進階 20 波 · 8×13 大棋盤",
-      cols: 8, rows: 13,
+      id: "peach_2", name: "第二章・桃園雙橋大陣", shortName: "雙橋 6×10", biome: "chibi",
+      diffLabel: "20 波 · 雙橋 6×10", cols: 6, rows: 10,
+      special: { mud: ["3,3","2,7"], bush: ["1,5"], drum: ["2,4","3,6"] },
       rewards: {
-        w5:  { wood: 28, meat: 22, iron: 13, bpPool: ["wpn_silver_sp", "wpn_frost_sp", "trk_wagyu"] },
-        w10: { wood: 40, meat: 32, iron: 20, bpPool: ["wpn_flame_fan", "mnt_rockhorse", "arm_frisbee"] },
-        w15: { wood: 54, meat: 44, iron: 26, bpPool: ["arm_dragonmail", "trk_dryer"] },
-        w20: { wood: 85, meat: 70, iron: 38, bpPool: ["wpn_halberd", "mnt_chitu"] }
+        w5:  { wood: 26, meat: 20, iron: 12, bpPool: ["wpn_silver_sp", "wpn_frost_sp", "trk_wagyu"] },
+        w10: { wood: 38, meat: 30, iron: 18, bpPool: ["wpn_flame_fan", "mnt_rockhorse", "arm_frisbee"] },
+        w15: { wood: 50, meat: 40, iron: 24, bpPool: ["arm_dragonmail", "trk_dryer"] },
+        w20: { wood: 80, meat: 65, iron: 36, bpPool: ["wpn_halberd", "mnt_chitu"] }
       },
-      path: [
-        [3,0],[3,1],[2,1],[1,1],
-        [1,2],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],
-        [6,4],[6,5],[5,5],[4,5],[3,5],[2,5],[1,5],
-        [1,6],[1,7],[2,7],[3,7],[4,7],[5,7],[6,7],
-        [6,8],[6,9],[5,9],[4,9],[3,9],[2,9],[1,9],
-        [1,10],[1,11],[2,11],[3,11],[4,11],[4,12]
-      ],
-      waves: build20Waves(["ice", "fire", "earth", "wind", "thunder"], 1.46),
+      path: [[2,0],[2,1],[1,1],[0,1],[0,2],[0,3],[1,3],[2,3],[3,3],[4,3],[5,3],[5,4],[5,5],[4,5],[3,5],[2,5],[1,5],[1,6],[1,7],[2,7],[3,7],[4,7],[4,8],[4,9]],
+      waves: build20Waves(["ice", "fire", "earth", "wind", "thunder"], 1.25),
       introStory: {
         title: "第二章・雙橋會師",
         img: "assets/heroes/demon/lubu_demon.png",
-        lines: [
-          { spk: "杜賓・曹操", txt: "8×13 雙橋大陣地形寬闊，遠距黃忠拉開距離射得更痛，法師專剋高物防鐵衛！" },
-          { spk: "柯基鬼神・呂布", txt: "本將軍出場費雖高，但一戟掃三敵、破甲碎盾無雙！敢存錢請我出來，定叫對面寸草不生！" }
-        ],
+        lines: [{ spk: "杜賓・曹操", txt: "6×10 戰船大陣雙線匯流，把法師跟遠距拉開距離就能痛宰高物防鐵衛！" }],
         cta: "🔥 全軍出擊！"
-      },
-      winStory: {
-        title: "第二章凱旋・無雙巨城",
-        img: "assets/story/prologue_meteor.jpg",
-        lines: [
-          { spk: "黃金獵犬・趙雲", txt: "雙橋大捷！全套傳說製作圖已開放收集，犬村可拓荒至 32×32 無雙巨城！" }
-        ],
-        cta: "🏡 凱旋回村"
       }
+    },
+    {
+      id: "hulao_3", name: "第三章・虎牢關城牆戰", shortName: "虎牢 6×10", biome: "wall",
+      diffLabel: "20 波 · 城牆 6×10", cols: 6, rows: 10,
+      special: { mud: ["2,3","3,7"], bush: ["4,5"], drum: ["1,4","4,6"] },
+      rewards: {
+        w5:  { wood: 32, meat: 24, iron: 15, bpPool: ["wpn_silver_sp", "arm_cone"] },
+        w10: { wood: 44, meat: 34, iron: 22, bpPool: ["wpn_flame_fan", "arm_frisbee"] },
+        w15: { wood: 58, meat: 46, iron: 28, bpPool: ["arm_dragonmail", "mnt_rockhorse"] },
+        w20: { wood: 92, meat: 74, iron: 42, bpPool: ["wpn_halberd", "mnt_chitu"] }
+      },
+      path: [[3,0],[3,1],[4,1],[5,1],[5,2],[5,3],[4,3],[3,3],[2,3],[1,3],[0,3],[0,4],[0,5],[1,5],[2,5],[3,5],[4,5],[4,6],[4,7],[3,7],[2,7],[1,7],[1,8],[1,9]],
+      waves: build20Waves(["fire", "earth", "thunder", "ice", "wind"], 1.48)
+    },
+    {
+      id: "changban_4", name: "第四章・長坂坡秋林霧", shortName: "長坂 6×10", biome: "autumn",
+      diffLabel: "20 波 · 迷霧草叢", cols: 6, rows: 10,
+      special: { mud: ["2,5"], bush: ["1,3","4,5","2,7"], drum: ["3,4","1,6"] },
+      rewards: {
+        w5:  { wood: 36, meat: 28, iron: 18, bpPool: ["trk_wagyu", "mnt_roomba"] },
+        w10: { wood: 48, meat: 38, iron: 25, bpPool: ["wpn_bagua_fan", "trk_leash"] },
+        w15: { wood: 64, meat: 50, iron: 32, bpPool: ["trk_dryer", "arm_dragonmail"] },
+        w20: { wood: 104, meat: 82, iron: 48, bpPool: ["wpn_guandao", "wpn_halberd"] }
+      },
+      path: [[2,0],[2,1],[1,1],[0,1],[0,2],[0,3],[1,3],[2,3],[3,3],[4,3],[5,3],[5,4],[5,5],[4,5],[3,5],[2,5],[1,5],[1,6],[1,7],[2,7],[3,7],[3,8],[3,9]],
+      waves: build20Waves(["wind", "ice", "fire", "earth", "thunder"], 1.65)
+    },
+    {
+      id: "snow_5", name: "第五章・寒松雪原防線", shortName: "雪原 6×10", biome: "snow",
+      diffLabel: "20 波 · 霜雪要塞", cols: 6, rows: 10,
+      special: { mud: ["1,3","4,7"], bush: ["3,5"], drum: ["2,2","3,6"] },
+      rewards: {
+        w5:  { wood: 42, meat: 32, iron: 22, bpPool: ["wpn_frost_sp", "arm_frisbee"] },
+        w10: { wood: 56, meat: 44, iron: 28, bpPool: ["wpn_flame_fan", "mnt_rockhorse"] },
+        w15: { wood: 72, meat: 58, iron: 36, bpPool: ["arm_dragonmail", "trk_jadeseal"] },
+        w20: { wood: 118, meat: 95, iron: 55, bpPool: ["mnt_chitu", "wpn_halberd"] }
+      },
+      path: [[1,0],[1,1],[2,1],[3,1],[4,1],[4,2],[4,3],[3,3],[2,3],[1,3],[1,4],[1,5],[2,5],[3,5],[4,5],[4,6],[4,7],[3,7],[2,7],[2,8],[2,9]],
+      waves: build20Waves(["ice", "thunder", "earth", "wind", "fire"], 1.85)
+    },
+    {
+      id: "wuzhang_6", name: "第六章・五丈原魔域終戰", shortName: "魔域 6×10", biome: "demon",
+      diffLabel: "20 波 · 魔域終章", cols: 6, rows: 10,
+      special: { mud: ["2,3","3,5"], bush: ["1,7"], drum: ["2,4","4,6"] },
+      rewards: {
+        w5:  { wood: 48, meat: 38, iron: 26, bpPool: ["wpn_bagua_fan", "trk_dryer"] },
+        w10: { wood: 64, meat: 50, iron: 34, bpPool: ["arm_dragonmail", "mnt_rockhorse"] },
+        w15: { wood: 84, meat: 66, iron: 44, bpPool: ["wpn_guandao", "trk_jadeseal"] },
+        w20: { wood: 140, meat: 110, iron: 68, bpPool: ["wpn_halberd", "mnt_chitu"] }
+      },
+      path: [[2,0],[2,1],[1,1],[0,1],[0,2],[0,3],[1,3],[2,3],[3,3],[4,3],[5,3],[5,4],[5,5],[4,5],[3,5],[2,5],[1,5],[0,5],[0,6],[0,7],[1,7],[2,7],[3,7],[3,8],[3,9]],
+      waves: build20Waves(["thunder", "fire", "ice", "earth", "wind"], 2.10)
     }
   ];
 
@@ -384,7 +439,7 @@ window.SHIN_DATA = (function () {
   return {
     version, storageKey, ELEMENTS, ELEM_CYCLE, ELEM_COMBOS, GROUP_BONDS,
     getElemMult, getElemCombo, elemBadgeHtml,
-    LIFE_SKILLS, EQUIP_SLOTS, EQUIP_TEMPLATES, AFFIX_POOL, LAND_TIERS,
+    FACTIONS, DIFFICULTIES, RARITY_META, BIOMES, LIFE_SKILLS, EQUIP_SLOTS, EQUIP_TEMPLATES, AFFIX_POOL, LAND_TIERS,
     heroes, buildings, stages, ENCYCLOPEDIA
   };
 })();

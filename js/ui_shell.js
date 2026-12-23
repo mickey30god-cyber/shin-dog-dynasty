@@ -97,7 +97,7 @@ window.SHIN_UI = (function () {
       [others[i], others[j]] = [others[j], others[i]];
     }
     const picked = others.slice(0, 4);
-    stage.innerHTML = `<div class="titleHeroGlow"></div>`;
+    stage.innerHTML = `<div class="titleMoonAura"></div><div class="titleHeroGlow"></div>`;
 
     function makeHeroNode(h, posClass, isCenter) {
       const wrap = document.createElement("div");

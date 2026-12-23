@@ -186,9 +186,16 @@ window.SHIN_BOARD_GFX = (function () {
     const pathSet = new Set(stage.path.map(([c, r]) => `${c},${r}`));
     const depth = Math.max(4, Math.round(lay.cell * 0.13));
 
-    const tileHigh = getImg("assets/battle/tile_battle_highland.jpg");
-    const tileRoad = getImg("assets/battle/tile_battle_road.jpg");
+    const biomeCfg = (D.BIOMES && stage.biome && D.BIOMES[stage.biome]) || null;
+    const tileHigh = getImg((biomeCfg && biomeCfg.high) || "assets/battle/tile_battle_highland.jpg");
+    const tileRoad = getImg((biomeCfg && biomeCfg.road) || "assets/battle/tile_battle_road.jpg");
     const tileBridge = getImg("assets/battle/tile_battle_bridge.jpg");
+    const propMud = getImg("assets/battle/prop_mud_slow.png");
+    const propBush = getImg("assets/battle/prop_stealth_bush.png");
+    const propDrum = getImg("assets/battle/prop_drum_buff.png");
+    const spMud = new Set((stage.special && stage.special.mud) || []);
+    const spBush = new Set((stage.special && stage.special.bush) || []);
+    const spDrum = new Set((stage.special && stage.special.drum) || []);
     const isTwinBridge = stage.id === "peach_2";
 
     // 2. 2.5D 水墨石磚立體格子（高台青石磚 ＋ 行軍土石路 ＋ 第二章雙橋木板）
@@ -213,6 +220,8 @@ window.SHIN_BOARD_GFX = (function () {
             sh.addColorStop(0, "rgba(0,0,0,0.68)"); sh.addColorStop(1, "rgba(0,0,0,0)");
             ctx.fillStyle = sh; ctx.fillRect(x, y, s, depth + 4);
           }
+          if (spMud.has(`${c},${r}`) && propMud) ctx.drawImage(propMud, x + 2, y + 4, s - 4, s - 6);
+          if (spBush.has(`${c},${r}`) && propBush) ctx.drawImage(propBush, x - 2, y - 8, s + 4, s + 8);
           ctx.strokeStyle = "rgba(255, 232, 185, 0.08)";
           ctx.strokeRect(x + 1.5, y + 1.5, s - 3, s - 3);
         } else {
@@ -241,9 +250,11 @@ window.SHIN_BOARD_GFX = (function () {
           ctx.strokeStyle = isSel ? "#ffe57f" : "rgba(186, 240, 202, 0.26)";
           ctx.lineWidth = isSel ? 2 : 1; ctx.stroke();
 
-          if (!opts.isPartner && !board.units.some(u => u.c === c && u.r === r)) {
-            ctx.fillStyle = isSel ? "rgba(255,229,127,0.82)" : "rgba(220,248,228,0.18)";
-            ctx.beginPath(); ctx.arc(bx + bw / 2, topY + topH / 2, Math.max(2, s * 0.07), 0, Math.PI * 2); ctx.fill();
+          if (spDrum.has(`${c},${r}`) && propDrum) {
+            ctx.drawImage(propDrum, bx - s * 0.06, topY - s * 0.14, bw + s * 0.12, topH + s * 0.18);
+          } else if (!opts.isPartner && !board.units.some(u => u.c === c && u.r === r)) {
+            ctx.fillStyle = isSel ? "rgba(255,229,127,0.82)" : "rgba(220,248,228,0.20)";
+            ctx.beginPath(); ctx.arc(bx + bw / 2, topY + topH / 2, Math.max(2.5, s * 0.075), 0, Math.PI * 2); ctx.fill();
           }
         }
       }
@@ -539,7 +550,7 @@ window.SHIN_BOARD_GFX = (function () {
       ctx.rotate(atkTilt);
       ctx.scale((u.facingLeft ? -1 : 1) * scaleX, scaleY);
       if (img) {
-        ctx.drawImage(img, -rad * 1.32, -rad * 1.52, rad * 2.64, rad * 2.64);
+        ctx.drawImage(img, -rad * 1.52, -rad * 1.82, rad * 3.04, rad * 3.04);
       } else {
         const cg = ctx.createRadialGradient(-rad * 0.3, -rad * 0.3, 2, 0, 0, rad);
         cg.addColorStop(0, u.demon ? "#ff4c6d" : h.color); cg.addColorStop(1, u.demon ? "#3b0a18" : "#15201b");
@@ -551,8 +562,11 @@ window.SHIN_BOARD_GFX = (function () {
       }
       ctx.restore();
 
-      ctx.font = `${Math.max(9, Math.round(lay.cell * 0.2))}px sans-serif`; ctx.textAlign = "center";
-      ctx.fillText(u.isSupport ? "👑" : elDef.ico, ux + rad * 0.78, uy - rad * 0.62);
+      ctx.fillStyle = "rgba(12,10,8,0.88)";
+      ctx.beginPath(); ctx.arc(ux + rad * 0.92, uy - rad * 0.78, Math.max(9, lay.cell * 0.16), 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = elDef.color; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.font = `${Math.max(12, Math.round(lay.cell * 0.24))}px sans-serif`; ctx.textAlign = "center";
+      ctx.fillText(u.isSupport ? "👑" : elDef.ico, ux + rad * 0.92, uy - rad * 0.78 + 4.5);
 
       // 底部等級牌 ＋ 魔氣條
       ctx.fillStyle = "rgba(14, 12, 10, 0.92)";

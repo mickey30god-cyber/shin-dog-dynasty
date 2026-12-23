@@ -92,6 +92,11 @@ window.SHIN_VILLAGE = (function () {
     const vForest = GFX.getImg("assets/village/tiles/prop_fog_forest.png");
     const vPeach = GFX.getImg("assets/village/tiles/prop_peach_tree.png");
     const vLantern = GFX.getImg("assets/village/tiles/prop_stone_lantern.png");
+    const vPlaza = GFX.getImg("assets/village/tiles/tile_village_plaza.jpg");
+    const vPond = GFX.getImg("assets/village/tiles/tile_village_pond.jpg");
+    const vPetal = GFX.getImg("assets/village/tiles/tile_village_petal.jpg");
+    const vWood = GFX.getImg("assets/village/tiles/tile_village_wood.jpg");
+    const vCobble = GFX.getImg("assets/village/tiles/tile_village_cobble.jpg");
 
     // 建立已佔用建築格查詢表，讓桃花樹與石燈籠只長在沒被蓋房的空草地上
     const occSet = new Set();
@@ -118,18 +123,22 @@ window.SHIN_VILLAGE = (function () {
           }
           if ((x * 7 + y * 13) % 4 === 0) forestSpots.push([px, py]);
         } else if (isRoad) {
-          if (vPath) {
-            ctx.drawImage(vPath, px, py, tile + 0.5, tile + 0.5);
-            ctx.fillStyle = "rgba(20, 18, 14, 0.14)";
+          const rTile = ((x === 15 && y >= 13 && y <= 15) && vPlaza) ? vPlaza : ((x === 18 && y === 16 && vWood) ? vWood : ((x + y) % 3 === 0 && vCobble ? vCobble : vPath));
+          if (rTile) {
+            ctx.drawImage(rTile, px, py, tile + 0.5, tile + 0.5);
+            ctx.fillStyle = "rgba(20, 18, 14, 0.12)";
             ctx.fillRect(px, py, tile + 0.5, tile + 0.5);
           } else {
             ctx.fillStyle = (x + y) % 2 === 0 ? "#4d4539" : "#554d40";
             ctx.fillRect(px, py, tile, tile);
           }
         } else {
-          if (vGrass) {
-            ctx.drawImage(vGrass, px, py, tile + 0.5, tile + 0.5);
-            ctx.fillStyle = (x + y) % 2 === 0 ? "rgba(16, 30, 18, 0.24)" : "rgba(16, 30, 18, 0.16)";
+          const isPondSpot = (x >= 18 && x <= 19 && y >= 18 && y <= 19);
+          const isPlazaSpot = (x >= 13 && x <= 17 && y >= 11 && y <= 15);
+          const gTile = (isPondSpot && vPond) ? vPond : ((isPlazaSpot && vPlaza) ? vPlaza : (((x * 3 + y * 5) % 4 === 0 && vPetal) ? vPetal : vGrass));
+          if (gTile) {
+            ctx.drawImage(gTile, px, py, tile + 0.5, tile + 0.5);
+            ctx.fillStyle = isPondSpot ? "rgba(12, 34, 38, 0.12)" : ((x + y) % 2 === 0 ? "rgba(16, 30, 18, 0.18)" : "rgba(16, 30, 18, 0.10)");
             ctx.fillRect(px, py, tile + 0.5, tile + 0.5);
           } else {
             ctx.fillStyle = (x + y) % 2 === 0 ? "#345239" : "#3b5b41";
@@ -189,16 +198,18 @@ window.SHIN_VILLAGE = (function () {
       ctx.save();
       if (isMovingThis) ctx.globalAlpha = 0.38;
       const lv = b.lv || 1;
-      // 建築石基台＋等級階梯光框（Lv.1原木金框 / Lv.2翡翠金輝 / Lv.3+皇室金光豪華外觀！）
-      ctx.fillStyle = "rgba(0,0,0,0.46)"; ctx.fillRect(bx + 3, by + 5, bw, bh);
-      ctx.fillStyle = lv >= 3 ? "#332818" : "#27221b"; ctx.fillRect(bx, by, bw, bh);
-      ctx.strokeStyle = lv >= 3 ? "#ffd866" : (lv === 2 ? "#7cf5be" : "rgba(234,185,85,0.68)");
-      ctx.lineWidth = lv >= 3 ? 2.4 : 1.6;
-      ctx.strokeRect(bx, by, bw, bh);
+      // 去黑底立體化：移除死板黑方塊，改用柔邊落地橢圓陰影＋Lv.2/3 貼地金光呼吸環！
+      ctx.fillStyle = "rgba(0, 0, 0, 0.36)";
+      ctx.beginPath();
+      ctx.ellipse(bx + bw * 0.5, by + bh * 0.86, bw * 0.48, bh * 0.22, 0, 0, Math.PI * 2);
+      ctx.fill();
       if (lv >= 2) {
-        const glowA = 0.14 + Math.sin(timeSec * 3.2 + b.x) * 0.06;
-        ctx.fillStyle = lv >= 3 ? `rgba(255, 214, 92, ${glowA})` : `rgba(110, 245, 178, ${glowA * 0.8})`;
-        ctx.fillRect(bx + 1, by + 1, bw - 2, bh - 2);
+        const glowA = 0.28 + Math.sin(timeSec * 3.2 + b.x) * 0.10;
+        ctx.strokeStyle = lv >= 3 ? `rgba(255, 218, 92, ${glowA})` : `rgba(110, 245, 180, ${glowA})`;
+        ctx.lineWidth = lv >= 3 ? 3 : 2;
+        ctx.beginPath();
+        ctx.ellipse(bx + bw * 0.5, by + bh * 0.84, bw * 0.5, bh * 0.23, 0, 0, Math.PI * 2);
+        ctx.stroke();
       }
 
       const bImg = (lv >= 3 && def.imgLv3 ? GFX.getImg(def.imgLv3) : null) || GFX.getImg(def.img);
@@ -254,12 +265,16 @@ window.SHIN_VILLAGE = (function () {
       const walkStep = Math.sin(timeSec * 8 + dog.x * 2.5);
       const bob = Math.abs(walkStep) * 3.8;
       if (dog.fightTimer > 0) {
-        const puffR = tile * (0.48 + Math.sin(timeSec * 22) * 0.08);
-        ctx.fillStyle = "rgba(255, 248, 232, 0.92)";
-        ctx.beginPath(); ctx.arc(dx, dy, puffR, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = "#ff8a3d"; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = "#d9342b"; ctx.font = "900 13px sans-serif"; ctx.textAlign = "center";
-        ctx.fillText("💢💥", dx + Math.sin(timeSec * 30) * 2, dy + 4);
+        // 告別兩個圓圈互撞：改用金色十字劍氣閃＋動感水墨煙塵雲
+        ctx.save();
+        ctx.translate(dx, dy - bob * 0.5);
+        const sR = tile * (0.58 + Math.sin(timeSec * 28) * 0.12);
+        ctx.strokeStyle = "#ffe57f"; ctx.lineWidth = 3.2; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(-sR, -sR * 0.6); ctx.lineTo(sR, sR * 0.6); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(sR, -sR * 0.6); ctx.lineTo(-sR, sR * 0.6); ctx.stroke();
+        ctx.fillStyle = "#ff7847"; ctx.font = "900 14px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("⚔️", Math.sin(timeSec * 32) * 3, 5);
+        ctx.restore();
       } else {
         if (!(opts && opts.powerSaver) && Math.abs(walkStep) > 0.85) {
           ctx.fillStyle = "rgba(235, 224, 200, 0.36)";
