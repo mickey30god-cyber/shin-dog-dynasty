@@ -7,31 +7,31 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#0d110e">
-  <title>真•犬國無雙 v0.1.6</title>
+  <title>真•犬國無雙 v0.1.7</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/style.css?v=0.1.6">
+  <link rel="stylesheet" href="css/style.css?v=0.1.7">
 </head>
 <body>
   <div id="app">
-    <!-- ==================== 主畫面（極簡大氣 + Chrome下載） ==================== -->
+    <!-- ==================== 主畫面（關羽戰甲領銜・錯落武將舞台） ==================== -->
     <section id="titleScreen" class="titleScreen">
       <canvas id="titleBgCanvas" class="titleBgCanvas"></canvas>
       <div class="titleVignette"></div>
       <div class="titleCard">
         <div class="titleHeroStage" id="titleHeroStage" aria-hidden="true"></div>
         <div class="titleTopTag">
-          <span class="sealBadge">全新獨立企劃</span>
-          <span class="verBadge" id="titleVerBadge">v0.1.6</span>
+          <span class="sealBadge" id="titleLordBadge">👤 封測主公</span>
+          <span class="verBadge" id="titleVerBadge">v0.1.7</span>
         </div>
         <h1 class="titleLogo">真•犬國無雙</h1>
-        <p class="titleSub">20波五元素棋盤戰 × 32×32自由建村 × 隨機神兵鍛造</p>
+        <p class="titleSub">物魔雙防 × 元素合成 × 五虎羈絆 × 32×32自由犬村</p>
 
         <div class="titleHeroModes">
           <button id="btnTitleSolo" class="heroModeBtn jade" type="button">
             <span class="hmIco">⚔️</span>
-            <span class="hmTxt"><b>單人出征</b><small>選擇章節或繼續征戰・劇情開戰</small></span>
+            <span class="hmTxt"><b>單人出征</b><small>選擇章節或繼續征戰・打製作圖＆木材</small></span>
             <span class="hmGo">▶</span>
           </button>
           <div class="titleDualRow">
@@ -46,7 +46,7 @@
           </div>
           <button id="btnTitleVillage" class="heroModeBtn amber" type="button">
             <span class="hmIco">🏡</span>
-            <span class="hmTxt"><b>進入犬村封地</b><small>自由選位建村・打鐵煉神兵・培養武將</small></span>
+            <span class="hmTxt"><b>進入犬村封地</b><small>自由建村搬家・製作圖鍛造・武將培養</small></span>
             <span class="hmGo">▶</span>
           </button>
         </div>
@@ -54,13 +54,12 @@
         <div class="titleBottomRow single">
           <button id="btnTitleSettings" class="titleSubBtn" type="button">⚙️ 設定・百科・音量</button>
         </div>
-        <div class="titleFootNote">獨立存檔 <code>shinDog_v1_save</code> · 舊版《犬國無雙》零影響封存</div>
+        <div class="titleFootNote">刪檔封測版 · 獨立存檔 <code>shinDog_v1_save</code></div>
       </div>
     </section>
 
-    <!-- ==================== 滿版無框遊戲舞台（零冗餘導覽列・100%給畫面） ==================== -->
+    <!-- ==================== 滿版無框遊戲舞台 ==================== -->
     <div id="gameShell" class="gameShell hidden">
-      <!-- 超極簡頂部狀態列：絕不放首頁/出征/犬村/單多人切換，空間全拿來放戰況＋屬性相剋環！ -->
       <header class="topCompactBar">
         <div id="topLeftInfo" class="topInfoCluster"></div>
         <div class="topRightControls">
@@ -70,16 +69,15 @@
         </div>
       </header>
 
-      <!-- 戰場專用：常駐五元素相剋環 ＋ 本波／下波屬性顯示條（精簡單列絕不疊圖） -->
+      <!-- 戰場專用：常駐五元素相剋環 ＋ 本波／下波屬性與物魔防提示 -->
       <div id="elemStripBar" class="elemStripBar hidden">
-        <div id="elemCycleWrap" class="elemCycleWrap" title="五元素相剋：火剋冰→冰剋風→風剋岩→岩剋雷→雷剋火（1.45x 剋傷 / 0.65x 被剋）"></div>
+        <div id="elemCycleWrap" class="elemCycleWrap" title="五元素相剋：火剋冰→冰剋風→風剋岩→岩剋雷→雷剋火（1.5x 剋傷 / 0.58x 被剋）"></div>
         <div id="waveElemBadge" class="waveElemBadge"></div>
       </div>
 
-      <!-- ========== 舞台 1：無框滿版出征棋盤 ========== -->
+      <!-- ========== 舞台 1：無框滿版出征棋盤（底部無帥帳，視覺全給棋盤！） ========== -->
       <main id="stageMarch" class="stageViewport active">
         <div id="battleArenaWrap" class="battleArenaWrap mode-solo">
-          <!-- 雙人隊友／對手棋盤（單人時徹底隱藏） -->
           <div id="partnerBoardPane" class="boardPane partnerPane hidden">
             <div class="paneBadge">
               <span id="partnerBadgeName">🤝 隊友AI</span>
@@ -98,7 +96,6 @@
             </div>
           </div>
 
-          <!-- 我方無框吃滿螢幕主棋盤 -->
           <div id="playerBoardPane" class="boardPane playerPane">
             <div class="paneBadge soloHide">
               <span>🛡️ 我方陣地</span>
@@ -106,22 +103,25 @@
             </div>
             <div class="canvasStage" id="playerCanvasStage">
               <canvas id="marchCanvas"></canvas>
-              <!-- 點擊高台／帥帳原地彈出的零滑動操作盤 -->
+              <!-- 選空高台招將面板（自動閃避所選格，且絕不被下一波關掉） -->
               <div id="gridPopover" class="gridPopover hidden"></div>
             </div>
           </div>
         </div>
 
-        <!-- 底部：專屬「立體帥帳輔助區（3格有圖底）」＋「開波主鈕」（已拿掉快捷點將與切章節） -->
-        <footer class="marchDock">
-          <div class="campPavilion">
-            <div class="campRoof"><span>👑 中軍帥帳（不佔高台位・全圖光環＋後勤犬）</span></div>
-            <div class="dockCampGroup" id="dockCampGroup"></div>
+        <!-- 底部極精簡列：平常顯示「羈絆/合成狀態＋開波大鈕」；點選已上陣武將時原地切換為「不擋棋盤操作卡」！ -->
+        <footer class="marchDock" id="marchDock">
+          <div id="marchNormalDock" class="marchNormalDock">
+            <div id="bondLiveStrip" class="bondLiveStrip">
+              <span class="bondHint">點任意高台招將（主公也在高台・相鄰異屬觸發合成！）</span>
+            </div>
+            <button id="btnWaveStart" class="dockWaveBtn" type="button">
+              <span class="dwTop" id="dwTopTxt">⚔️ 第 1 波</span>
+              <span class="dwSub" id="dwSubTxt">點高台招將</span>
+            </button>
           </div>
-          <button id="btnWaveStart" class="dockWaveBtn" type="button">
-            <span class="dwTop" id="dwTopTxt">⚔️ 第 1 波</span>
-            <span class="dwSub" id="dwSubTxt">點空高台招將</span>
-          </button>
+          <!-- 點已上陣武將時出現：完全停靠在底部外框，100% 不遮擋棋盤攻擊範圍與怪物！ -->
+          <div id="unitDockBar" class="unitDockBar hidden"></div>
         </footer>
       </main>
 
@@ -129,7 +129,6 @@
       <main id="stageVillage" class="stageViewport">
         <div class="villageCanvasStage" id="villageCanvasStage">
           <canvas id="villageCanvas"></canvas>
-          <!-- 自由放置／搬移模式浮動確認列 -->
           <div id="placeBanner" class="placeBanner hidden">
             <span id="placeBannerTxt">📍 點擊已開墾綠地選擇建築位置</span>
             <div class="placeBtns">
@@ -187,12 +186,12 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
-  <script src="js/data_terms.js?v=0.1.6"></script>
+  <script src="js/data_terms.js?v=0.1.7"></script>
   <script src="js/audio_engine.js?v=0.1.4"></script>
-  <script src="js/board_renderer.js?v=0.1.6"></script>
+  <script src="js/board_renderer.js?v=0.1.7"></script>
   <script src="js/village_engine.js?v=0.1.4"></script>
-  <script src="js/ui_shell.js?v=0.1.6"></script>
-  <script src="js/autotest_sim.js?v=0.1.6"></script>
-  <script src="js/game_v016.js?v=0.1.6"></script>
+  <script src="js/ui_shell.js?v=0.1.7"></script>
+  <script src="js/autotest_sim.js?v=0.1.7"></script>
+  <script src="js/game_v017.js?v=0.1.7"></script>
 </body>
 </html>

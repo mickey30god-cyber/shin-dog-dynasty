@@ -1,15 +1,16 @@
-const CACHE = "shindog-pwa-v016";
+const CACHE = "shindog-pwa-v017";
 const CORE = [
   "./", "./index.html", "./manifest.json",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png",
-  "./css/style.css?v=0.1.6",
-  "./js/data_terms.js?v=0.1.6",
+  "./assets/heroes/battle/shu/guanyu.png",
+  "./css/style.css?v=0.1.7",
+  "./js/data_terms.js?v=0.1.7",
   "./js/audio_engine.js?v=0.1.4",
-  "./js/board_renderer.js?v=0.1.6",
+  "./js/board_renderer.js?v=0.1.7",
   "./js/village_engine.js?v=0.1.4",
-  "./js/ui_shell.js?v=0.1.6",
-  "./js/autotest_sim.js?v=0.1.6",
-  "./js/game_v016.js?v=0.1.6"
+  "./js/ui_shell.js?v=0.1.7",
+  "./js/autotest_sim.js?v=0.1.7",
+  "./js/game_v017.js?v=0.1.7"
 ];
 
 self.addEventListener("install", (e) => {
