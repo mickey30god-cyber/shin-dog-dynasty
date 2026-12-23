@@ -188,6 +188,19 @@
     <div id="toast" class="toast hidden"></div>
   </div>
 
+  <script>
+    (function () {
+      window.__shinBootErrs = [];
+      window.addEventListener("error", function (e) {
+        if (e && e.target && e.target.tagName === "SCRIPT") {
+          var src = e.target.getAttribute("src") || e.target.src || "unknown.js";
+          window.__shinBootErrs.push("找不到檔案(404)：" + src);
+        } else if (e && e.message) {
+          window.__shinBootErrs.push("程式錯誤：" + e.message + (e.lineno ? " (L" + e.lineno + ")" : ""));
+        }
+      }, true);
+    })();
+  </script>
   <script src="js/data_terms.js?v=0.1.9"></script>
   <script src="js/audio_engine.js?v=0.1.4"></script>
   <script src="js/board_renderer.js?v=0.1.9"></script>
@@ -195,5 +208,28 @@
   <script src="js/ui_shell.js?v=0.1.9"></script>
   <script src="js/autotest_sim.js?v=0.1.9"></script>
   <script src="js/game_v019.js?v=0.1.9"></script>
+  <script>
+    setTimeout(function () {
+      var stage = document.getElementById("titleHeroStage");
+      if (stage && stage.children.length === 0) {
+        var errs = (window.__shinBootErrs && window.__shinBootErrs.length)
+          ? window.__shinBootErrs.join("<br>")
+          : "js/game_v019.js 尚未載入（請確認 GitHub 的 js/ 資料夾已有 6 支檔案，或點下方清快取重整）";
+        stage.style.height = "auto";
+        stage.style.marginBottom = "10px";
+        stage.innerHTML =
+          '<div style="background:rgba(140,28,22,0.92);border:1.5px solid #ff9c8f;border-radius:12px;padding:10px;text-align:left;font-size:12px;line-height:1.55;color:#fff4e6">' +
+          '<b style="color:#ffe084">⚠️ 啟動異常診斷（截圖傳給 AI 秒修）</b><div style="margin:5px 0 8px;word-break:break-all">' + errs + '</div>' +
+          '<button type="button" id="btnForceCacheReset" style="width:100%;padding:8px;border-radius:9px;background:#eab955;color:#1b1205;font-weight:900;font-size:12.5px">🧹 清除舊快取並重新載入</button></div>';
+        var btn = document.getElementById("btnForceCacheReset");
+        if (btn) btn.onclick = function () {
+          var tasks = [];
+          if ("caches" in window) tasks.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+          if ("serviceWorker" in navigator) tasks.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+          Promise.all(tasks).finally(function () { location.replace(location.pathname + "?r=" + Date.now()); });
+        };
+      }
+    }, 1200);
+  </script>
 </body>
 </html>
