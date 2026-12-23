@@ -51,11 +51,11 @@
         { uid: "b_academy", id: "academy", x: 18, y: 13, lv: 1, pending: 3 },
         { uid: "b_bbq",     id: "bbq",     x: 11, y: 17, lv: 1, pending: 6 }
       ],
-      dogsVillage: D.heroes.filter(h => h.hasArt).map((h, i) => ({
-        heroId: h.id, x: 10.6 + (i % 6) * 1.8, y: 15.2 + Math.floor(i / 6) * 1.8, vx: (i % 2 ? 0.55 : -0.55),
+      dogsVillage: ["guanyu","zhangfei","zhaoyun","machao","huangzhong","zhuge","liubei","caocao","simayi","zhouyu","sunquan","lubu"].map((hid, i) => ({
+        heroId: hid, x: 10.8 + (i % 6) * 1.75, y: 15.2 + Math.floor(i / 6) * 1.8, vx: (i % 2 ? 0.55 : -0.55),
         fightTimer: 0, demonAfterglow: 0
       })),
-      villageLogs: ["歡迎來到《真•犬國無雙》v0.1.9！打關卡會掉【神兵製作圖】，回鍛造坊就能打造神兵！"],
+      villageLogs: ["歡迎來到《真•犬國無雙》v0.2.0！全 30 位三國名將戴頭飾戰損立繪全數上線！"],
       daySec: 70,
       talents: {}
     };

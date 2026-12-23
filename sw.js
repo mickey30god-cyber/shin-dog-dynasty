@@ -1,4 +1,4 @@
-const CACHE = "shindog-pwa-v019c";
+const CACHE = "shindog-pwa-v020";
 const CORE = [
   "./", "./index.html", "./manifest.json?v=0.1.8",
   "./icons/icon-192.png?v=0.1.8", "./icons/icon-512.png?v=0.1.8", "./icons/apple-touch-icon.png?v=0.1.8",
@@ -13,6 +13,26 @@ const CORE = [
   "./assets/heroes/battle/wu/zhouyu.png",
   "./assets/heroes/battle/wu/sunquan.png",
   "./assets/heroes/battle/neutral/lubu.png",
+  "./assets/heroes/battle/shu/pangtong.png",
+  "./assets/heroes/battle/shu/jiangwei.png",
+  "./assets/heroes/battle/shu/weiyan.png",
+  "./assets/heroes/battle/wei/simayi.png",
+  "./assets/heroes/battle/wei/guojia.png",
+  "./assets/heroes/battle/wei/xiahoudun.png",
+  "./assets/heroes/battle/wei/zhangliao.png",
+  "./assets/heroes/battle/wei/dianwei.png",
+  "./assets/heroes/battle/wei/xuchu.png",
+  "./assets/heroes/battle/wei/zhanghe.png",
+  "./assets/heroes/battle/wu/luxun.png",
+  "./assets/heroes/battle/wu/lumeng.png",
+  "./assets/heroes/battle/wu/ganning.png",
+  "./assets/heroes/battle/wu/taishici.png",
+  "./assets/heroes/battle/wu/sunshangxiang.png",
+  "./assets/heroes/battle/wu/daqiao.png",
+  "./assets/heroes/battle/neutral/diaochan.png",
+  "./assets/heroes/battle/neutral/huatuo.png",
+  "./assets/heroes/battle/neutral/demon_guanyu.png",
+  "./assets/heroes/demon/guanyu_demon.png",
   "./assets/props/event_delivery_smug.png",
   "./assets/props/event_kakashi.jpg",
   "./assets/props/event_grooming.jpg",
@@ -33,13 +53,13 @@ const CORE = [
   "./assets/story/result_victory.jpg",
   "./assets/story/result_defeat.jpg",
   "./css/style.css?v=0.1.9",
-  "./js/data_terms.js?v=0.1.9",
+  "./js/data_terms.js?v=0.2.0",
   "./js/audio_engine.js?v=0.1.4",
   "./js/board_renderer.js?v=0.1.9",
   "./js/village_engine.js?v=0.1.9",
   "./js/ui_shell.js?v=0.1.9",
   "./js/autotest_sim.js?v=0.1.9",
-  "./js/game.js?v=0.1.9"
+  "./js/game.js?v=0.2.0"
 ];
 
 self.addEventListener("install", (e) => {
