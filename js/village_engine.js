@@ -87,29 +87,90 @@ window.SHIN_VILLAGE = (function () {
     const minY = Math.max(0, Math.floor(-oy / tile) - 1);
     const maxY = Math.min(MAP_N - 1, Math.ceil((ch - oy) / tile) + 1);
 
+    const vGrass = GFX.getImg("assets/village/tiles/tile_village_grass.jpg");
+    const vPath = GFX.getImg("assets/village/tiles/tile_village_path.jpg");
+    const vForest = GFX.getImg("assets/village/tiles/prop_fog_forest.png");
+    const vPeach = GFX.getImg("assets/village/tiles/prop_peach_tree.png");
+    const vLantern = GFX.getImg("assets/village/tiles/prop_stone_lantern.png");
+
+    // 建立已佔用建築格查詢表，讓桃花樹與石燈籠只長在沒被蓋房的空草地上
+    const occSet = new Set();
+    for (const b of state.buildings) {
+      const def = D.buildings.find(d => d.id === b.id);
+      if (!def) continue;
+      for (let yy = b.y; yy < b.y + def.h; yy++) for (let xx = b.x; xx < b.x + def.w; xx++) occSet.add(`${xx},${yy}`);
+    }
+
+    const forestSpots = [];
     for (let y = minY; y <= maxY; y++) {
       for (let x = minX; x <= maxX; x++) {
         const px = ox + x * tile, py = oy + y * tile;
         const unlocked = x >= tier.min && x < tier.max && y >= tier.min && y < tier.max;
         const isRoad = unlocked && (x === 15 || y === 16);
         if (!unlocked) {
-          ctx.fillStyle = (x + y) % 2 === 0 ? "#141f17" : "#18241c";
-          ctx.fillRect(px, py, tile, tile);
-          if ((x * 7 + y * 13) % 5 === 0) {
-            ctx.fillStyle = "rgba(56, 110, 72, 0.34)";
-            ctx.beginPath(); ctx.arc(px + tile * 0.5, py + tile * 0.5, tile * 0.32, 0, Math.PI * 2); ctx.fill();
+          if (vGrass) {
+            ctx.drawImage(vGrass, px, py, tile + 0.5, tile + 0.5);
+            ctx.fillStyle = (x + y) % 2 === 0 ? "rgba(10, 20, 14, 0.72)" : "rgba(14, 24, 18, 0.66)";
+            ctx.fillRect(px, py, tile + 0.5, tile + 0.5);
+          } else {
+            ctx.fillStyle = (x + y) % 2 === 0 ? "#141f17" : "#18241c";
+            ctx.fillRect(px, py, tile, tile);
           }
+          if ((x * 7 + y * 13) % 4 === 0) forestSpots.push([px, py]);
         } else if (isRoad) {
-          ctx.fillStyle = (x + y) % 2 === 0 ? "#4d4539" : "#554d40";
-          ctx.fillRect(px, py, tile, tile);
+          if (vPath) {
+            ctx.drawImage(vPath, px, py, tile + 0.5, tile + 0.5);
+            ctx.fillStyle = "rgba(20, 18, 14, 0.14)";
+            ctx.fillRect(px, py, tile + 0.5, tile + 0.5);
+          } else {
+            ctx.fillStyle = (x + y) % 2 === 0 ? "#4d4539" : "#554d40";
+            ctx.fillRect(px, py, tile, tile);
+          }
         } else {
-          ctx.fillStyle = (x + y) % 2 === 0 ? "#345239" : "#3b5b41";
-          ctx.fillRect(px, py, tile, tile);
+          if (vGrass) {
+            ctx.drawImage(vGrass, px, py, tile + 0.5, tile + 0.5);
+            ctx.fillStyle = (x + y) % 2 === 0 ? "rgba(16, 30, 18, 0.24)" : "rgba(16, 30, 18, 0.16)";
+            ctx.fillRect(px, py, tile + 0.5, tile + 0.5);
+          } else {
+            ctx.fillStyle = (x + y) % 2 === 0 ? "#345239" : "#3b5b41";
+            ctx.fillRect(px, py, tile, tile);
+          }
           if (opts && opts.placeMode) {
-            ctx.strokeStyle = "rgba(180,255,210,0.16)";
+            ctx.strokeStyle = "rgba(180,255,210,0.22)";
             ctx.strokeRect(px, py, tile, tile);
           }
         }
+      }
+    }
+
+    // 未拓荒迷霧松竹林（覆蓋在未開墾邊緣，充滿山林層次）
+    for (const [fx, fy] of forestSpots) {
+      if (vForest) {
+        const fSz = tile * 1.65;
+        ctx.drawImage(vForest, fx - tile * 0.32, fy - tile * 0.55, fSz, fSz);
+      } else {
+        ctx.fillStyle = "rgba(56, 110, 72, 0.34)";
+        ctx.beginPath(); ctx.arc(fx + tile * 0.5, fy + tile * 0.5, tile * 0.32, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // 已開墾封地造景：古風桃花樹與苔蘚石燈籠（遇到建築自動讓位絕不重疊）
+    const decorSpots = [
+      { x: 10, y: 11, kind: "peach" }, { x: 20, y: 11, kind: "peach" },
+      { x: 10, y: 20, kind: "peach" }, { x: 20, y: 19, kind: "peach" },
+      { x: 8,  y: 14, kind: "peach" }, { x: 23, y: 15, kind: "peach" },
+      { x: 14, y: 15, kind: "lantern" }, { x: 16, y: 15, kind: "lantern" },
+      { x: 14, y: 17, kind: "lantern" }, { x: 16, y: 17, kind: "lantern" }
+    ];
+    for (const dp of decorSpots) {
+      if (dp.x < tier.min || dp.x >= tier.max || dp.y < tier.min || dp.y >= tier.max) continue;
+      if (occSet.has(`${dp.x},${dp.y}`)) continue;
+      const dpx = ox + dp.x * tile, dpy = oy + dp.y * tile;
+      if (dpx + tile * 2 < 0 || dpy + tile * 2 < 0 || dpx - tile > cw || dpy - tile > ch) continue;
+      if (dp.kind === "peach" && vPeach) {
+        ctx.drawImage(vPeach, dpx - tile * 0.35, dpy - tile * 0.65, tile * 1.7, tile * 1.7);
+      } else if (dp.kind === "lantern" && vLantern) {
+        ctx.drawImage(vLantern, dpx + tile * 0.05, dpy - tile * 0.35, tile * 0.9, tile * 1.2);
       }
     }
 

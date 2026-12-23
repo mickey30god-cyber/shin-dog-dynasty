@@ -1,4 +1,4 @@
-const CACHE = "shindog-pwa-v020";
+const CACHE = "shindog-pwa-v021";
 const CORE = [
   "./", "./index.html", "./manifest.json?v=0.1.8",
   "./icons/icon-192.png?v=0.1.8", "./icons/icon-512.png?v=0.1.8", "./icons/apple-touch-icon.png?v=0.1.8",
@@ -33,6 +33,26 @@ const CORE = [
   "./assets/heroes/battle/neutral/huatuo.png",
   "./assets/heroes/battle/neutral/demon_guanyu.png",
   "./assets/heroes/demon/guanyu_demon.png",
+  "./assets/heroes/soldiers/soldier_shield.png",
+  "./assets/heroes/soldiers/soldier_spear.png",
+  "./assets/heroes/soldiers/soldier_archer.png",
+  "./assets/heroes/soldiers/soldier_logistics.png",
+  "./assets/enemies/enemy_rat.png",
+  "./assets/enemies/enemy_boar_armor.png",
+  "./assets/enemies/enemy_cat_mres.png",
+  "./assets/enemies/enemy_turtle_shield.png",
+  "./assets/enemies/enemy_crow_fly.png",
+  "./assets/enemies/enemy_boss_bull.png",
+  "./assets/battle/tile_battle_highland.jpg",
+  "./assets/battle/tile_battle_road.jpg",
+  "./assets/battle/tile_battle_bridge.jpg",
+  "./assets/village/tiles/tile_village_grass.jpg",
+  "./assets/village/tiles/tile_village_path.jpg",
+  "./assets/battle/prop_enemy_gate.png",
+  "./assets/battle/prop_ally_gate.png",
+  "./assets/village/tiles/prop_fog_forest.png",
+  "./assets/village/tiles/prop_peach_tree.png",
+  "./assets/village/tiles/prop_stone_lantern.png",
   "./assets/props/event_delivery_smug.png",
   "./assets/props/event_kakashi.jpg",
   "./assets/props/event_grooming.jpg",
@@ -53,13 +73,13 @@ const CORE = [
   "./assets/story/result_victory.jpg",
   "./assets/story/result_defeat.jpg",
   "./css/style.css?v=0.1.9",
-  "./js/data_terms.js?v=0.2.0",
+  "./js/data_terms.js?v=0.2.1",
   "./js/audio_engine.js?v=0.1.4",
-  "./js/board_renderer.js?v=0.1.9",
-  "./js/village_engine.js?v=0.1.9",
+  "./js/board_renderer.js?v=0.2.1",
+  "./js/village_engine.js?v=0.2.1",
   "./js/ui_shell.js?v=0.1.9",
   "./js/autotest_sim.js?v=0.1.9",
-  "./js/game.js?v=0.2.0"
+  "./js/game.js?v=0.2.1"
 ];
 
 self.addEventListener("install", (e) => {
