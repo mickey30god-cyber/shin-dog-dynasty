@@ -207,14 +207,14 @@
   <script src="js/village_engine.js?v=0.1.9"></script>
   <script src="js/ui_shell.js?v=0.1.9"></script>
   <script src="js/autotest_sim.js?v=0.1.9"></script>
-  <script src="js/game_v019.js?v=0.1.9"></script>
+  <script src="js/game.js?v=0.1.9"></script>
   <script>
     setTimeout(function () {
       var stage = document.getElementById("titleHeroStage");
       if (stage && stage.children.length === 0) {
         var errs = (window.__shinBootErrs && window.__shinBootErrs.length)
           ? window.__shinBootErrs.join("<br>")
-          : "js/game_v019.js 尚未載入（請確認 GitHub 的 js/ 資料夾已有 6 支檔案，或點下方清快取重整）";
+          : "js/game.js 尚未載入（請確認 GitHub 的 js/ 資料夾已有 6 支檔案，或點下方清快取重整）";
         stage.style.height = "auto";
         stage.style.marginBottom = "10px";
         stage.innerHTML =

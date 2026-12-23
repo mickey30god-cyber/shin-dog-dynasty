@@ -1,4 +1,4 @@
-const CACHE = "shindog-pwa-v019b";
+const CACHE = "shindog-pwa-v019c";
 const CORE = [
   "./", "./index.html", "./manifest.json?v=0.1.8",
   "./icons/icon-192.png?v=0.1.8", "./icons/icon-512.png?v=0.1.8", "./icons/apple-touch-icon.png?v=0.1.8",
@@ -39,7 +39,7 @@ const CORE = [
   "./js/village_engine.js?v=0.1.9",
   "./js/ui_shell.js?v=0.1.9",
   "./js/autotest_sim.js?v=0.1.9",
-  "./js/game_v019.js?v=0.1.9"
+  "./js/game.js?v=0.1.9"
 ];
 
 self.addEventListener("install", (e) => {
