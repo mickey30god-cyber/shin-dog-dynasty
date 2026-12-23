@@ -85,19 +85,27 @@ window.SHIN_UI = (function () {
   }
 
   // 主畫面武將舞台：關羽固定居正中（強制使用一般比例戰甲立繪，絕不用Q版捷徑圖！），其餘 4 位隨機錯落陪襯
-  function renderTitleHeroStage() {
+  function renderTitleHeroStage(factionId) {
     const stage = document.getElementById("titleHeroStage");
     if (!stage || !window.SHIN_DATA) return;
     const D = window.SHIN_DATA;
-    const guanyu = D.heroes.find(h => h.id === "guanyu") || D.heroes[0];
-    const artPool = D.heroes.filter(h => h.id !== guanyu.id && h.hasArt);
-    const others = artPool.length >= 4 ? artPool : D.heroes.filter(h => h.id !== guanyu.id);
+    const fac = (D.FACTIONS && factionId && D.FACTIONS[factionId]) ? D.FACTIONS[factionId] : (D.FACTIONS ? D.FACTIONS.shu : { id: "shu", name: "蜀漢", seal: "蜀", leader: "guanyu" });
+    const centerHero = D.heroes.find(h => h.id === fac.leader) || D.heroes.find(h => h.id === "guanyu") || D.heroes[0];
+    const sameFacPool = D.heroes.filter(h => h.id !== centerHero.id && h.hasArt && (h.faction === fac.id || h.faction === "neutral"));
+    const others = sameFacPool.length >= 4 ? [...sameFacPool] : D.heroes.filter(h => h.id !== centerHero.id && h.hasArt);
     for (let i = others.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [others[i], others[j]] = [others[j], others[i]];
     }
     const picked = others.slice(0, 4);
-    stage.innerHTML = `<div class="titleMoonAura"></div><div class="titleHeroGlow"></div>`;
+    stage.innerHTML = `
+      <div class="titleMoonAura"></div>
+      <div class="titleHeroGlow"></div>
+      <span class="titleStageFacSeal">🚩 ${fac.name}陣營</span>
+      <button id="btnShuffleStage" class="titleStageShuffle" type="button">🎲 換陣</button>
+    `;
+    const shBtn = stage.querySelector("#btnShuffleStage");
+    if (shBtn) onTap(shBtn, () => renderTitleHeroStage(fac.id));
 
     function makeHeroNode(h, posClass, isCenter) {
       const wrap = document.createElement("div");
@@ -129,8 +137,9 @@ window.SHIN_UI = (function () {
       return wrap;
     }
 
-    picked.forEach((h, idx) => stage.appendChild(makeHeroNode(h, `pos-${idx}`, false)));
-    stage.appendChild(makeHeroNode(guanyu, "pos-center", true));
+    const slots = ["pos-0", "pos-1", "pos-2", "pos-3"];
+    picked.forEach((h, idx) => stage.appendChild(makeHeroNode(h, slots[idx], false)));
+    stage.appendChild(makeHeroNode(centerHero, "pos-center", true));
   }
 
   async function performAutoUpdate(targetVer) {

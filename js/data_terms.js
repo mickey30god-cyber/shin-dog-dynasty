@@ -1,5 +1,5 @@
 window.SHIN_DATA = (function () {
-  const version = "v0.3.0";
+  const version = "v0.3.1";
   const storageKey = "shinDog_v1_save";
 
   const ELEMENTS = {
@@ -17,7 +17,51 @@ window.SHIN_DATA = (function () {
     if (!a || !d) return { mult: 1.0, state: "normal" };
     if (a.beats === d.id) return { mult: 1.50, state: "strong" };
     if (d.beats === a.id) return { mult: 0.58, state: "weak" };
-    return { mult: 1.0, state: "normal" };
+  
+  function generateRandomStage(seedNum) {
+    let s = Math.abs(Math.floor(seedNum || (Date.now() % 99999))) + 17;
+    const rng = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+    const biomeKeys = Object.keys(BIOMES);
+    const biomeId = biomeKeys[Math.floor(rng() * biomeKeys.length)];
+    const tmpl = stages[Math.floor(rng() * stages.length)];
+    const elems = [...ELEM_CYCLE];
+    for (let i = elems.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [elems[i], elems[j]] = [elems[j], elems[i]];
+    }
+    const pathSet = new Set(tmpl.path.map(([c, r]) => `${c},${r}`));
+    const midRoad = tmpl.path.slice(3, tmpl.path.length - 3);
+    const mud = [], bush = [], drum = [];
+    if (midRoad.length >= 4) {
+      const m1 = midRoad[Math.floor(rng() * Math.floor(midRoad.length / 2))];
+      const b1 = midRoad[Math.floor(midRoad.length / 2) + Math.floor(rng() * Math.floor(midRoad.length / 2))];
+      mud.push(`${m1[0]},${m1[1]}`);
+      bush.push(`${b1[0]},${b1[1]}`);
+    }
+    const highs = [];
+    for (let r = 1; r < tmpl.rows - 1; r++) {
+      for (let c = 1; c < tmpl.cols - 1; c++) {
+        if (!pathSet.has(`${c},${r}`)) highs.push(`${c},${r}`);
+      }
+    }
+    if (highs.length) drum.push(highs[Math.floor(rng() * highs.length)]);
+    if (highs.length > 4) drum.push(highs[Math.floor(rng() * highs.length)]);
+    return {
+      id: `rand_${seedNum || s}`,
+      name: `🎲 隨機秘境・${BIOMES[biomeId].name} (#${seedNum || (s % 9999)})`,
+      shortName: `秘境 ${tmpl.cols}×${tmpl.rows}`,
+      biome: biomeId,
+      isRandom: true,
+      diffLabel: `20 波 · 隨機 ${BIOMES[biomeId].name}`,
+      cols: tmpl.cols, rows: tmpl.rows,
+      special: { mud, bush, drum },
+      rewards: tmpl.rewards,
+      path: tmpl.path,
+      waves: build20Waves(elems, 1.38)
+    };
+  }
+
+  return { mult: 1.0, state: "normal" };
   }
 
   function elemBadgeHtml(elemId, extraText) {
@@ -47,88 +91,100 @@ window.SHIN_DATA = (function () {
 
   // 不限形狀群體羈絆（凡成員聚在附近 2 格連通範圍內即觸發，涵蓋 30 位三國名將！）
   const GROUP_BONDS = [
+    // ===== 蜀漢 (3組，覆蓋全10位) =====
     {
       id: "five_tigers", name: "五虎上將", ico: "🐯", css: "tiger",
       members: ["guanyu", "zhangfei", "zhaoyun", "machao", "huangzhong"],
       tiers: [
         { need: 3, label: "三虎聚義", dmg: 0.14, spd: 0.08, crit: 0.05 },
         { need: 4, label: "四虎威震", dmg: 0.24, spd: 0.14, crit: 0.10 },
-        { need: 5, label: "五虎齊全!", dmg: 0.38, spd: 0.22, crit: 0.16 }
+        { need: 5, label: "五虎齊全!", dmg: 0.36, spd: 0.20, crit: 0.15 }
       ],
-      desc: "關羽/張飛/趙雲/馬超/黃忠放附近(不限形狀)湊3/4/5虎大幅增傷暴擊"
+      desc: "關羽/張飛/趙雲/馬超/黃忠放附近(3/4/5虎)大幅增傷暴擊"
     },
     {
       id: "peach_oath", name: "桃園三結義", ico: "🍑", css: "",
       members: ["liubei", "guanyu", "zhangfei"],
-      tiers: [{ need: 3, label: "桃園結義", dmg: 0.16, spd: 0.18, rageAdd: 4 }],
-      desc: "劉備＋關羽＋張飛放附近：攻速+18%、傷害+16%、加速蓄魔"
+      tiers: [{ need: 3, label: "桃園結義", dmg: 0.16, spd: 0.16, rageAdd: 4 }],
+      desc: "劉備＋關羽＋張飛放附近：攻速+16%、傷害+16%、加速蓄魔"
     },
     {
-      id: "dragon_phoenix", name: "臥龍鳳雛", ico: "🐉", css: "combo",
-      members: ["zhuge", "pangtong", "jiangwei"],
+      id: "dragon_phoenix", name: "臥龍北伐", ico: "🐉", css: "combo",
+      members: ["zhuge", "pangtong", "jiangwei", "weiyan"],
       tiers: [
-        { need: 2, label: "臥龍鳳雛", dmg: 0.20, mpen: 0.22 },
-        { need: 3, label: "蜀漢天算", dmg: 0.32, mpen: 0.32, spd: 0.12 }
+        { need: 2, label: "臥龍鳳雛", dmg: 0.18, mpen: 0.22 },
+        { need: 3, label: "蜀漢天算", dmg: 0.30, mpen: 0.32, spd: 0.12 }
       ],
-      desc: "諸葛亮/龐統/姜維放附近：法師穿透與雷火連鎖大增"
+      desc: "諸葛亮/龐統/姜維/魏延放附近：法師穿透與破陣連鎖大增"
+    },
+
+    // ===== 曹魏 (3組，覆蓋全10位，五子鐵壁完全對標五虎上將！) =====
+    {
+      id: "wei_five_elites", name: "五子鐵壁", ico: "🐺", css: "tiger",
+      members: ["zhangliao", "zhanghe", "xuhuang", "xiahoudun", "caoren"],
+      tiers: [
+        { need: 3, label: "三將衝陣", dmg: 0.14, spd: 0.08, crit: 0.05 },
+        { need: 4, label: "四將鐵壁", dmg: 0.24, spd: 0.14, crit: 0.10 },
+        { need: 5, label: "五子無雙!", dmg: 0.36, spd: 0.20, crit: 0.15 }
+      ],
+      desc: "張遼/張郃/徐晃/夏侯惇/曹仁放附近(3/4/5將)對標五虎全面爆發"
     },
     {
-      id: "wei_guards", name: "魏國虎衛", ico: "🛡️", css: "tiger",
-      members: ["caocao", "dianwei", "xuchu"],
+      id: "wei_guards", name: "魏國虎衛", ico: "🛡️", css: "",
+      members: ["caocao", "dianwei", "xuchu", "caoren"],
       tiers: [
         { need: 2, label: "虎衛雙煞", dmg: 0.14, spd: 0.10 },
-        { need: 3, label: "曹魏虎衛", dmg: 0.26, spd: 0.18, crit: 0.08 }
+        { need: 3, label: "曹魏虎衛", dmg: 0.24, spd: 0.16, crit: 0.08, rageAdd: 4 }
       ],
-      desc: "曹操/典韋/許褚放附近：近戰重甲防線攻速與攻擊暴漲"
+      desc: "曹操/典韋/許褚/曹仁放附近：重甲防線攻速、暴擊與蓄魔大增"
     },
     {
       id: "wei_geniuses", name: "魏國鬼才", ico: "❄️", css: "combo",
       members: ["caocao", "simayi", "guojia"],
       tiers: [
-        { need: 2, label: "冰謀鬼才", dmg: 0.16, mpen: 0.20 },
-        { need: 3, label: "塚虎奇謀", dmg: 0.28, mpen: 0.32, crit: 0.10 }
+        { need: 2, label: "冰謀鬼才", dmg: 0.18, mpen: 0.22 },
+        { need: 3, label: "塚虎奇謀", dmg: 0.30, mpen: 0.34, crit: 0.10 }
       ],
-      desc: "曹操/司馬懿/郭嘉放附近：冰系法術穿透大幅提升"
+      desc: "曹操/司馬懿/郭嘉放附近：冰系法術穿透與暴擊大幅提升"
     },
+
+    // ===== 東吳 (3組，覆蓋全10位，江東虎臣完全對標五虎上將！) =====
     {
-      id: "wei_generals", name: "五子良將", ico: "⚔️", css: "",
-      members: ["xiahoudun", "zhangliao", "zhanghe"],
+      id: "wu_five_tigers", name: "江東虎臣", ico: "🌊", css: "tiger",
+      members: ["ganning", "taishici", "sunshangxiang", "huanggai", "zhoutai"],
       tiers: [
-        { need: 2, label: "曹魏名將", dmg: 0.18, spd: 0.12 },
-        { need: 3, label: "威震逍遙", dmg: 0.30, spd: 0.20, crit: 0.10 }
+        { need: 3, label: "江東三虎", dmg: 0.14, spd: 0.08, crit: 0.05 },
+        { need: 4, label: "江東四傑", dmg: 0.24, spd: 0.14, crit: 0.10 },
+        { need: 5, label: "虎臣齊聚!", dmg: 0.36, spd: 0.20, crit: 0.15 }
       ],
-      desc: "夏侯惇/張遼/張郃放附近：破甲與碎盾節奏大爆發"
+      desc: "甘寧/太史慈/孫尚香/黃蓋/周泰放附近(3/4/5將)對標五虎全面爆發"
     },
     {
       id: "wu_admirals", name: "東吳都督", ico: "🔥", css: "combo",
       members: ["zhouyu", "luxun", "lumeng"],
       tiers: [
-        { need: 2, label: "江東都督", dmg: 0.18, mpen: 0.20 },
-        { need: 3, label: "三代都督", dmg: 0.32, mpen: 0.30, spd: 0.12 }
+        { need: 2, label: "江東都督", dmg: 0.18, mpen: 0.22 },
+        { need: 3, label: "三代都督", dmg: 0.30, mpen: 0.32, spd: 0.12 }
       ],
       desc: "周瑜/陸遜/呂蒙放附近：赤壁業火與破防連鎖增傷"
     },
     {
-      id: "jiangdong", name: "江東盟約", ico: "🌊", css: "combo",
-      members: ["sunquan", "ganning", "taishici", "sunshangxiang", "daqiao"],
+      id: "wu_court", name: "江東盟約", ico: "👑", css: "",
+      members: ["sunquan", "daqiao", "huanggai", "zhoutai"],
       tiers: [
-        { need: 2, label: "江東盟約", dmg: 0.15, goldBonus: 0.18 },
-        { need: 3, label: "江東猛將", dmg: 0.26, goldBonus: 0.25, crit: 0.10 }
+        { need: 2, label: "江東商盟", dmg: 0.14, goldBonus: 0.18 },
+        { need: 3, label: "江東盟約", dmg: 0.24, goldBonus: 0.25, spd: 0.12, rageAdd: 4 }
       ],
-      desc: "孫權/甘寧/太史慈/孫尚香/大喬放附近：擊殺銅錢與遠距暴擊雙增"
+      desc: "孫權/大喬/黃蓋/周泰放附近：擊殺銅錢+25%、攻速與蓄魔提升"
     },
-    {
-      id: "red_cliff", name: "赤壁雙雄", ico: "☄️", css: "combo",
-      members: ["zhuge", "zhouyu"],
-      tiers: [{ need: 2, label: "赤壁雙雄", dmg: 0.22, mpen: 0.25 }],
-      desc: "諸葛亮＋周瑜放附近：魔法穿透+25%、傷害+22%"
-    },
+
+    // ===== 天下客卿共用 (4位，三國皆可觸發) =====
     {
       id: "lu_diao", name: "英雄美人・鬼神", ico: "👹", css: "tiger",
       members: ["lubu", "diaochan", "demon_guanyu", "huatuo"],
       tiers: [
-        { need: 2, label: "傾城無雙", dmg: 0.22, crit: 0.14, rageAdd: 5 },
-        { need: 3, label: "群雄鬼神", dmg: 0.35, crit: 0.20, rageAdd: 8 }
+        { need: 2, label: "傾城無雙", dmg: 0.20, crit: 0.12, rageAdd: 5 },
+        { need: 3, label: "群雄鬼神", dmg: 0.32, crit: 0.18, rageAdd: 8 }
       ],
       desc: "呂布/貂蟬/魔關羽/華佗放附近：極速蓄魔＋毀天滅地爆發"
     }
@@ -440,6 +496,6 @@ window.SHIN_DATA = (function () {
     version, storageKey, ELEMENTS, ELEM_CYCLE, ELEM_COMBOS, GROUP_BONDS,
     getElemMult, getElemCombo, elemBadgeHtml,
     FACTIONS, DIFFICULTIES, RARITY_META, BIOMES, LIFE_SKILLS, EQUIP_SLOTS, EQUIP_TEMPLATES, AFFIX_POOL, LAND_TIERS,
-    heroes, buildings, stages, ENCYCLOPEDIA
+    heroes, buildings, stages, generateRandomStage, ENCYCLOPEDIA
   };
 })();

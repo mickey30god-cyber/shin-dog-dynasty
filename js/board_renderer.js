@@ -465,10 +465,17 @@ window.SHIN_BOARD_GFX = (function () {
       if (eImg) {
         const sz = lay.cell * (e.isBoss ? 1.38 : (e.isElite ? 1.05 : 0.88));
         ctx.save();
+        if (e.stealthed) ctx.globalAlpha = 0.44;
         ctx.translate(pos.x + sx, pos.y - bob);
         ctx.scale(faceLeft ? -1 : 1, 1);
         ctx.drawImage(eImg, -sz * 0.5, -sz * 0.66, sz, sz);
         ctx.restore();
+        if (e.stealthed) {
+          ctx.fillStyle = "rgba(18, 42, 24, 0.86)";
+          rrect(ctx, pos.x - 16, pos.y - bob - rad * 1.15, 32, 12, 5); ctx.fill();
+          ctx.fillStyle = "#9effb5"; ctx.font = "900 8.5px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("🌿隱身", pos.x, pos.y - bob - rad * 1.15 + 9);
+        }
         if (e.hitFlash > 0) {
           ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
           ctx.beginPath(); ctx.arc(pos.x + sx, pos.y - bob - rad * 0.2, rad * 0.85, 0, Math.PI * 2); ctx.fill();
@@ -693,6 +700,35 @@ window.SHIN_BOARD_GFX = (function () {
       ctx.restore();
     }
 
+    // 動態環境天氣粒子（雪原飄雪 / 赤壁火星 / 長坂秋楓 / 竹林葉片 / 魔域紫霧）
+    if (biomeCfg && biomeCfg.weather && !(opts && opts.powerSaver)) {
+      const wType = biomeCfg.weather;
+      const pCount = 10;
+      ctx.save();
+      for (let i = 0; i < pCount; i++) {
+        const seed = i * 73.17;
+        const speed = wType === "ember" ? -18 : (wType === "snow" ? 16 : 22);
+        const px = ((seed * 19 + timeSec * (wType === "snow" ? 10 : 18) * (i % 2 ? 1 : -0.6)) % lay.cw + lay.cw) % lay.cw;
+        const py = ((seed * 31 + timeSec * speed) % lay.ch + lay.ch) % lay.ch;
+        if (wType === "snow") {
+          ctx.fillStyle = "rgba(235, 248, 255, 0.55)";
+          ctx.beginPath(); ctx.arc(px, py, 1.8 + (i % 2), 0, Math.PI * 2); ctx.fill();
+        } else if (wType === "ember") {
+          ctx.fillStyle = "rgba(255, 138, 64, 0.62)";
+          ctx.beginPath(); ctx.arc(px, py, 1.8, 0, Math.PI * 2); ctx.fill();
+        } else if (wType === "maple") {
+          ctx.fillStyle = "rgba(218, 72, 48, 0.52)";
+          ctx.beginPath(); ctx.ellipse(px, py, 3.2, 1.8, timeSec + i, 0, Math.PI * 2); ctx.fill();
+        } else if (wType === "miasma") {
+          ctx.fillStyle = "rgba(182, 92, 240, 0.28)";
+          ctx.beginPath(); ctx.arc(px, py, 4.5, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.fillStyle = "rgba(130, 215, 152, 0.42)";
+          ctx.beginPath(); ctx.ellipse(px, py, 3.5, 1.5, timeSec * 1.2 + i, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
     ctx.restore();
     return lay;
   }

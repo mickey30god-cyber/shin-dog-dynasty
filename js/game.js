@@ -29,6 +29,9 @@
     return {
       playerName: "",
       cbtAck: false,
+      faction: "shu",
+      diffId: "novice",
+      bpPity: 0,
       res: { wood: 85, meat: 85, iron: 45, fur: 4, medals: 0, forgeTickets: 1 },
       stageIdx: 0,
       clearedStages: {},
@@ -55,7 +58,7 @@
         heroId: hid, x: 10.8 + (i % 6) * 1.75, y: 15.2 + Math.floor(i / 6) * 1.8, vx: (i % 2 ? 0.55 : -0.55),
         fightTimer: 0, demonAfterglow: 0
       })),
-      villageLogs: ["歡迎來到《真•犬國無雙》v0.3.0！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
+      villageLogs: ["歡迎來到《真•犬國無雙》v0.3.1！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
       daySec: 70,
       talents: {}
     };
@@ -71,6 +74,9 @@
   let selCell = null;
   let selUnitUid = null;
   let popFilter = "全部";
+  let popElemFilter = "全部";
+  let customRandomStage = null;
+  let heroMgrFaction = "本國";
   let lastLayout = null;
   let lastHudSig = "";
   let lastElemSig = "";
@@ -103,6 +109,9 @@
         if (!merged.res.medals) merged.res.medals = 0;
         if (merged.res.forgeTickets == null) merged.res.forgeTickets = 1;
         if (merged.bentoPendingPct == null) merged.bentoPendingPct = 0;
+        if (!merged.faction || !D.FACTIONS[merged.faction]) merged.faction = "shu";
+        if (!merged.diffId) merged.diffId = "novice";
+        if (merged.bpPity == null) merged.bpPity = 0;
         const hadStaleDev = Object.prototype.hasOwnProperty.call(parsed, "devUnlocked");
         delete merged.devUnlocked;
         merged.buildings.forEach((b, idx) => { if (!b.uid) b.uid = "b_" + b.id + "_" + idx; });
@@ -122,7 +131,8 @@
 
   function updateTitleLordBadge() {
     const el = document.getElementById("titleLordBadge");
-    if (el) el.textContent = save.playerName ? `👤 主公・${save.playerName}` : "👤 封測主公";
+    const fInfo = D.FACTIONS[save.faction] || D.FACTIONS.shu;
+    if (el) el.textContent = save.playerName ? `🚩 ${fInfo.name}・${save.playerName}` : `🚩 ${fInfo.name}・封測主公`;
   }
 
   // ==================== 第一次進遊戲：創名稱 ＋ 刪檔封測「請不要靠杯」公告 ====================
@@ -135,8 +145,12 @@
           <div style="margin-top:8px">
             <input id="inpLordName" class="nameInput" type="text" maxlength="12" placeholder="例如：乾冰、犬國霸主...">
           </div>
+          <div style="margin-top:10px;font-weight:800;color:#eab955">🚩 選擇效忠勢力（出征只派本國10名將＋4客卿）：</div>
+          <div class="facPickGrid" id="onboardFacGrid">
+            ${Object.values(D.FACTIONS).map(f => `<button class="facPickBtn ${f.id} ${save.faction === f.id ? "active" : ""}" data-ofac="${f.id}" type="button"><b>${f.seal}・${f.name}</b><small>${f.desc}</small></button>`).join("")}
+          </div>
           <div style="margin-top:10px;text-align:right">
-            <button id="btnSaveLordName" class="mBtn jade" type="button">✅ 確認名號</button>
+            <button id="btnSaveLordName" class="mBtn jade" type="button">✅ 確認名號與勢力</button>
           </div>
         </div>
       `, (body) => {
@@ -150,6 +164,11 @@
           AUD.playSfx("coin");
           showClosedBetaWarningModal();
         };
+        body.querySelectorAll("[data-ofac]").forEach(fb => UI.onTap(fb, () => {
+          save.faction = fb.dataset.ofac;
+          body.querySelectorAll("[data-ofac]").forEach(x => x.classList.toggle("active", x.dataset.ofac === save.faction));
+          UI.renderTitleHeroStage(save.faction);
+        }));
         UI.onTap(body.querySelector("#btnSaveLordName"), submit);
         body.querySelector("#inpLordName").addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); });
       }, true);
@@ -393,7 +412,8 @@
   }
 
   // ==================== 畫面切換與章節選擇 ====================
-  function activeStage() { return battleMode === "solo" ? D.stages[save.stageIdx] : D.stages[0]; }
+  function activeStage() { if (battleMode === "solo" && customRandomStage) return customRandomStage; return battleMode === "solo" ? (D.stages[save.stageIdx] || D.stages[0]) : D.stages[0]; }
+  function activeDifficulty() { return (D.DIFFICULTIES || []).find(d => d.id === save.diffId) || { id: "novice", name: "初入江湖", ico: "🌱", mul: 1.0, dropMul: 1.0 }; }
 
   function enterView(targetScreen, targetBattleMode, triggerStory) {
     AUD.unlock();
@@ -430,7 +450,7 @@
       AUD.playBgm("title");
     } else if (screen === "title") {
       updateTitleLordBadge();
-      UI.renderTitleHeroStage();
+      UI.renderTitleHeroStage(save.faction);
     }
   }
 
@@ -448,42 +468,111 @@
 
   function openChapterSelectModal() {
     const hasOngoing = playerBoard.wave > 0 && playerBoard.hp > 0 && battleMode === "solo";
-    const curSt = D.stages[save.stageIdx];
+    const curSt = activeStage();
+    const curFac = D.FACTIONS[save.faction] || D.FACTIONS.shu;
+    const curDiff = activeDifficulty();
+
     const html = `
       ${hasOngoing ? `
         <div class="cardPanel" style="border-color:#80f0bd;background:rgba(38,110,76,0.22)">
           <div class="cardRow">
-            <div><b>⚔️ 繼續目前戰局：${curSt.name}</b><br><small>目前進度：第 ${playerBoard.wave}/20 波｜剩血 ❤️${playerBoard.hp}</small></div>
+            <div><b>⚔️ 繼續目前戰局：${curSt.name}</b><br><small>勢力：${curFac.name}｜難度：${curDiff.ico}${curDiff.name}｜W${playerBoard.wave}/20・❤️${playerBoard.hp}</small></div>
             <button id="btnResumeMarch" class="mBtn jade" type="button">繼續出征 ▶</button>
           </div>
         </div>
       ` : ""}
-      <div style="font-weight:800;color:#eab955;margin:6px 0">🗺️ 選擇出征章節（20 波制・掉製作圖解鎖神兵）</div>
+
+      <div style="font-weight:900;color:#ffe084;margin:4px 0 2px;font-size:14px">🚩 第一步：選擇本場出戰國家（鎖定本國10將＋4客卿，絕不全開！）</div>
+      <div class="facPickGrid">
+        ${Object.values(D.FACTIONS).map(f => `
+          <button class="facPickBtn ${f.id} ${save.faction === f.id ? "active" : ""}" data-pick-fac="${f.id}" type="button">
+            <b>${f.seal}・${f.name}</b>
+            <small>${f.desc}</small>
+          </button>
+        `).join("")}
+      </div>
+
+      <div style="font-weight:900;color:#ffe084;margin:6px 0 2px;font-size:14px">🔥 第二步：選擇戰役難度</div>
+      <div class="diffPickGrid">
+        ${D.DIFFICULTIES.map(d => `
+          <button class="diffPickBtn ${save.diffId === d.id ? "active" : ""}" data-pick-diff="${d.id}" type="button">
+            <b>${d.ico} ${d.name} (${d.mul}×)</b>
+            <small>${d.desc}</small>
+          </button>
+        `).join("")}
+      </div>
+
+      <div style="font-weight:900;color:#ffe084;margin:8px 0 4px;font-size:14px">🗺️ 第三步：選擇戰役關卡（逐章通關解鎖）</div>
       ${D.stages.map((st, idx) => {
         const cleared = !!save.clearedStages[st.id];
+        const unlocked = idx === 0 || !!save.clearedStages[D.stages[idx - 1].id] || devUnlocked;
         const elems = [...new Set(st.waves.slice(0, 5).map(w => w.elem))].map(e => D.elemBadgeHtml(e)).join(" ");
-        return `<div class="cardPanel">
+        return `<div class="cardPanel ${unlocked ? "" : "stageLocked"}">
           <div class="cardRow">
             <div>
-              <b>${st.name}</b> ${cleared ? `<span class="equippedTag">✅已通關</span>` : ""}<br>
-              <small style="color:#b6aa92">${st.diffLabel}｜主要屬性：${elems}</small><br>
-              <small style="color:#ffe084">📜 W5/10/15/20 掉落神兵製作圖＋木材玄鐵</small>
+              <b>${st.name}</b> ${cleared ? `<span class="equippedTag">✅已通關</span>` : (!unlocked ? `<span class="recBadge">🔒需先通關前章</span>` : "")}<br>
+              <small style="color:#b6aa92">${st.diffLabel}｜主要屬性：${elems}</small>
             </div>
-            <button class="mBtn jade" data-go-stage="${idx}" type="button">出征 ▶</button>
+            ${unlocked
+              ? `<button class="mBtn jade" data-go-stage="${idx}" type="button">${curFac.seal}國出征 ▶</button>`
+              : `<button class="mBtn poor" type="button" disabled>🔒 未解鎖</button>`}
           </div>
         </div>`;
       }).join("")}
+
+      <div class="cardPanel" style="border-color:#c48aff;background:rgba(82,41,148,0.18)">
+        <div class="cardRow">
+          <div>
+            <b>🎲 隨機演武秘境（多地貌×隨機地形格）</b><br>
+            <small style="color:#d6c8eb">隨機抽 6 種水墨地板＋草叢／泥濘／戰鼓，玩膩固定章節隨時開局！</small>
+          </div>
+          <button id="btnGoRandomStage" class="mBtn purple" type="button">🎲 開隨機圖</button>
+        </div>
+      </div>
     `;
-    UI.openModal("⚔️ 選擇出征章節", html, (body) => {
+    UI.openModal("⚔️ 選國・選難度・選擇出征關卡", html, (body) => {
       const resBtn = body.querySelector("#btnResumeMarch");
       if (resBtn) UI.onTap(resBtn, () => { UI.closeModal(); enterView("march", "solo", false); });
+
+      body.querySelectorAll("[data-pick-fac]").forEach(btn => {
+        UI.onTap(btn, () => {
+          const nextFac = btn.dataset.pickFac;
+          if (save.faction !== nextFac) {
+            save.faction = nextFac;
+            persist();
+            updateTitleLordBadge();
+            UI.renderTitleHeroStage(save.faction);
+            UI.toast(`🚩 已切換出戰國家：【${D.FACTIONS[save.faction].name}】！`);
+            openChapterSelectModal();
+          }
+        });
+      });
+
+      body.querySelectorAll("[data-pick-diff]").forEach(btn => {
+        UI.onTap(btn, () => {
+          save.diffId = btn.dataset.pickDiff;
+          persist();
+          openChapterSelectModal();
+        });
+      });
+
       body.querySelectorAll("[data-go-stage]").forEach(btn => {
         UI.onTap(btn, () => {
+          customRandomStage = null;
           save.stageIdx = Number(btn.dataset.goStage);
           playerBoard = makeBoard();
           persist(); UI.closeModal();
           enterView("march", "solo", true);
         });
+      });
+
+      const rndBtn = body.querySelector("#btnGoRandomStage");
+      if (rndBtn) UI.onTap(rndBtn, () => {
+        customRandomStage = D.generateRandomStage(Math.floor(1000 + Math.random() * 8999));
+        playerBoard = makeBoard();
+        UI.closeModal();
+        UI.toast(`🎲 已生成【${customRandomStage.name}】！`);
+        enterView("march", "solo", false);
       });
     });
   }
@@ -716,18 +805,23 @@
     document.getElementById("marchNormalDock").classList.remove("hidden");
 
     const roles = ["全部", "群攻", "碎盾", "破甲", "對空", "控場", "法師", "輔助"];
-    const list = D.heroes.filter(h => popFilter === "全部" || h.role === popFilter);
-    // 統計場上已召喚數量
+    const elems = ["全部", "fire", "ice", "wind", "earth", "thunder", "light"];
+    const curFac = D.FACTIONS[save.faction] || D.FACTIONS.shu;
+    const facPool = D.heroes.filter(h => h.faction === curFac.id || h.faction === "neutral");
+    const list = facPool.filter(h => (popFilter === "全部" || h.role === popFilter) && (popElemFilter === "全部" || h.elem === popElemFilter));
     const countMap = {};
     playerBoard.units.forEach(u => { countMap[u.heroId] = (countMap[u.heroId] || 0) + 1; });
 
     const html = `
       <div class="popHead">
-        <span>⚔️ 高台點將（主公亦可放高台・不限人數）</span>
+        <span>🚩 ${curFac.name}點將（本國10將＋4客卿）</span>
         <button class="popClose" id="btnPopClose" type="button">✕</button>
       </div>
       <div class="popFilterRow">
         ${roles.map(rl => `<button class="pfBtn ${popFilter === rl ? "active" : ""}" data-pf="${rl}" type="button">${rl}</button>`).join("")}
+      </div>
+      <div class="popElemRow">
+        ${elems.map(el => `<button class="peBtn ${popElemFilter === el ? "active" : ""}" data-pe="${el}" type="button">${el === "全部" ? "全屬" : D.ELEMENTS[el].ico + D.ELEMENTS[el].name}</button>`).join("")}
       </div>
       <div class="popHeroGrid">
         ${list.map(h => {
@@ -757,6 +851,9 @@
       pop.querySelectorAll("[data-pf]").forEach(b => {
         UI.onTap(b, () => { popFilter = b.dataset.pf; openCellPopover(c, r, tapY); });
       });
+      pop.querySelectorAll("[data-pe]").forEach(b => {
+        UI.onTap(b, () => { popElemFilter = b.dataset.pe; openCellPopover(c, r, tapY); });
+      });
       pop.querySelectorAll("[data-sum]").forEach(btn => {
         UI.onTap(btn, () => {
           const h = D.heroes.find(x => x.id === btn.dataset.sum);
@@ -767,7 +864,7 @@
             isSupport: !!h.isSupport, demon: false, rage: 0, demonTimer: 0,
             hp: 320, maxHp: 320, ghostHp: 320, healFlash: 0, buffTimer: 0,
             cdTimer: 0.15, solCd: h.isSupport ? 3 : 5, atkAnim: 0, atkDirX: 0, atkDirY: 0,
-            facingLeft: false, spawnAnim: 1.0, soldier: null
+            facingLeft: false, spawnAnim: 1.0, dmgDealt: 0, soldier: null
           });
           recomputeBoardSynergies(playerBoard);
           const linksNow = playerBoard.comboLinks.filter(l => (l.c1 === c && l.r1 === r) || (l.c2 === c && l.r2 === r));
@@ -866,10 +963,13 @@
       board.spawnTimer -= dt;
       if (board.spawnTimer <= 0) {
         board.spawnTimer = wd.spawnGap;
+        const dMul = isPlayer ? activeDifficulty().mul : 1.0;
+        const eHp = Math.round(wd.hp * dMul);
+        const eSh = Math.round((wd.shield || 0) * dMul);
         board.enemies.push({
-          id: Math.random(), pathIdx: 0, hp: wd.hp, maxHp: wd.hp, ghostHp: wd.hp,
-          shield: wd.shield, maxShield: wd.shield, armor: wd.armor, mdef: wd.mdef || 0, elem: wd.elem,
-          speed: wd.speed, flying: wd.flying, isBoss: wd.isBoss, isElite: wd.isElite,
+          id: Math.random(), pathIdx: 0, hp: eHp, maxHp: eHp, ghostHp: eHp,
+          shield: eSh, maxShield: eSh, armor: wd.armor, mdef: wd.mdef || 0, elem: wd.elem,
+          speed: wd.speed, flying: wd.flying, isBoss: wd.isBoss, isElite: wd.isElite, stealthed: false,
           goldVal: wd.goldPerKill, isPvpSent: false, hitFlash: 0, hitShake: 0, shieldHit: 0, stun: 0, slowT: 0, vulnT: 0, shredT: 0
         });
         board.spawnLeft--;
@@ -1000,11 +1100,15 @@
         const cbArmPen = cbs.reduce((acc, c) => acc + (c.armorPen || 0), 0);
         const cbCritDmg = cbs.reduce((acc, c) => acc + (c.critDmg || 0), 0);
         const cbRage = cbs.reduce((acc, c) => acc + (c.rageAdd || 0), 0);
-        const buffSpd = u.buffTimer > 0 ? 0.20 : 0;
+        const onDrum = !!(stage.special && stage.special.drum && stage.special.drum.includes(`${u.c},${u.r}`));
+        const buffSpd = (u.buffTimer > 0 ? 0.20 : 0) + (onDrum ? 0.25 : 0);
 
         const inRng = board.enemies.filter(e => {
           const [ec, er] = stage.path[Math.min(stage.path.length - 1, Math.floor(e.pathIdx))];
-          return Math.hypot(ec - u.c, er - u.r) <= h.range + 0.35;
+          const d = Math.hypot(ec - u.c, er - u.r);
+          if (d > h.range + 0.35) return false;
+          if (e.stealthed && h.isRangedPhys && !onDrum) return false;
+          return true;
         });
         if (inRng.length) {
           u.cdTimer = Math.max(0.28, st.realCd / (1 + bm.spd + cbSpd + buffSpd)) / (u.demon ? 1.28 : 1);
@@ -1089,7 +1193,8 @@
                 ? Math.max(0, (e.mdef || 0) - bm.mpen - shred)
                 : (h.role === "破甲" ? 0 : Math.max(0, (e.armor || 0) - cbArmPen - shred));
               const finalDmg = Math.max(1, Math.round(raw * (1 - defVal)));
-              e.hp -= finalDmg; e.hitFlash = 0.14;
+              e.hp -= finalDmg;
+              u.dmgDealt = (u.dmgDealt || 0) + finalDmg; e.hitFlash = 0.14;
               if (crit || em.state === "strong" || distMul >= 1.4) { e.hitShake = 0.18; if (isPlayer && crit) AUD.playSfx("crit"); }
               if (h.stun && Math.random() < h.stun) e.stun = 0.7;
               const snipeTag = (h.isRangedPhys && distMul >= 1.4) ? "🎯" : "";
@@ -1117,7 +1222,24 @@
       if (e.shredT > 0) e.shredT -= dt;
       if (e.stun > 0) { e.stun -= dt; continue; }
 
-      // 香油緩速帶檢查
+      const [curC, curR] = stage.path[Math.min(stage.path.length - 1, Math.floor(e.pathIdx))];
+      const tileKey = `${curC},${curR}`;
+      const inMud = !e.flying && !!(stage.special && stage.special.mud && stage.special.mud.includes(tileKey));
+      const inBush = !e.flying && !!(stage.special && stage.special.bush && stage.special.bush.includes(tileKey));
+      if (inBush) {
+        const revealed = board.units.some(u => {
+          const uh = D.heroes.find(x => x.id === u.heroId);
+          if (!uh) return false;
+          const distU = Math.hypot(curC - u.c, curR - u.r);
+          const uDrum = !!(stage.special && stage.special.drum && stage.special.drum.includes(`${u.c},${u.r}`));
+          const solReveal = u.soldier && u.soldier.active && Math.abs(u.soldier.pathIdx - e.pathIdx) < 1.2;
+          return solReveal || (distU <= 2.1 && !uh.isRangedPhys) || (uDrum && distU <= 3.0);
+        });
+        e.stealthed = !revealed;
+      } else {
+        e.stealthed = false;
+      }
+
       const inOil = board.oilPuddles.some(op => Math.abs(op.pathIdx - e.pathIdx) < 0.75);
       let blocked = false;
       for (const u of board.units) {
@@ -1126,7 +1248,8 @@
           if ((!s.blockId || s.blockId === e.id) && Math.abs(s.pathIdx - e.pathIdx) < 0.55) { s.blockId = e.id; blocked = true; break; }
         }
       }
-      if (!blocked) e.pathIdx += e.speed * ((e.slowT > 0 || inOil) ? 0.68 : 1) * dt;
+      const spdMul = inMud ? 0.60 : ((e.slowT > 0 || inOil) ? 0.68 : 1.0);
+      if (!blocked) e.pathIdx += e.speed * spdMul * dt;
       if (e.hp <= 0) {
         const jgBonus = board.activeBonds.some(b => b.label === "江東盟約") ? 1.2 : 1;
         board.gold += Math.round((e.goldVal || 8) * jgBonus);
@@ -1169,12 +1292,20 @@
           const pool = (rw.bpPool || []).filter(id => !save.blueprints.includes(id));
           let bpMsg = "";
           if (pool.length) {
-            const droppedId = pool[Math.floor(Math.random() * pool.length)];
-            save.blueprints.push(droppedId);
-            const tpl = D.EQUIP_TEMPLATES.find(t => t.id === droppedId);
-            if (tpl) {
-              board.runLoot.blueprints.push(`${tpl.ico}${tpl.name}`);
-              bpMsg = ` ＋ 📜解鎖製作圖【${tpl.ico}${tpl.name}】`;
+            const baseChance = board.wave >= 20 ? 0.45 : (board.wave >= 15 ? 0.30 : 0.22);
+            const chance = Math.min(0.65, baseChance * (1 / Math.max(0.5, activeDifficulty().dropMul || 1)));
+            const hitPity = (save.bpPity || 0) >= 4;
+            if (hitPity || Math.random() < chance) {
+              save.bpPity = 0;
+              const droppedId = pool[Math.floor(Math.random() * pool.length)];
+              save.blueprints.push(droppedId);
+              const tpl = D.EQUIP_TEMPLATES.find(t => t.id === droppedId);
+              if (tpl) {
+                board.runLoot.blueprints.push(`${tpl.ico}${tpl.name}`);
+                bpMsg = ` ＋ 📜${hitPity ? "保底" : ""}解鎖製作圖【${tpl.ico}${tpl.name}】`;
+              }
+            } else {
+              save.bpPity = (save.bpPity || 0) + 1;
             }
           }
           persist();
@@ -1190,7 +1321,11 @@
           addLifeXp("drill", 40); addLifeXp("govern", 35);
           for (const u of board.units) if (u.demon) { const dog = save.dogsVillage.find(d => d.heroId === u.heroId); if (dog) dog.demonAfterglow = 45; }
           const snapHp = board.hp;
-          const snapLoot = { wood: board.runLoot.wood, meat: board.runLoot.meat, iron: board.runLoot.iron, blueprints: [...board.runLoot.blueprints] };
+          const mvpU = [...board.units].sort((a, b) => (b.dmgDealt || 0) - (a.dmgDealt || 0))[0];
+          const mvpHero = mvpU ? D.heroes.find(x => x.id === mvpU.heroId) : D.heroes[0];
+          const totDmg = Math.max(1, board.units.reduce((s, x) => s + (x.dmgDealt || 0), 0));
+          const mvpInfo = mvpHero ? { name: mvpHero.fullName, img: mvpHero.imgBattle, pct: Math.round(((mvpU && mvpU.dmgDealt) || 0) * 100 / totDmg) } : null;
+          const snapLoot = { wood: board.runLoot.wood, meat: board.runLoot.meat, iron: board.runLoot.iron, blueprints: [...board.runLoot.blueprints], mvp: mvpInfo };
           playerBoard = makeBoard(); clearSelection(); persist();
           openVictoryResultModal(stage, snapHp, snapLoot);
         }
@@ -1203,26 +1338,37 @@
   // ==================== 🏆 勝利／戰敗 16:9 圖片結算畫面（免戰後劇情） ====================
   function openVictoryResultModal(stage, hpLeft, loot) {
     const stars = hpLeft >= 17 ? "⭐⭐⭐" : (hpLeft >= 10 ? "⭐⭐" : "⭐");
+    const grade = hpLeft >= 18 ? "甲" : (hpLeft >= 12 ? "乙" : "丙");
+    const mvp = (loot && loot.mvp) || { name: "灰貴賓・關羽", img: "assets/heroes/battle/shu/guanyu.png", pct: 42 };
+    const curDiff = activeDifficulty();
     const bpChips = (loot && loot.blueprints && loot.blueprints.length)
       ? loot.blueprints.map(name => `<span class="lootChip bp">📜 ${name}</span>`).join("")
-      : "";
-    UI.openModal("🏆 出征凱旋・戰果結算", `
+      : `<span class="lootChip">📜 保底累積 ${save.bpPity || 0}/5</span>`;
+    UI.openModal("🏆 出征凱旋・大字戰報", `
       <div class="resultBannerBox">
         <img src="assets/story/result_victory.jpg" alt="凱旋結算" onerror="this.style.display='none'">
         <div class="resultBannerGrad"></div>
-        <div class="resultBannerOverlay">
-          <div class="resultBannerTitle">🏆 ${stage.name}・大獲全勝！</div>
-          <div class="resultStars">${stars}</div>
+        <div class="resultBannerOverlay" style="display:flex;justify-content:space-between;align-items:flex-end;width:100%">
+          <div>
+            <div class="resultBannerTitle">🏆 ${stage.name}</div>
+            <div class="resultStars">${stars} · ${curDiff.ico}${curDiff.name}</div>
+          </div>
+          <span class="sealStamp">${grade}</span>
         </div>
       </div>
-      <div class="cardPanel">
-        <b>📊 本場戰果（20/20 波全清｜帥門剩血 ❤️${hpLeft}/20）</b>
-        <div class="resultLootRow">
-          <span class="lootChip">🪵 木材 +${(loot && loot.wood) || 0}</span>
-          <span class="lootChip">🍖 鮮肉 +${(loot && loot.meat) || 0}</span>
-          <span class="lootChip">🔩 玄鐵 +${(loot && loot.iron) || 0}</span>
-          <span class="lootChip">⛺ 帶兵+40 / 🏯 內政+35</span>
-          ${bpChips}
+      <div class="resultGridAsym">
+        <div class="resultMvpCard">
+          <div style="font-size:12px;color:#ffe084;font-weight:900">👑 本場 MVP</div>
+          <img src="${mvp.img}" alt="${mvp.name}" style="width:92px;height:92px;object-fit:contain;margin:2px auto;display:block" onerror="this.style.display='none'">
+          <div style="font-size:14px;font-weight:900;color:#fff">${mvp.name}</div>
+          <div style="font-size:12px;color:#80f0bd;font-weight:800">輸出佔比 ${mvp.pct}%</div>
+        </div>
+        <div class="resultLootBig">
+          <div style="font-size:13px;color:#cfc2aa;font-weight:800">帥門守住 ❤️ ${hpLeft}/20</div>
+          <div class="lootBigLine">🪵 木材 +${(loot && loot.wood) || 0}</div>
+          <div class="lootBigLine">🍖 鮮肉 +${(loot && loot.meat) || 0}</div>
+          <div class="lootBigLine">🔩 玄鐵 +${(loot && loot.iron) || 0}</div>
+          <div class="resultLootRow" style="margin-top:2px">${bpChips}</div>
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -1638,7 +1784,13 @@
     const roles = ["全部", "群攻", "碎盾", "破甲", "對空", "控場", "法師", "輔助"];
     const elems = ["全部", "fire", "ice", "wind", "earth", "thunder", "light"];
 
-    const filtered = D.heroes.filter(h => (heroMgrFilter === "全部" || h.role === heroMgrFilter) && (heroMgrElem === "全部" || h.elem === heroMgrElem));
+    const facTabs = ["本國", "蜀漢", "曹魏", "東吳", "客卿", "全部"];
+    const facMap = { "蜀漢": "shu", "曹魏": "wei", "東吳": "wu", "客卿": "neutral" };
+    const filtered = D.heroes.filter(h => {
+      const fOk = heroMgrFaction === "全部" ? true
+        : (heroMgrFaction === "本國" ? (h.faction === save.faction || h.faction === "neutral") : h.faction === facMap[heroMgrFaction]);
+      return fOk && (heroMgrFilter === "全部" || h.role === heroMgrFilter) && (heroMgrElem === "全部" || h.elem === heroMgrElem);
+    });
     if (!filtered.some(x => x.id === heroMgrId) && filtered.length) heroMgrId = filtered[0].id;
     const h = D.heroes.find(x => x.id === heroMgrId) || D.heroes[0];
     const st = getHeroFullStats(h.id, 1);
@@ -1724,6 +1876,7 @@
         </div>
         <div style="display:flex;gap:5px;flex-wrap:wrap">${makeBuildingUpgradeBtnHtml(bObj)}${bObj ? `<button id="btnMoveAcad" class="mBtn" type="button">📦 搬家</button>` : ""}</div>
       </div>
+      <div class="subTabs">${facTabs.map(ft => `<button class="subTabBtn ${heroMgrFaction === ft ? "active" : ""}" data-hfac="${ft}" type="button">${ft}</button>`).join("")}</div>
       <div class="subTabs">${roles.map(r => `<button class="subTabBtn ${heroMgrFilter === r ? "active" : ""}" data-hrole="${r}" type="button">${r}</button>`).join("")}</div>
       <div class="subTabs">${elems.map(el => `<button class="subTabBtn ${heroMgrElem === el ? "active" : ""}" data-helem="${el}" type="button">${el === "全部" ? "全屬性" : D.ELEMENTS[el].ico + D.ELEMENTS[el].name}</button>`).join("")}</div>
       <div class="subTabs">${filtered.map(x => `<button class="subTabBtn ${x.id === h.id ? "active" : ""}" data-hid="${x.id}" type="button">${D.ELEMENTS[x.elem].ico}${x.name} Lv.${save.heroLv[x.id] || 1}</button>`).join("") || "<small>無符合武將</small>"}</div>
@@ -1731,6 +1884,7 @@
     `;
     UI.openModal(`🥋 武將培養・觀星演武院 (${sk.title})`, html, (body) => {
       body.querySelectorAll("[data-htab]").forEach(b => UI.onTap(b, () => { heroMgrTab = b.dataset.htab; openHeroCultivateModal(bObj); }));
+      body.querySelectorAll("[data-hfac]").forEach(b => UI.onTap(b, () => { heroMgrFaction = b.dataset.hfac; openHeroCultivateModal(bObj); }));
       body.querySelectorAll("[data-hrole]").forEach(b => UI.onTap(b, () => { heroMgrFilter = b.dataset.hrole; openHeroCultivateModal(bObj); }));
       body.querySelectorAll("[data-helem]").forEach(b => UI.onTap(b, () => { heroMgrElem = b.dataset.helem; openHeroCultivateModal(bObj); }));
       body.querySelectorAll("[data-hid]").forEach(b => UI.onTap(b, () => { heroMgrId = b.dataset.hid; openHeroCultivateModal(bObj); }));
