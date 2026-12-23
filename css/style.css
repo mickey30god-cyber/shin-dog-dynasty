@@ -730,3 +730,99 @@ input[type="range"] { accent-color: var(--gold); }
 .dangerZone {
   border: 1.6px solid #ff6b5a !important; background: rgba(120, 22, 18, 0.22) !important;
 }
+
+/* ==================== v0.3.1 首頁大隻弧形一排 ＋ 三國選邊與難度 UI ==================== */
+.titleHeroStage {
+  position: relative !important; width: 100% !important;
+  height: clamp(224px, 31dvh, 272px) !important;
+  margin: 0 auto 6px !important; overflow: hidden !important; border-radius: 16px !important;
+  background: radial-gradient(circle at 50% 48%, rgba(234,185,85,0.24), rgba(14,18,16,0.94) 76%) !important;
+  border: 1.5px solid rgba(234,185,85,0.34) !important;
+}
+.titleMoonAura {
+  top: 6px !important; width: 176px !important; height: 176px !important;
+}
+.titleHeroStage::after {
+  height: 36px !important;
+  background: linear-gradient(180deg, rgba(14,13,11,0) 0%, rgba(14,13,11,0.92) 100%) !important;
+}
+.titleStageShuffle {
+  position: absolute; top: 8px; right: 8px; z-index: 12; pointer-events: auto;
+  padding: 4px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 900;
+  background: rgba(22, 18, 14, 0.82); color: #ffe399; border: 1px solid rgba(234,185,85,0.55);
+}
+.titleStageFacSeal {
+  position: absolute; top: 8px; left: 8px; z-index: 12; pointer-events: none;
+  padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 900;
+  background: rgba(20, 16, 12, 0.84); color: #fff4d6; border: 1.4px solid rgba(234,185,85,0.65);
+}
+
+/* 徹底清掉舊 top 屬性，五將放大排成飽滿對稱的「弧形一排」，零多餘空白！ */
+.tHeroSlot {
+  top: auto !important; right: auto !important;
+  animation: heroFloatArc 3.8s ease-in-out infinite !important;
+}
+.tHeroSlot.pos-2 {
+  left: 11% !important; bottom: 26px !important;
+  width: 42% !important; max-width: 168px !important; height: auto !important; aspect-ratio: 1 / 1;
+  z-index: 2 !important; opacity: 0.92 !important; filter: brightness(0.86) !important;
+  --tilt: -3deg; animation-delay: 1.2s !important;
+}
+.tHeroSlot.pos-0 {
+  left: 29% !important; bottom: 10px !important;
+  width: 48% !important; max-width: 192px !important; height: auto !important; aspect-ratio: 1 / 1;
+  z-index: 4 !important; opacity: 0.98 !important; filter: brightness(0.95) !important;
+  --tilt: -1.5deg; animation-delay: 0.5s !important;
+}
+.tHeroSlot.pos-center {
+  left: 50% !important; bottom: -10px !important;
+  width: 58% !important; max-width: 228px !important; height: auto !important; aspect-ratio: 1 / 1;
+  z-index: 6 !important; opacity: 1 !important; filter: brightness(1.04) !important;
+  --tilt: 0deg; animation-delay: 0s !important;
+}
+.tHeroSlot.pos-1 {
+  left: 71% !important; bottom: 10px !important;
+  width: 48% !important; max-width: 192px !important; height: auto !important; aspect-ratio: 1 / 1;
+  z-index: 4 !important; opacity: 0.98 !important; filter: brightness(0.95) !important;
+  --tilt: 1.5deg; animation-delay: 0.8s !important;
+}
+.tHeroSlot.pos-3 {
+  left: 89% !important; bottom: 26px !important;
+  width: 42% !important; max-width: 168px !important; height: auto !important; aspect-ratio: 1 / 1;
+  z-index: 2 !important; opacity: 0.92 !important; filter: brightness(0.86) !important;
+  --tilt: 3deg; animation-delay: 1.5s !important;
+}
+@keyframes heroFloatArc {
+  0%, 100% { transform: translateX(-50%) translateY(0px) rotate(var(--tilt, 0deg)); }
+  50% { transform: translateX(-50%) translateY(-5px) rotate(var(--tilt, 0deg)); }
+}
+
+/* 三國出戰勢力與難度選擇器 */
+.facPickGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 6px 0 10px; }
+.facPickBtn {
+  padding: 9px 6px; border-radius: 12px; text-align: center; color: #f6efe0;
+  background: linear-gradient(180deg, #2b251e, #161411); border: 1.6px solid rgba(255,255,255,0.16);
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+}
+.facPickBtn b { font-size: 15px; }
+.facPickBtn small { font-size: 11px; color: #cfc3ab; line-height: 1.3; }
+.facPickBtn.shu.active { background: linear-gradient(160deg, #1d573b, #0e2c1d); border-color: #6ef2b4; box-shadow: 0 0 12px rgba(91,238,168,0.35); }
+.facPickBtn.wei.active { background: linear-gradient(160deg, #1d3c73, #0e1d3a); border-color: #7cc0ff; box-shadow: 0 0 12px rgba(104,199,255,0.35); }
+.facPickBtn.wu.active  { background: linear-gradient(160deg, #732518, #36100a); border-color: #ff9468; box-shadow: 0 0 12px rgba(255,130,85,0.35); }
+
+.diffPickGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 6px 0 10px; }
+.diffPickBtn {
+  padding: 7px 8px; border-radius: 10px; text-align: left; color: #f3ead7;
+  background: linear-gradient(180deg, #27221b, #151310); border: 1.4px solid rgba(255,255,255,0.14);
+}
+.diffPickBtn b { font-size: 13.5px; display: block; }
+.diffPickBtn small { font-size: 11px; color: #bfb49d; }
+.diffPickBtn.active { border-color: #ffe084; background: linear-gradient(160deg, #4b3918, #241b0b); box-shadow: 0 0 10px rgba(234,185,85,0.3); }
+
+.stageLocked { opacity: 0.56; border-style: dashed !important; }
+.popElemRow { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 6px; }
+.peBtn {
+  padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 800;
+  background: #221e19; color: #d8ccb5; border: 1px solid rgba(255,255,255,0.16);
+}
+.peBtn.active { background: #eab955; color: #1a1206; border-color: #fff2bd; }
