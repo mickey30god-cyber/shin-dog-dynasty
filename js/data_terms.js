@@ -17,51 +17,7 @@ window.SHIN_DATA = (function () {
     if (!a || !d) return { mult: 1.0, state: "normal" };
     if (a.beats === d.id) return { mult: 1.50, state: "strong" };
     if (d.beats === a.id) return { mult: 0.58, state: "weak" };
-  
-  function generateRandomStage(seedNum) {
-    let s = Math.abs(Math.floor(seedNum || (Date.now() % 99999))) + 17;
-    const rng = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
-    const biomeKeys = Object.keys(BIOMES);
-    const biomeId = biomeKeys[Math.floor(rng() * biomeKeys.length)];
-    const tmpl = stages[Math.floor(rng() * stages.length)];
-    const elems = [...ELEM_CYCLE];
-    for (let i = elems.length - 1; i > 0; i--) {
-      const j = Math.floor(rng() * (i + 1));
-      [elems[i], elems[j]] = [elems[j], elems[i]];
-    }
-    const pathSet = new Set(tmpl.path.map(([c, r]) => `${c},${r}`));
-    const midRoad = tmpl.path.slice(3, tmpl.path.length - 3);
-    const mud = [], bush = [], drum = [];
-    if (midRoad.length >= 4) {
-      const m1 = midRoad[Math.floor(rng() * Math.floor(midRoad.length / 2))];
-      const b1 = midRoad[Math.floor(midRoad.length / 2) + Math.floor(rng() * Math.floor(midRoad.length / 2))];
-      mud.push(`${m1[0]},${m1[1]}`);
-      bush.push(`${b1[0]},${b1[1]}`);
-    }
-    const highs = [];
-    for (let r = 1; r < tmpl.rows - 1; r++) {
-      for (let c = 1; c < tmpl.cols - 1; c++) {
-        if (!pathSet.has(`${c},${r}`)) highs.push(`${c},${r}`);
-      }
-    }
-    if (highs.length) drum.push(highs[Math.floor(rng() * highs.length)]);
-    if (highs.length > 4) drum.push(highs[Math.floor(rng() * highs.length)]);
-    return {
-      id: `rand_${seedNum || s}`,
-      name: `🎲 隨機秘境・${BIOMES[biomeId].name} (#${seedNum || (s % 9999)})`,
-      shortName: `秘境 ${tmpl.cols}×${tmpl.rows}`,
-      biome: biomeId,
-      isRandom: true,
-      diffLabel: `20 波 · 隨機 ${BIOMES[biomeId].name}`,
-      cols: tmpl.cols, rows: tmpl.rows,
-      special: { mud, bush, drum },
-      rewards: tmpl.rewards,
-      path: tmpl.path,
-      waves: build20Waves(elems, 1.38)
-    };
-  }
-
-  return { mult: 1.0, state: "normal" };
+    return { mult: 1.0, state: "normal" };
   }
 
   function elemBadgeHtml(elemId, extraText) {
@@ -491,6 +447,49 @@ window.SHIN_DATA = (function () {
     { cat: "鬼神呂布", name: "👹 高代價・高強度柯基呂布", desc: "召喚費 💰115、升等費較高，但基礎攻擊 8（升等+3）、平砍 2 目標／魔化橫掃 3 目標高暴擊破甲，存錢請出場立刻鎮住防線。" },
     { cat: "封閉測試", name: "📢 刪檔封測公告", desc: "目前為會刪除存檔的封閉測試版，所有資料與神兵於正式改版重置，請不要靠杯！獨立存檔 shinDog_v1_save 絕不影響舊版《犬國無雙》。" }
   ];
+
+  function generateRandomStage(seedNum) {
+    let s = Math.abs(Math.floor(seedNum || (Date.now() % 99999))) + 17;
+    const rng = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+    const biomeKeys = Object.keys(BIOMES);
+    const biomeId = biomeKeys[Math.floor(rng() * biomeKeys.length)];
+    const tmpl = stages[Math.floor(rng() * stages.length)];
+    const elems = [...ELEM_CYCLE];
+    for (let i = elems.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [elems[i], elems[j]] = [elems[j], elems[i]];
+    }
+    const pathSet = new Set(tmpl.path.map(([c, r]) => `${c},${r}`));
+    const midRoad = tmpl.path.slice(3, tmpl.path.length - 3);
+    const mud = [], bush = [], drum = [];
+    if (midRoad.length >= 4) {
+      const m1 = midRoad[Math.floor(rng() * Math.floor(midRoad.length / 2))];
+      const b1 = midRoad[Math.floor(midRoad.length / 2) + Math.floor(rng() * Math.floor(midRoad.length / 2))];
+      mud.push(`${m1[0]},${m1[1]}`);
+      bush.push(`${b1[0]},${b1[1]}`);
+    }
+    const highs = [];
+    for (let r = 1; r < tmpl.rows - 1; r++) {
+      for (let c = 1; c < tmpl.cols - 1; c++) {
+        if (!pathSet.has(`${c},${r}`)) highs.push(`${c},${r}`);
+      }
+    }
+    if (highs.length) drum.push(highs[Math.floor(rng() * highs.length)]);
+    if (highs.length > 4) drum.push(highs[Math.floor(rng() * highs.length)]);
+    return {
+      id: `rand_${seedNum || s}`,
+      name: `🎲 隨機秘境・${BIOMES[biomeId].name} (#${seedNum || (s % 9999)})`,
+      shortName: `秘境 ${tmpl.cols}×${tmpl.rows}`,
+      biome: biomeId,
+      isRandom: true,
+      diffLabel: `20 波 · 隨機 ${BIOMES[biomeId].name}`,
+      cols: tmpl.cols, rows: tmpl.rows,
+      special: { mud, bush, drum },
+      rewards: tmpl.rewards,
+      path: tmpl.path,
+      waves: build20Waves(elems, 1.38)
+    };
+  }
 
   return {
     version, storageKey, ELEMENTS, ELEM_CYCLE, ELEM_COMBOS, GROUP_BONDS,
