@@ -76,9 +76,14 @@ window.SHIN_AUTOTEST = (function () {
     add("棋盤路線零黏合拓撲", pathClean, D.stages.map(s => `${s.cols}×${s.rows}(路${s.path.length})`).join(" · "));
 
     // 13. 物防／魔防波次分化檢核
-    const hasArmorWave = D.stages[0].waves.some(w => w.armor >= 0.35);
-    const hasMdefWave = D.stages[0].waves.some(w => w.mdef >= 0.35);
-    add("敵軍物防／魔防雙防分化", hasArmorWave && hasMdefWave, "高物防與高魔防波次交替登場");
+    const hasArmorWave = D.stages[0].waves.some(w => w.armor >= 0.50);
+    const hasMdefWave = D.stages[0].waves.some(w => w.mdef >= 0.55);
+    add("敵軍物防／魔防雙防分化", hasArmorWave && hasMdefWave, "高物防(56%)與高魔防(62%)交替逼陣");
+
+    // 14. 開發者密碼不落盤檢核（重開必重新驗證 888）
+    const rawSaved = localStorage.getItem(D.storageKey) || "";
+    const noDevSaved = !rawSaved.includes('"devUnlocked":true');
+    add("開發者密碼鎖不落盤", noDevSaved, "重開網頁必跳密碼888驗證框");
 
     return checks;
   }
@@ -265,7 +270,7 @@ window.SHIN_AUTOTEST = (function () {
               const cbDmg = Math.min(0.42, cbs.reduce((acc, c) => acc + (c.dmgMul || 0), 0));
               u.cd = Math.max(0.30, h.cd / (1 + cfg.metaSpd + bb.spd + cbSpd)) / (demonOn ? 1.28 : 1);
               if (!demonOn) u.rage = Math.min(100, u.rage + 10);
-              const cnt = (h.targets || 1) + (demonOn && h.role === "群攻" ? 2 : 0);
+              const cnt = (h.targets || 1) + (demonOn && h.role === "群攻" ? 2 : (demonOn && h.isBossHero ? 1 : 0));
               const tgts = inR.sort((a, b) => b.p - a.p).slice(0, cnt);
               const effAura = demonOn ? synMul : (supAura * synMul);
               for (const e of tgts) {
@@ -281,7 +286,7 @@ window.SHIN_AUTOTEST = (function () {
                   * ((wd.isBoss || wd.isElite) ? 1 + cfg.metaBoss : 1) * (demonOn ? 1.45 : 1)
                   * (e.vulnT > 0 ? 1.2 : 1) * (crit ? h.critDmg : 1);
                 if (e.shield > 0) {
-                  const sMul = (h.role === "碎盾" ? 2.35 : (h.isBossHero ? 1.15 : 0.28)) * (1 + cfg.metaShield);
+                  const sMul = (h.role === "碎盾" ? 2.35 : (h.isBossHero ? 0.68 : 0.28)) * (1 + cfg.metaShield);
                   e.shield = Math.max(0, e.shield - Math.max(1, Math.round(raw * sMul)));
                 } else {
                   let def = h.dmgType === "magic" ? Math.max(0, e.mdef - bb.mpen) : (h.role === "破甲" ? 0 : e.armor);
@@ -363,7 +368,7 @@ window.SHIN_AUTOTEST = (function () {
     });
 
     const ms = Math.round(performance.now() - t0);
-    lines.push(`⏱️ 全系統13項＋10組20波實測總耗時：${ms} ms`);
+    lines.push(`⏱️ 全系統14項＋10組20波實測總耗時：${ms} ms`);
     lines.push("💡 點「複製心得貼給AI」，直接貼回聊天就能繼續調優！");
     return lines.join("\n");
   }

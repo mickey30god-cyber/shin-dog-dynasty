@@ -1,5 +1,5 @@
 window.SHIN_DATA = (function () {
-  const version = "v0.1.7";
+  const version = "v0.1.8";
   const storageKey = "shinDog_v1_save";
 
   const ELEMENTS = {
@@ -170,7 +170,7 @@ window.SHIN_DATA = (function () {
     { id: "huangzhong", name: "黃忠",   breed: "雪納瑞", fullName: "雪納瑞・黃忠",   role: "對空", dmgType: "phys",    elem: "earth",   lifeSkill: "drill",   cost: 58,  atk: 3, cd: 0.96, crit: 0.24, critDmg: 1.80, rangeTier: 3, range: 3.10, targets: 1, isRangedPhys: true, color: "#c9972e", favBuilding: "barracks", isSupport: false, soldier: "弓箭犬", rival: "caocao", imgBattle: "assets/heroes/battle/shu/huangzhong.png", imgCasual: "assets/heroes/casual/huangzhong_casual.png", imgDemon: "assets/heroes/demon/huangzhong_demon.png", tree: makeTree("百步穿楊", "定軍煞箭") },
     { id: "zhuge",      name: "諸葛亮", breed: "邊牧",   fullName: "邊牧・諸葛亮",   role: "法師", dmgType: "magic",   elem: "thunder", lifeSkill: "scholar", cost: 65,  atk: 3, cd: 1.22, crit: 0.14, critDmg: 1.60, rangeTier: 3, range: 2.85, targets: 3, color: "#4e7bf2", favBuilding: "academy",  isSupport: false, soldier: "弓箭犬",     rival: "zhouyu",   imgBattle: "assets/heroes/battle/shu/zhuge.png",      imgCasual: "assets/heroes/casual/zhuge_casual.png",      imgDemon: "assets/heroes/demon/zhuge_demon.png",      tree: makeTree("八卦神算", "九天驚雷") },
     { id: "zhouyu",     name: "周瑜",   breed: "狐狸犬", fullName: "狐狸犬・周瑜",   role: "法師", dmgType: "magic",   elem: "fire",    lifeSkill: "scholar", cost: 64,  atk: 3, cd: 1.08, crit: 0.16, critDmg: 1.65, rangeTier: 3, range: 2.75, targets: 3, color: "#eb5a2e", favBuilding: "academy",  isSupport: false, soldier: "弓箭犬",     rival: "zhuge",    imgBattle: "assets/heroes/battle/wu/zhouyu.png",      imgCasual: "assets/heroes/casual/zhouyu_casual.png",     imgDemon: "assets/heroes/demon/zhouyu_demon.png",     tree: makeTree("赤壁連營", "業火焚城") },
-    { id: "lubu",       name: "呂布",   breed: "柯基",   fullName: "柯基鬼神・呂布", role: "破甲", dmgType: "phys",    elem: "fire",    lifeSkill: "smith",   cost: 115, atk: 8, cd: 0.90, crit: 0.28, critDmg: 2.00, rangeTier: 2, range: 2.15, targets: 3, upCostMul: 1.35, lvAtkStep: 3, isBossHero: true, color: "#e83558", favBuilding: "forge", isSupport: false, soldier: "長槍犬", rival: "guanyu", imgBattle: "assets/heroes/battle/neutral/lubu.png", imgCasual: "assets/heroes/casual/lubu_casual.png", imgDemon: "assets/heroes/demon/lubu_demon.png", tree: makeTree("貼地衝鋒", "無雙修羅") },
+    { id: "lubu",       name: "呂布",   breed: "柯基",   fullName: "柯基鬼神・呂布", role: "破甲", dmgType: "phys",    elem: "fire",    lifeSkill: "smith",   cost: 115, atk: 8, cd: 0.92, crit: 0.28, critDmg: 2.00, rangeTier: 2, range: 2.10, targets: 2, upCostMul: 1.35, lvAtkStep: 3, isBossHero: true, color: "#e83558", favBuilding: "forge", isSupport: false, soldier: "長槍犬", rival: "guanyu", imgBattle: "assets/heroes/battle/neutral/lubu.png", imgCasual: "assets/heroes/casual/lubu_casual.png", imgDemon: "assets/heroes/demon/lubu_demon.png", tree: makeTree("貼地衝鋒", "無雙修羅") },
     { id: "liubei",     name: "劉備",   breed: "薩摩耶", fullName: "薩摩耶・劉備",   role: "輔助", dmgType: "support", elem: "light",   lifeSkill: "govern",  cost: 54,  atk: 0, cd: 4.0,  crit: 0,    critDmg: 1.50, rangeTier: 0, range: 0,    targets: 0, color: "#e8ad38", favBuilding: "hall",     isSupport: true,  soldier: "便當醫療犬", rival: null,       imgBattle: "assets/heroes/battle/shu/liubei.png",     imgCasual: "assets/heroes/casual/liubei_casual.png",     imgDemon: "assets/heroes/demon/liubei_demon.png",     tree: makeTree("仁德便當", "微笑債主") },
     { id: "caocao",     name: "曹操",   breed: "杜賓",   fullName: "杜賓・曹操",     role: "輔助", dmgType: "support", elem: "thunder", lifeSkill: "govern",  cost: 56,  atk: 0, cd: 4.2,  crit: 0,    critDmg: 1.50, rangeTier: 0, range: 0,    targets: 0, color: "#4d78db", favBuilding: "hall",     isSupport: true,  soldier: "督戰搖旗犬", rival: "zhaoyun",  imgBattle: "assets/heroes/battle/wei/caocao.png",     imgCasual: "assets/heroes/casual/caocao_casual.png",     imgDemon: "assets/heroes/demon/caocao_demon.png",     tree: makeTree("虎豹督戰", "奸雄暴掠") },
     { id: "sunquan",    name: "孫權",   breed: "鬆獅",   fullName: "鬆獅・孫權",     role: "輔助", dmgType: "support", elem: "fire",    lifeSkill: "govern",  cost: 56,  atk: 0, cd: 4.2,  crit: 0,    critDmg: 1.50, rangeTier: 0, range: 0,    targets: 0, color: "#d65a24", favBuilding: "hall",     isSupport: true,  soldier: "運糧押鏢犬", rival: "caocao",   imgBattle: "assets/heroes/battle/wu/sunquan.png",     imgCasual: "assets/heroes/casual/sunquan_casual.png",    imgDemon: "assets/heroes/demon/sunquan_demon.png",    tree: makeTree("江東商路", "火油奇計") }
@@ -193,23 +193,23 @@ window.SHIN_DATA = (function () {
       const isBoss = w === 20;
       const isElite = w === 5 || w === 10 || w === 15;
       const flying = (w >= 8 && w % 5 === 3);
-      const count = isBoss ? 1 : (isElite ? 8 + Math.floor(w * 0.35) : 7 + Math.floor(w * 0.45));
-      let baseHp = Math.round((13 + w * 4.4 + (w * w) * 0.34) * scale);
-      if (flying) baseHp = Math.round(baseHp * 0.84);
-      const shield = (w >= 4 && (w % 3 === 1 || isElite || isBoss)) ? Math.round(baseHp * (isBoss ? 0.68 : (isElite ? 0.58 : 0.48))) : 0;
+      const count = isBoss ? 1 : (isElite ? 9 + Math.floor(w * 0.35) : 8 + Math.floor(w * 0.45));
+      let baseHp = Math.round((14 + w * 4.6 + (w * w) * 0.36) * scale);
+      if (flying) baseHp = Math.round(baseHp * 0.85);
+      const shield = (w >= 4 && (w % 3 === 1 || isElite || isBoss)) ? Math.round(baseHp * (isBoss ? 0.72 : (isElite ? 0.62 : 0.52))) : 0;
 
-      // 物防／魔防交替強化：偶數高物防（需法師或破甲），逢3/9/12/17高魔防（需物理或遠距狙擊）
+      // 物防／魔防交替強化：高物防 56%（需法師或破甲）、高魔防 62%（需物理或遠距狙擊）
       let armor = 0, mdef = 0, defTag = "";
-      if (isBoss) { armor = 0.36; mdef = 0.30; defTag = "雙防"; }
-      else if (w >= 6 && (w % 4 === 2 || isElite)) { armor = 0.42; mdef = 0.05; defTag = "高物防"; }
-      else if (w >= 5 && (w % 4 === 1 || w === 9 || w === 17)) { armor = 0.05; mdef = 0.42; defTag = "高魔防"; }
+      if (isBoss) { armor = 0.42; mdef = 0.36; defTag = "雙防"; }
+      else if (w >= 6 && (w % 4 === 2 || isElite)) { armor = 0.56; mdef = 0.05; defTag = "高物防"; }
+      else if (w >= 5 && (w % 4 === 1 || w === 9 || w === 17 || w === 19)) { armor = 0.05; mdef = 0.62; defTag = "高魔防"; }
 
       out.push({
         wave: w, elem, count, isBoss, isElite, flying,
-        hp: isBoss ? Math.round(baseHp * 3.8) : (isElite ? Math.round(baseHp * 1.36) : baseHp),
+        hp: isBoss ? Math.round(baseHp * 3.9) : (isElite ? Math.round(baseHp * 1.38) : baseHp),
         shield, armor, mdef, defTag,
         speed: isBoss ? 0.50 : (flying ? 0.74 : 0.68),
-        spawnGap: isBoss ? 1.5 : Math.max(0.68, 1.24 - w * 0.025),
+        spawnGap: isBoss ? 1.5 : Math.max(0.74, 1.30 - w * 0.024),
         goldPerKill: isBoss ? 60 : (isElite ? 14 : 9)
       });
     }
@@ -234,7 +234,7 @@ window.SHIN_DATA = (function () {
         [1,6],[1,7],[2,7],[3,7],[4,7],[5,7],
         [5,8],[5,9],[4,9],[3,9],[3,10],[3,11]
       ],
-      waves: build20Waves(["earth", "ice", "wind", "thunder", "fire"], 1.04),
+      waves: build20Waves(["earth", "ice", "wind", "thunder", "fire"], 1.10),
       introStory: {
         title: "序章・桃園大拆家",
         img: "assets/story/prologue_meteor.jpg",
@@ -273,7 +273,7 @@ window.SHIN_DATA = (function () {
         [6,8],[6,9],[5,9],[4,9],[3,9],[2,9],[1,9],
         [1,10],[1,11],[2,11],[3,11],[4,11],[4,12]
       ],
-      waves: build20Waves(["ice", "fire", "earth", "wind", "thunder"], 1.40),
+      waves: build20Waves(["ice", "fire", "earth", "wind", "thunder"], 1.46),
       introStory: {
         title: "第二章・雙橋會師",
         img: "assets/heroes/demon/lubu_demon.png",
@@ -301,7 +301,7 @@ window.SHIN_DATA = (function () {
     { cat: "高台主公", name: "👑 主公上高台・後勤兵走全程", desc: "劉備／曹操／孫權直接放高台並可升等！所派後勤犬會從帥門一路衝到敵門（劉備拋便當補魔氣攻速＋回帥門血、曹操插旗增暴掛易傷、孫權灑金幣＋潑香油緩速）。" },
     { cat: "動態便當", name: "🛵 外送員飆車送剋屬便當", desc: "在鮮肉烤坊預訂【動態剋屬便當】後，出征途中會自動偵測你當場打得最吃力的敵軍屬性，由鄙視眼神柴犬外送員沿路飆車送進戰場直接生效！" },
     { cat: "神兵製作圖", name: "📜 打關卡掉製作圖 → 鍛造坊打造", desc: "進階神兵與搞笑裝備須先在關卡里程碑（W5/10/15/20）打到【製作圖】才會開放鍛造；做出同名裝備可新舊對比留拆。" },
-    { cat: "鬼神呂布", name: "👹 高代價・高強度柯基呂布", desc: "召喚費 💰115、升等費較高，但基礎攻擊 8（升等+3）、橫掃 3 目標高暴擊破甲，存錢請出場立刻鎮住防線。" },
+    { cat: "鬼神呂布", name: "👹 高代價・高強度柯基呂布", desc: "召喚費 💰115、升等費較高，但基礎攻擊 8（升等+3）、平砍 2 目標／魔化橫掃 3 目標高暴擊破甲，存錢請出場立刻鎮住防線。" },
     { cat: "封閉測試", name: "📢 刪檔封測公告", desc: "目前為會刪除存檔的封閉測試版，所有資料與神兵於正式改版重置，請不要靠杯！獨立存檔 shinDog_v1_save 絕不影響舊版《犬國無雙》。" }
   ];
 
