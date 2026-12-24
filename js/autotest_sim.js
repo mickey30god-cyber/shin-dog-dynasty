@@ -59,7 +59,16 @@ window.SHIN_AUTOTEST = (function () {
       }
       return true;
     });
-    add("6章大格路線零黏合拓撲", pathClean && D.stages.length >= 6, D.stages.map(s => `${s.cols}×${s.rows}(路${s.path.length})`).join(" · "));
+    const bushSafe = D.stages.every(st => {
+      const pLen = st.path.length - 1;
+      return ((st.special && st.special.bush) || []).every(k => {
+        const [bc, br] = k.split(",").map(Number);
+        const idx = st.path.findIndex(([pc, pr]) => pc === bc && pr === br);
+        return idx >= 2 && idx <= Math.floor(pLen * 0.50);
+      });
+    });
+    const drumsTest = D.rollRandomDrums(D.stages[0], 101);
+    add("6章拓撲/前段潛行/隨機禁站戰鼓", pathClean && bushSafe && drumsTest.length >= 1, `6章零黏合=${pathClean}·潛行遠離犬村=${bushSafe}·隨機戰鼓=${drumsTest.join("/")}`);
 
     const randSt = D.generateRandomStage(2026);
     add("隨機秘境與4階難度系統", !!randSt && randSt.waves.length === 20 && D.DIFFICULTIES.length === 4, `${randSt.name} · ${D.DIFFICULTIES.length}階難度`);
@@ -148,14 +157,18 @@ window.SHIN_AUTOTEST = (function () {
     const opts = extraOpts || {};
     const path = stage.path, pathLen = path.length - 1;
     const pathSet = new Set(path.map(([c, r]) => `${c},${r}`));
+    const drumTiles = D.rollRandomDrums ? D.rollRandomDrums(stage, 777) : [];
+    const drumSet = new Set(drumTiles);
+    const drumPts = drumTiles.map(k => k.split(",").map(Number));
+    const nearDrum = (cc, rr) => !drumSet.has(`${cc},${rr}`) && drumPts.some(([dc, dr]) => Math.abs(cc - dc) <= 1 && Math.abs(rr - dr) <= 1);
     const spots = [];
     for (let r = 0; r < stage.rows; r++) {
       for (let c = 0; c < stage.cols; c++) {
-        if (pathSet.has(`${c},${r}`)) continue;
+        if (pathSet.has(`${c},${r}`) || drumSet.has(`${c},${r}`)) continue;
         const adj = path.filter(([pc, pr]) => Math.hypot(pc - c, pr - r) <= 2.1).length;
         const distToSpawn = Math.hypot(c - path[0][0], r - path[0][1]);
-        const isDrum = !!(stage.special && stage.special.drum && stage.special.drum.includes(`${c},${r}`));
-        if (adj >= 1) spots.push({ adj: adj + (isDrum && !opts.ignoreTerrain ? 2 : 0), distToSpawn, c, r });
+        const gotDrum = nearDrum(c, r);
+        if (adj >= 1) spots.push({ adj: adj + (gotDrum && !opts.ignoreTerrain ? 2 : 0), distToSpawn, c, r });
       }
     }
     spots.sort((a, b) => b.adj - a.adj);
@@ -262,7 +275,7 @@ window.SHIN_AUTOTEST = (function () {
           u.cd -= dt;
           if (u.cd <= 0 && enemies.length) {
             const h = u.h;
-            const onDrum = !opts.ignoreTerrain && !!(stage.special && stage.special.drum && stage.special.drum.includes(`${u.c},${u.r}`));
+            const onDrum = !opts.ignoreTerrain && nearDrum(u.c, u.r);
             const inR = enemies.filter(e => {
               const [ec, er] = path[Math.min(pathLen, Math.floor(e.p))];
               return Math.hypot(ec - u.c, er - u.r) <= h.range + 0.35;

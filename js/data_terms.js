@@ -1,5 +1,5 @@
 window.SHIN_DATA = (function () {
-  const version = "v0.3.4";
+  const version = "v0.3.5";
   const storageKey = "shinDog_v1_save";
 
   const ELEMENTS = {
@@ -343,11 +343,54 @@ window.SHIN_DATA = (function () {
     return out;
   }
 
+  // 隨機生成本場「戰鼓攻速台」（不可放武將，周圍 8 格高台武將吃 +30% 攻速 / +15% 攻擊 / 反隱！）
+  function rollRandomDrums(stage, seedNum) {
+    if (!stage) return [];
+    const need = stage.drumCount || (stage.cols <= 5 ? 1 : 2);
+    const pathSet = new Set(stage.path.map(([c, r]) => `${c},${r}`));
+    let s = Math.abs(Math.floor(seedNum != null ? seedNum : (Date.now() + Math.random() * 99999))) + 31;
+    const rng = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+
+    const cands = [];
+    for (let r = 1; r < stage.rows - 1; r++) {
+      for (let c = 0; c < stage.cols; c++) {
+        if (pathSet.has(`${c},${r}`)) continue;
+        // 優先挑選「旁邊至少有 1 格道路」且「周圍至少有 2 格高台可站武將」的絕佳戰術位置
+        let adjRoad = 0, adjHigh = 0;
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nc = c + dc, nr = r + dr;
+            if (nc < 0 || nc >= stage.cols || nr < 0 || nr >= stage.rows) continue;
+            if (pathSet.has(`${nc},${nr}`)) adjRoad++;
+            else adjHigh++;
+          }
+        }
+        if (adjRoad >= 1 && adjHigh >= 2) cands.push(`${c},${r}`);
+      }
+    }
+    for (let i = cands.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [cands[i], cands[j]] = [cands[j], cands[i]];
+    }
+    const picked = [];
+    for (const key of cands) {
+      const [c1, r1] = key.split(",").map(Number);
+      // 兩座戰鼓之間保持至少 2 格距離，避免重疊浪費
+      if (picked.every(pk => { const [c2, r2] = pk.split(",").map(Number); return Math.hypot(c1 - c2, r1 - r2) >= 2.2; })) {
+        picked.push(key);
+        if (picked.length >= need) break;
+      }
+    }
+    return picked;
+  }
+
   const stages = [
     {
-      id: "bamboo_1", name: "第一章・竹林青石陣", shortName: "竹林 5×9", biome: "bamboo",
-      diffLabel: "20 波 · 大格 5×9", cols: 5, rows: 9,
-      special: { mud: ["2,3"], bush: ["1,5"], drum: ["2,4"] },
+      id: "bamboo_1", name: "第一章・犬村竹林外圍", shortName: "竹林 5×9", biome: "bamboo",
+      diffLabel: "20 波 · 保衛犬村 5×9", cols: 5, rows: 9, drumCount: 1,
+      // 伏擊草叢嚴格設在前段(路6/20)，絕不靠近終點犬村大門！戰鼓由每場隨機生成
+      special: { mud: ["2,5"], bush: ["1,3"], drum: [] },
       rewards: {
         w5:  { wood: 20, meat: 16, iron: 9,  bpPool: ["wpn_iron_dao", "arm_cone", "trk_bone"] },
         w10: { wood: 28, meat: 24, iron: 14, bpPool: ["wpn_silver_sp", "wpn_frost_sp", "mnt_roomba", "trk_wagyu"] },
@@ -357,19 +400,19 @@ window.SHIN_DATA = (function () {
       path: [[2,0],[2,1],[1,1],[0,1],[0,2],[0,3],[1,3],[2,3],[3,3],[4,3],[4,4],[4,5],[3,5],[2,5],[1,5],[0,5],[0,6],[0,7],[1,7],[2,7],[2,8]],
       waves: build20Waves(["earth", "ice", "wind", "thunder", "fire"], 0.96),
       introStory: {
-        title: "序章・桃園大拆家",
+        title: "序章・犬村大警報！保衛家園",
         img: "assets/story/prologue_meteor.jpg",
         lines: [
-          { spk: "旁白（說書犬）", txt: "黃昏的桃園犬村飄著烤肉香——一顆紫黑魔氣罐頭砸翻烤爐，帶著物防魔防的妖獸大軍傾巢而出！" },
-          { spk: "灰貴賓・關羽", txt: "大格城牆更好擺陣！記得善用【🥁戰鼓攻速台】、【🟤泥濘減速】跟【🌿草叢反隱】，一起破陣！" }
+          { spk: "旁白（說書犬）", txt: "黃昏的桃園犬村正飄著烤肉香——一顆紫黑魔氣罐頭天降砸毀外圍烤爐，大批妖獸循著肉香直撲【犬村大門】而來！" },
+          { spk: "灰貴賓・關羽", txt: "身後就是咱們的【犬村】，絕不能讓妖獸跨進村門半步！把武將佈在隨機出現的【🥁戰鼓攻速台】周圍 8 格，一起死守犬村！" }
         ],
-        cta: "⚔️ 拔刀開戰！"
+        cta: "🛡️ 死守犬村！"
       }
     },
     {
-      id: "peach_2", name: "第二章・桃園雙橋大陣", shortName: "雙橋 6×10", biome: "chibi",
-      diffLabel: "20 波 · 雙橋 6×10", cols: 6, rows: 10,
-      special: { mud: ["3,3","2,7"], bush: ["1,5"], drum: ["2,4","3,6"] },
+      id: "peach_2", name: "第二章・犬村雙橋防線", shortName: "雙橋 6×10", biome: "chibi",
+      diffLabel: "20 波 · 雙橋護村 6×10", cols: 6, rows: 10, drumCount: 2,
+      special: { mud: ["4,3","2,7"], bush: ["1,3"], drum: [] },
       rewards: {
         w5:  { wood: 26, meat: 20, iron: 12, bpPool: ["wpn_silver_sp", "wpn_frost_sp", "trk_wagyu"] },
         w10: { wood: 38, meat: 30, iron: 18, bpPool: ["wpn_flame_fan", "mnt_rockhorse", "arm_frisbee"] },
@@ -379,16 +422,16 @@ window.SHIN_DATA = (function () {
       path: [[2,0],[2,1],[1,1],[0,1],[0,2],[0,3],[1,3],[2,3],[3,3],[4,3],[5,3],[5,4],[5,5],[4,5],[3,5],[2,5],[1,5],[1,6],[1,7],[2,7],[3,7],[4,7],[4,8],[4,9]],
       waves: build20Waves(["ice", "fire", "earth", "wind", "thunder"], 1.25),
       introStory: {
-        title: "第二章・雙橋會師",
+        title: "第二章・雙橋截擊・阻敵於村外",
         img: "assets/heroes/demon/lubu_demon.png",
-        lines: [{ spk: "杜賓・曹操", txt: "6×10 戰船大陣雙線匯流，把法師跟遠距拉開距離就能痛宰高物防鐵衛！" }],
-        cta: "🔥 全軍出擊！"
+        lines: [{ spk: "杜賓・曹操", txt: "妖獸改從水路雙橋包抄犬村！守住橋頭泥濘殺區、把輸出架在戰鼓旁，讓牠們連犬村的屋頂都摸不到！" }],
+        cta: "🔥 守住雙橋！"
       }
     },
     {
-      id: "hulao_3", name: "第三章・虎牢關城牆戰", shortName: "虎牢 6×10", biome: "wall",
-      diffLabel: "20 波 · 城牆 6×10", cols: 6, rows: 10,
-      special: { mud: ["2,3","3,7"], bush: ["4,5"], drum: ["1,4","4,6"] },
+      id: "hulao_3", name: "第三章・犬村外城石牆", shortName: "城牆 6×10", biome: "wall",
+      diffLabel: "20 波 · 城牆防禦 6×10", cols: 6, rows: 10, drumCount: 2,
+      special: { mud: ["1,3","3,7"], bush: ["4,3"], drum: [] },
       rewards: {
         w5:  { wood: 32, meat: 24, iron: 15, bpPool: ["wpn_silver_sp", "arm_cone"] },
         w10: { wood: 44, meat: 34, iron: 22, bpPool: ["wpn_flame_fan", "arm_frisbee"] },
@@ -396,12 +439,18 @@ window.SHIN_DATA = (function () {
         w20: { wood: 92, meat: 74, iron: 42, bpPool: ["wpn_halberd", "mnt_chitu"] }
       },
       path: [[3,0],[3,1],[4,1],[5,1],[5,2],[5,3],[4,3],[3,3],[2,3],[1,3],[0,3],[0,4],[0,5],[1,5],[2,5],[3,5],[4,5],[4,6],[4,7],[3,7],[2,7],[1,7],[1,8],[1,9]],
-      waves: build20Waves(["fire", "earth", "thunder", "ice", "wind"], 1.48)
+      waves: build20Waves(["fire", "earth", "thunder", "ice", "wind"], 1.48),
+      introStory: {
+        title: "第三章・城牆保衛戰",
+        img: "assets/story/prologue_meteor.jpg",
+        lines: [{ spk: "狐狸犬・周瑜", txt: "重甲野豬軍團逼近犬村外城石牆！前段草叢暗藏伏兵，務必在進村前把護盾與重甲全轟碎！" }],
+        cta: "🛡️ 固守城牆！"
+      }
     },
     {
-      id: "changban_4", name: "第四章・長坂坡秋林霧", shortName: "長坂 6×10", biome: "autumn",
-      diffLabel: "20 波 · 迷霧草叢", cols: 6, rows: 10,
-      special: { mud: ["2,5"], bush: ["1,3","4,5","2,7"], drum: ["3,4","1,6"] },
+      id: "changban_4", name: "第四章・長坂秋林阻敵", shortName: "長坂 6×10", biome: "autumn",
+      diffLabel: "20 波 · 迷霧伏擊", cols: 6, rows: 10, drumCount: 2,
+      special: { mud: ["3,5","2,7"], bush: ["0,2","3,3"], drum: [] },
       rewards: {
         w5:  { wood: 36, meat: 28, iron: 18, bpPool: ["trk_wagyu", "mnt_roomba"] },
         w10: { wood: 48, meat: 38, iron: 25, bpPool: ["wpn_bagua_fan", "trk_leash"] },
@@ -409,12 +458,18 @@ window.SHIN_DATA = (function () {
         w20: { wood: 104, meat: 82, iron: 48, bpPool: ["wpn_guandao", "wpn_halberd"] }
       },
       path: [[2,0],[2,1],[1,1],[0,1],[0,2],[0,3],[1,3],[2,3],[3,3],[4,3],[5,3],[5,4],[5,5],[4,5],[3,5],[2,5],[1,5],[1,6],[1,7],[2,7],[3,7],[3,8],[3,9]],
-      waves: build20Waves(["wind", "ice", "fire", "earth", "thunder"], 1.65)
+      waves: build20Waves(["wind", "ice", "fire", "earth", "thunder"], 1.65),
+      introStory: {
+        title: "第四章・秋林迷霧・反隱阻敵",
+        img: "assets/story/prologue_meteor.jpg",
+        lines: [{ spk: "黃金獵犬・趙雲", txt: "妖獸借道犬村北側秋林想趁霧潛行偷襲！在前線草叢旁佈好近戰與犬兵把牠們揪出來！" }],
+        cta: "⚔️ 林中迎敵！"
+      }
     },
     {
-      id: "snow_5", name: "第五章・寒松雪原防線", shortName: "雪原 6×10", biome: "snow",
-      diffLabel: "20 波 · 霜雪要塞", cols: 6, rows: 10,
-      special: { mud: ["1,3","4,7"], bush: ["3,5"], drum: ["2,2","3,6"] },
+      id: "snow_5", name: "第五章・寒松雪原護村", shortName: "雪原 6×10", biome: "snow",
+      diffLabel: "20 波 · 霜雪防線", cols: 6, rows: 10, drumCount: 2,
+      special: { mud: ["1,3","3,7"], bush: ["4,2"], drum: [] },
       rewards: {
         w5:  { wood: 42, meat: 32, iron: 22, bpPool: ["wpn_frost_sp", "arm_frisbee"] },
         w10: { wood: 56, meat: 44, iron: 28, bpPool: ["wpn_flame_fan", "mnt_rockhorse"] },
@@ -422,12 +477,18 @@ window.SHIN_DATA = (function () {
         w20: { wood: 118, meat: 95, iron: 55, bpPool: ["mnt_chitu", "wpn_halberd"] }
       },
       path: [[1,0],[1,1],[2,1],[3,1],[4,1],[4,2],[4,3],[3,3],[2,3],[1,3],[1,4],[1,5],[2,5],[3,5],[4,5],[4,6],[4,7],[3,7],[2,7],[2,8],[2,9]],
-      waves: build20Waves(["ice", "thunder", "earth", "wind", "fire"], 1.85)
+      waves: build20Waves(["ice", "thunder", "earth", "wind", "fire"], 1.85),
+      introStory: {
+        title: "第五章・風雪壓境・寸步不讓",
+        img: "assets/story/prologue_meteor.jpg",
+        lines: [{ spk: "阿富汗・司馬懿", txt: "大雪封山，妖獸大舉南下欲踏平犬村！集中資源升滿主力等級，讓牠們有來無回！" }],
+        cta: "❄️ 雪中佈陣！"
+      }
     },
     {
-      id: "wuzhang_6", name: "第六章・五丈原魔域終戰", shortName: "魔域 6×10", biome: "demon",
-      diffLabel: "20 波 · 魔域終章", cols: 6, rows: 10,
-      special: { mud: ["2,3","3,5"], bush: ["1,7"], drum: ["2,4","4,6"] },
+      id: "wuzhang_6", name: "第六章・五丈原犬村終戰", shortName: "終戰 6×10", biome: "demon",
+      diffLabel: "20 波 · 終局護村", cols: 6, rows: 10, drumCount: 2,
+      special: { mud: ["3,3","2,5"], bush: ["1,3","5,4"], drum: [] },
       rewards: {
         w5:  { wood: 48, meat: 38, iron: 26, bpPool: ["wpn_bagua_fan", "trk_dryer"] },
         w10: { wood: 64, meat: 50, iron: 34, bpPool: ["arm_dragonmail", "mnt_rockhorse"] },
@@ -435,10 +496,15 @@ window.SHIN_DATA = (function () {
         w20: { wood: 140, meat: 110, iron: 68, bpPool: ["wpn_halberd", "mnt_chitu"] }
       },
       path: [[2,0],[2,1],[1,1],[0,1],[0,2],[0,3],[1,3],[2,3],[3,3],[4,3],[5,3],[5,4],[5,5],[4,5],[3,5],[2,5],[1,5],[0,5],[0,6],[0,7],[1,7],[2,7],[3,7],[3,8],[3,9]],
-      waves: build20Waves(["thunder", "fire", "ice", "earth", "wind"], 2.10)
+      waves: build20Waves(["thunder", "fire", "ice", "earth", "wind"], 2.10),
+      introStory: {
+        title: "終章・魔罐大王總攻犬村！",
+        img: "assets/story/prologue_meteor.jpg",
+        lines: [{ spk: "邊牧・諸葛亮", txt: "魔罐牛魔王親率精銳傾巢總攻【犬村】！這是最關鍵的一仗，善用隨機戰鼓、魔化爆發與全套神兵，守住咱們的家！" }],
+        cta: "⚡ 決戰護村！"
+      }
     }
   ];
-
 
   const DEFAULT_SQUADS = {
     shu: ["guanyu", "zhaoyun", "machao", "huangzhong", "zhuge", "liubei"],
@@ -448,10 +514,10 @@ window.SHIN_DATA = (function () {
 
   function getHeroSpecialty(h) {
     if (!h) return "";
-    if (h.id === "liubei") return "全隊攻擊光環＋便當醫療犬（沿路幫高台補魔氣與+20%攻速，抵敵門回帥門❤️+1）";
+    if (h.id === "liubei") return "全隊攻擊光環＋便當醫療犬（沿路幫高台補魔氣與+20%攻速，抵敵門修補犬村防禦❤️+1）";
     if (h.id === "caocao") return "全隊攻擊光環＋督戰搖旗犬（幫高台+10%暴擊與攻速，並讓附近敵軍易傷+20%）";
     if (h.id === "sunquan") return "全隊攻擊光環＋運糧押鏢犬（沿路撿取💰銅錢，路面灑香油讓敵軍緩速-32%）";
-    if (h.id === "huatuo") return "全隊攻擊光環＋神醫救急犬（沿路幫高台補魔氣與+20%攻速，抵敵門回帥門❤️+1）";
+    if (h.id === "huatuo") return "全隊攻擊光環＋神醫救急犬（沿路幫高台補魔氣與+20%攻速，抵敵門修補犬村防禦❤️+1）";
     if (h.isRangedPhys) return "遠距物理狙擊：射程越遠越痛（遠距1.55×／貼臉0.72×），對飛怪1.75×，無法直瞄草叢隱身";
     if (h.dmgType === "magic") {
       if (h.role === "控場") return `法術控場（${h.targets}目標）：無視高物防，${Math.round((h.stun || 0.3) * 100)}%機率定身控場`;
@@ -467,8 +533,9 @@ window.SHIN_DATA = (function () {
     { cat: "核心公式", name: "🧮 傷害與防禦算法", desc: "最終傷害 ＝ 攻擊力 × 光環 × 羈絆與元素合成 × 地形/便當 × 元素相剋 × 暴擊 × (1 - 有效防禦)。【高物防 56%】請派法師或破甲角；【高魔防 62%】請派物理或遠距角；【水藍護盾】一般傷害只打 0.28×，派「碎盾角」直接打 2.35× 秒破！" },
     { cat: "射程與對空", name: "🏹 遠距狙擊 ＆ 🦇 防空規則", desc: "物理遠距（黃忠／孫尚香／太史慈／張郃）遵循「越遠越痛」：遠端目標 1.55×、中距 1.08×、貼臉 0.72×（法師免除衰減）。飛翼黑鴉無視重盾擋路，派「對空角」可打出 1.75× 擊落傷！" },
     { cat: "精銳與升等", name: "⚔️ 6席精銳上限 ＆ 升等收益", desc: "戰場預設最多上陣 6 位武將（犬村主公府升至 Lv.3 解鎖第 7 席）。鬼神呂布／魔關羽全場各限請 1 尊。局內升等除了大幅提升攻擊力，每級還會額外加 +4% 攻速，中後期務必把主力升到 Lv.4～Lv.6！" },
-    { cat: "四大輔助", name: "👑 劉備／曹操／孫權／華佗功能", desc: "輔助角色直接站高台、不直接攻擊，但提供【全圖攻擊光環（Lv.1 +12%，每升1級+4%）】並定時派出無敵後勤犬走完全程：劉備＆華佗沿路補高台魔氣+20%攻速、走到底幫帥門回❤️+1；曹操插旗加暴擊並掛敵軍易傷+20%；孫權沿路撿💰銅錢並灑香油緩速敵軍-32%。" },
-    { cat: "戰場地形", name: "🌿 草叢隱身 · 🟤 泥濘 · 🥁 戰鼓", desc: "【🌿 伏擊草叢】怪物踩入後潛行 2.6 秒，遠距弓手無法瞄準，須靠貼鄰的近戰／法師、我方犬兵或戰鼓台破隱。【🟤 沼澤泥濘】敵軍緩速 -40% 且受擊易傷 +18%。【🥁 戰鼓高台】站上去的武將直接獲 +30% 攻速、+15% 攻擊與擴大反隱視野！" },
+    { cat: "四大輔助", name: "👑 劉備／曹操／孫權／華佗功能", desc: "輔助角色直接站高台、不直接攻擊，但提供【全圖攻擊光環（Lv.1 +12%，每升1級+4%）】並定時派出無敵後勤犬走完全程：劉備＆華佗沿路補高台魔氣+20%攻速、走到底幫犬村回防禦❤️+1；曹操插旗加暴擊並掛敵軍易傷+20%；孫權沿路撿💰銅錢並灑香油緩速敵軍-32%。" },
+    { cat: "保衛犬村", name: "🏡 終點即犬村・守住家園防禦", desc: "道路終點就是咱們建設的【犬村大門】（滿血 ❤️20）。妖獸大軍正企圖闖入犬村拆家，漏怪就會扣減犬村防禦值，歸零即村莊淪陷！" },
+    { cat: "戰場地形", name: "🌿 前線草叢 · 🟤 泥濘 · 🥁 隨機戰鼓", desc: "【🌿 伏擊草叢】設於戰場前半段，怪物踩入潛行 2.6 秒（遠距無法鎖定），須靠貼鄰近戰／法師、犬兵或戰鼓光環破隱。【🟤 沼澤泥濘】敵軍緩速 -40% 且受擊易傷 +18%。【🥁 戰鼓攻速台】每場隨機出現在高台且【無法放置武將】，擺在它周圍 8 格內的武將皆享 +30% 攻速、+15% 攻擊與擴大反隱視野！" },
     { cat: "魔化爆發", name: "🩸 蓄魔 100%・14 秒覺醒", desc: "每次普攻累積魔氣，滿 100% 後點擊武將發動【魔化】：14 秒內傷害 1.45×、攻速 1.28×、暴擊 +12%，群攻角額外多砍 2 目標（魔化期間不受主公光環加成）。" },
     { cat: "犬村養成", name: "🏡 建築 Lv.3 進階 ＆ 動態便當", desc: "犬村 6 棟建築升到 Lv.3 解鎖終極豪華外觀與高產能；【主公府 Lv.3】額外增加戰場第 7 席上陣位；【護國兵營】蓋好才解鎖路面犬兵；【鮮肉烤坊】預訂動態剋屬便當後，進戰場會自動偵測你最弱的屬性，由柴犬外送員飆車送來增傷！" }
   ];
@@ -485,22 +552,18 @@ window.SHIN_DATA = (function () {
       [elems[i], elems[j]] = [elems[j], elems[i]];
     }
     const pathSet = new Set(tmpl.path.map(([c, r]) => `${c},${r}`));
-    const midRoad = tmpl.path.slice(3, tmpl.path.length - 3);
+    const pLen = tmpl.path.length;
+    const frontRoad = tmpl.path.slice(Math.max(2, Math.floor(pLen * 0.18)), Math.max(4, Math.floor(pLen * 0.45)));
+    const midLateRoad = tmpl.path.slice(Math.floor(pLen * 0.48), Math.max(Math.floor(pLen * 0.52), pLen - 3));
     const mud = [], bush = [], drum = [];
-    if (midRoad.length >= 4) {
-      const m1 = midRoad[Math.floor(rng() * Math.floor(midRoad.length / 2))];
-      const b1 = midRoad[Math.floor(midRoad.length / 2) + Math.floor(rng() * Math.floor(midRoad.length / 2))];
-      mud.push(`${m1[0]},${m1[1]}`);
+    if (frontRoad.length) {
+      const b1 = frontRoad[Math.floor(rng() * frontRoad.length)];
       bush.push(`${b1[0]},${b1[1]}`);
     }
-    const highs = [];
-    for (let r = 1; r < tmpl.rows - 1; r++) {
-      for (let c = 1; c < tmpl.cols - 1; c++) {
-        if (!pathSet.has(`${c},${r}`)) highs.push(`${c},${r}`);
-      }
+    if (midLateRoad.length) {
+      const m1 = midLateRoad[Math.floor(rng() * midLateRoad.length)];
+      mud.push(`${m1[0]},${m1[1]}`);
     }
-    if (highs.length) drum.push(highs[Math.floor(rng() * highs.length)]);
-    if (highs.length > 4) drum.push(highs[Math.floor(rng() * highs.length)]);
     return {
       id: `rand_${seedNum || s}`,
       name: `🎲 隨機秘境・${BIOMES[biomeId].name} (#${seedNum || (s % 9999)})`,
@@ -508,7 +571,7 @@ window.SHIN_DATA = (function () {
       biome: biomeId,
       isRandom: true,
       diffLabel: `20 波 · 隨機 ${BIOMES[biomeId].name}`,
-      cols: tmpl.cols, rows: tmpl.rows,
+      cols: tmpl.cols, rows: tmpl.rows, drumCount: tmpl.cols <= 5 ? 1 : 2,
       special: { mud, bush, drum },
       rewards: tmpl.rewards,
       path: tmpl.path,
@@ -520,6 +583,6 @@ window.SHIN_DATA = (function () {
     version, storageKey, ELEMENTS, ELEM_CYCLE, ELEM_COMBOS, GROUP_BONDS,
     getElemMult, getElemCombo, elemBadgeHtml,
     FACTIONS, DIFFICULTIES, RARITY_META, BIOMES, LIFE_SKILLS, EQUIP_SLOTS, EQUIP_TEMPLATES, AFFIX_POOL, LAND_TIERS,
-    DEFAULT_SQUADS, getHeroSpecialty, heroes, buildings, stages, generateRandomStage, ENCYCLOPEDIA
+    DEFAULT_SQUADS, getHeroSpecialty, rollRandomDrums, heroes, buildings, stages, generateRandomStage, ENCYCLOPEDIA
   };
 })();

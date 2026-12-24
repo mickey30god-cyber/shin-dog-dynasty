@@ -195,7 +195,10 @@ window.SHIN_BOARD_GFX = (function () {
     const propDrum = getImg("assets/battle/prop_drum_buff.png");
     const spMud = new Set((stage.special && stage.special.mud) || []);
     const spBush = new Set((stage.special && stage.special.bush) || []);
-    const spDrum = new Set((stage.special && stage.special.drum) || []);
+    const drumArr = (board.drumTiles && board.drumTiles.length) ? board.drumTiles : ((stage.special && stage.special.drum) || []);
+    const spDrum = new Set(drumArr);
+    const drumCoords = drumArr.map(k => k.split(",").map(Number));
+    const isBuffedByDrum = (cc, rr) => !spDrum.has(`${cc},${rr}`) && drumCoords.some(([dc, dr]) => Math.abs(cc - dc) <= 1 && Math.abs(rr - dr) <= 1);
     const isTwinBridge = stage.id === "peach_2";
 
     // 2. 2.5D 水墨石磚立體格子（高台青石磚 ＋ 行軍土石路 ＋ 第二章雙橋木板）
@@ -250,11 +253,27 @@ window.SHIN_BOARD_GFX = (function () {
           ctx.strokeStyle = isSel ? "#ffe57f" : "rgba(186, 240, 202, 0.26)";
           ctx.lineWidth = isSel ? 2 : 1; ctx.stroke();
 
-          if (spDrum.has(`${c},${r}`) && propDrum) {
-            ctx.drawImage(propDrum, bx - s * 0.06, topY - s * 0.14, bw + s * 0.12, topH + s * 0.18);
-          } else if (!opts.isPartner && !board.units.some(u => u.c === c && u.r === r)) {
-            ctx.fillStyle = isSel ? "rgba(255,229,127,0.82)" : "rgba(220,248,228,0.20)";
-            ctx.beginPath(); ctx.arc(bx + bw / 2, topY + topH / 2, Math.max(2.5, s * 0.075), 0, Math.PI * 2); ctx.fill();
+          if (spDrum.has(`${c},${r}`)) {
+            // 隨機戰鼓攻速台（無法放武將）：畫上金色鼓陣脈動光環與戰鼓立繪
+            const dPulse = 0.55 + Math.sin(timeSec * 4.5 + c) * 0.22;
+            ctx.strokeStyle = `rgba(255, 214, 92, ${dPulse})`; ctx.lineWidth = 2.2;
+            rrect(ctx, bx + 1, topY + 1, bw - 2, topH - 2, 5); ctx.stroke();
+            if (propDrum) ctx.drawImage(propDrum, bx - s * 0.08, topY - s * 0.16, bw + s * 0.16, topH + s * 0.22);
+            ctx.fillStyle = "rgba(38, 24, 6, 0.88)";
+            rrect(ctx, bx + bw * 0.1, topY + topH - 12, bw * 0.8, 11, 4); ctx.fill();
+            ctx.fillStyle = "#ffe580"; ctx.font = "900 8.5px sans-serif"; ctx.textAlign = "center";
+            ctx.fillText("🥁周圍+速", bx + bw * 0.5, topY + topH - 3.5);
+          } else {
+            // 若位於戰鼓周圍 8 格內，高台邊緣亮出淡金攻速光暈提示！
+            if (isBuffedByDrum(c, r)) {
+              const bGlow = 0.22 + Math.sin(timeSec * 3.8 + c + r) * 0.08;
+              ctx.strokeStyle = `rgba(255, 214, 92, ${bGlow + 0.24})`; ctx.lineWidth = 1.6;
+              rrect(ctx, bx + 1.5, topY + 1.5, bw - 3, topH - 3, 4); ctx.stroke();
+            }
+            if (!opts.isPartner && !board.units.some(u => u.c === c && u.r === r)) {
+              ctx.fillStyle = isSel ? "rgba(255,229,127,0.82)" : (isBuffedByDrum(c, r) ? "rgba(255,224,110,0.45)" : "rgba(220,248,228,0.20)");
+              ctx.beginPath(); ctx.arc(bx + bw / 2, topY + topH / 2, Math.max(2.5, s * 0.075), 0, Math.PI * 2); ctx.fill();
+            }
           }
         }
       }
@@ -283,7 +302,7 @@ window.SHIN_BOARD_GFX = (function () {
     });
     ctx.stroke(); ctx.restore();
 
-    // 4. 敵門（妖氣石拱門） & 帥門（犬國城關）水墨立體門樓
+    // 4. 敵門（妖氣石拱門） & 犬村大門（保衛家園終點）水墨立體門樓
     const p0 = pathPos(stage, 0, lay), pE = pathPos(stage, stage.path.length - 1, lay);
     const eGateImg = getImg("assets/battle/prop_enemy_gate.png");
     const aGateImg = getImg("assets/battle/prop_ally_gate.png");
@@ -307,8 +326,8 @@ window.SHIN_BOARD_GFX = (function () {
     }
     ctx.fillStyle = "rgba(12, 34, 24, 0.88)";
     rrect(ctx, pE.x - 16, pE.y + lay.cell * 0.24, 32, 12, 5); ctx.fill();
-    ctx.fillStyle = "#b8ffdc"; ctx.font = "900 9px sans-serif";
-    ctx.textAlign = "center"; ctx.fillText("帥門", pE.x, pE.y + lay.cell * 0.24 + 9);
+    ctx.fillStyle = "#b8ffdc"; ctx.font = "900 9.5px sans-serif";
+    ctx.textAlign = "center"; ctx.fillText("🏡犬村", pE.x, pE.y + lay.cell * 0.24 + 9);
 
     // 5. 選取武將高亮攻擊範圍格（遠距物理同步標出「遠程狙擊紅金格」與「近身衰減格」！）
     if (opts && opts.selUnit) {
@@ -549,9 +568,9 @@ window.SHIN_BOARD_GFX = (function () {
           }
         }
       }
-      if (u.buffTimer > 0) {
-        ctx.strokeStyle = "rgba(110, 255, 175, 0.8)"; ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.arc(ux, uy, rad * 1.06, 0, Math.PI * 2); ctx.stroke();
+      if (u.buffTimer > 0 || isBuffedByDrum(u.c, u.r)) {
+        ctx.strokeStyle = isBuffedByDrum(u.c, u.r) ? "rgba(255, 220, 96, 0.85)" : "rgba(110, 255, 175, 0.8)"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(ux, uy, rad * 1.08, 0, Math.PI * 2); ctx.stroke();
       }
 
       ctx.fillStyle = "rgba(0,0,0,0.52)";
@@ -749,7 +768,7 @@ window.SHIN_BOARD_GFX = (function () {
     for (const f of board.fxTexts) {
       const fx = lay.ox + (f.cx + 0.5) * lay.cell + f.ox, fy = lay.oy + (f.cy + 0.5) * lay.cell + f.oy;
       ctx.save();
-      ctx.globalAlpha = f.life > 0.38 ? 1 : Math.max(0, f.life / 0.38);
+      ctx.globalAlpha = f.life > 0.45 ? 1 : Math.max(0, f.life / 0.45);
       if (f.isCrit) {
         const popScale = f.life > 0.45 ? 1.26 : 1.04;
         drawRoCritBurst(ctx, fx, fy - 4, f.isStrong ? 17 : 14, popScale);

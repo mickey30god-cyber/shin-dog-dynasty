@@ -6,11 +6,15 @@
   const UI = window.SHIN_UI;
   const AT = window.SHIN_AUTOTEST;
   const NET = window.SHIN_NET;
+  const CLOUD = window.SHIN_CLOUD;
 
-  function makeBoard() {
+  function makeBoard(stageForDrums) {
+    const stUse = stageForDrums || (D.stages && D.stages[0]);
+    const drums = (D.rollRandomDrums && stUse) ? D.rollRandomDrums(stUse) : [];
     return {
       hp: 20, gold: 145, wave: 0, running: false, spawnLeft: 0, spawnTimer: 0,
       autoNextTimer: 0, curWaveDef: null, lastLeakElem: null, lastLeakWave: 0,
+      drumTiles: drums,
       units: [], enemies: [], vfx: [], fxTexts: [],
       oilPuddles: [], deliveries: [],
       comboLinks: [], activeCombos: [], activeBonds: [], bondedUids: new Set(),
@@ -34,6 +38,8 @@
       diffId: "novice",
       bpPity: 0,
       redeemedGifts: [],
+      lastAdminCmdId: 0,
+      cloudPin: "",
       squads: { shu: [...D.DEFAULT_SQUADS.shu], wei: [...D.DEFAULT_SQUADS.wei], wu: [...D.DEFAULT_SQUADS.wu] },
       res: { wood: 85, meat: 85, iron: 45, fur: 4, medals: 0, forgeTickets: 1 },
       stageIdx: 0,
@@ -61,7 +67,7 @@
         heroId: hid, x: 10.8 + (i % 6) * 1.75, y: 15.2 + Math.floor(i / 6) * 1.8, vx: (i % 2 ? 0.55 : -0.55),
         fightTimer: 0, demonAfterglow: 0
       })),
-      villageLogs: ["歡迎來到《真•犬國無雙》v0.3.4！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
+      villageLogs: ["歡迎來到《真•犬國無雙》v0.3.5！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
       daySec: 70,
       talents: {}
     };
@@ -72,8 +78,8 @@
   let screen = "title";
   let battleMode = "solo";
   let speedMul = 1;
-  let playerBoard = makeBoard();
-  let partnerBoard = makeBoard();
+  let playerBoard = makeBoard(D.stages[save.stageIdx || 0]);
+  let partnerBoard = makeBoard(D.stages[0]);
   let selCell = null;
   let selUnitUid = null;
   let popFilter = "全部";
@@ -118,6 +124,8 @@
         if (!merged.diffId) merged.diffId = "novice";
         if (merged.bpPity == null) merged.bpPity = 0;
         if (!Array.isArray(merged.redeemedGifts)) merged.redeemedGifts = [];
+        if (!merged.lastAdminCmdId) merged.lastAdminCmdId = 0;
+        if (merged.cloudPin == null) merged.cloudPin = "";
         if (!merged.squads) merged.squads = { shu: [...D.DEFAULT_SQUADS.shu], wei: [...D.DEFAULT_SQUADS.wei], wu: [...D.DEFAULT_SQUADS.wu] };
         ['shu','wei','wu'].forEach(f => { if (!Array.isArray(merged.squads[f]) || !merged.squads[f].length) merged.squads[f] = [...D.DEFAULT_SQUADS[f]]; });
         const hadStaleDev = Object.prototype.hasOwnProperty.call(parsed, "devUnlocked");
@@ -206,6 +214,16 @@
   }
 
   function hasBarracks() { return save.buildings.some(b => b.id === "barracks"); }
+  function isDrumTile(board, c, r) {
+    return !!(board && board.drumTiles && board.drumTiles.includes(`${c},${r}`));
+  }
+  function isNearDrum(board, c, r) {
+    if (!board || !board.drumTiles || !board.drumTiles.length || isDrumTile(board, c, r)) return false;
+    return board.drumTiles.some(k => {
+      const [dc, dr] = k.split(",").map(Number);
+      return Math.abs(c - dc) <= 1 && Math.abs(r - dr) <= 1;
+    });
+  }
   function maxDeployCap() {
     const hall = save.buildings.find(b => b.id === "hall");
     return (hall && (hall.lv || 1) >= 3) ? 7 : 6;
@@ -486,7 +504,7 @@
       ? ((mode === "pvp" ? "🔥 對手：" : "🤝 隊友：") + (NET.getState().peerName || "好友"))
       : (mode === "pvp" ? "🔥 對手AI" : "🤝 隊友AI");
     document.getElementById("vsModeTag").textContent = mode === "pvp" ? "🔥 雙人PK對決" : "🤝 雙人協力防線";
-    if (mode !== "solo") partnerBoard = makeBoard();
+    if (mode !== "solo") partnerBoard = makeBoard(activeStage());
     if (!silent) UI.toast(mode === "solo" ? "單人出征" : (mode === "coop" ? "進入雙人合作" : "進入雙人 PK"));
   }
 
@@ -629,7 +647,7 @@
         UI.onTap(btn, () => {
           customRandomStage = null;
           save.stageIdx = Number(btn.dataset.goStage);
-          playerBoard = makeBoard();
+          playerBoard = makeBoard(activeStage());
           persist(); UI.closeModal();
           enterView("march", "solo", true);
         });
@@ -638,7 +656,7 @@
       const rndBtn = body.querySelector("#btnGoRandomStage");
       if (rndBtn) UI.onTap(rndBtn, () => {
         customRandomStage = D.generateRandomStage(Math.floor(1000 + Math.random() * 8999));
-        playerBoard = makeBoard();
+        playerBoard = makeBoard(activeStage());
         UI.closeModal();
         UI.toast(`🎲 已生成【${customRandomStage.name}】！`);
         enterView("march", "solo", false);
@@ -791,6 +809,7 @@
     const cbs = (playerBoard.unitComboMap && playerBoard.unitComboMap.get(existing.uid)) || [];
     const bm = (playerBoard.unitBondMap && playerBoard.unitBondMap.get(existing.uid)) || { names: [] };
     const extraTags = [
+      ...(isNearDrum(playerBoard, existing.c, existing.r) ? [`<span class="bondChip tiger">🥁戰鼓+30%速/+15%攻</span>`] : []),
       ...bm.names.map(n => `<span class="bondChip">${n}</span>`),
       ...cbs.map(c => `<span class="bondChip combo">${c.ico}${c.name}</span>`)
     ].join("");
@@ -1030,7 +1049,7 @@
       if (!h || partnerBoard.gold < h.cost) break;
       let chosen = null;
       for (let r = 1; r < st.rows - 1 && !chosen; r++) for (let c = 1; c < st.cols - 1 && !chosen; c++) {
-        if (!pathSet.has(`${c},${r}`) && !partnerBoard.units.some(u => u.c === c && u.r === r)) chosen = { c, r };
+        if (!pathSet.has(`${c},${r}`) && !isDrumTile(partnerBoard, c, r) && !partnerBoard.units.some(u => u.c === c && u.r === r)) chosen = { c, r };
       }
       if (!chosen) break;
       partnerBoard.gold -= h.cost;
@@ -1054,8 +1073,7 @@
     };
   }
 
-  function stepBoard(board, stage, dt, isPlayer, realDt) {
-    const fxDt = realDt || dt;
+  function stepBoard(board, stage, dt, isPlayer) {
     if (isPlayer && !board.running && save.autoWave && board.wave > 0 && board.wave < 20 && board.hp > 0) {
       board.autoNextTimer += dt;
       if (board.autoNextTimer >= 1.8) { launchNextWave(); return; }
@@ -1142,7 +1160,7 @@
         const [sc, sr] = stage.path[Math.max(0, Math.min(stage.path.length - 1, Math.floor(s.pathIdx)))];
 
         if (u.isSupport) {
-          // 後勤兵從頭（帥門）一路快跑到尾（敵門），沿途積極觸發動作與 Buff！
+          // 後勤兵從犬村大門一路快跑到尾（敵門），沿途積極觸發動作與 Buff！
           s.pathIdx -= dt * 2.15;
           if (s.actCd <= 0) {
             s.actCd = 1.65; s.actAnim = 1;
@@ -1173,7 +1191,7 @@
           if (s.pathIdx <= 0) {
             if ((u.heroId === "liubei" || u.heroId === "huatuo") && board.hp < 20) {
               board.hp = Math.min(20, board.hp + 1);
-              board.fxTexts.push({ cx: sc, cy: sr, ox: 0, oy: -18, text: "❤️+1帥門", color: "#5effad", big: true, isCrit: false, life: 0.85 });
+              board.fxTexts.push({ cx: sc, cy: sr, ox: 0, oy: -18, text: "❤️+1犬村", color: "#5effad", big: true, isCrit: false, life: 0.85 });
             }
             s.active = false;
           }
@@ -1218,7 +1236,7 @@
         const cbArmPen = cbs.reduce((acc, c) => acc + (c.armorPen || 0), 0);
         const cbCritDmg = cbs.reduce((acc, c) => acc + (c.critDmg || 0), 0);
         const cbRage = cbs.reduce((acc, c) => acc + (c.rageAdd || 0), 0);
-        const onDrum = !!(stage.special && stage.special.drum && stage.special.drum.includes(`${u.c},${u.r}`));
+        const onDrum = isNearDrum(board, u.c, u.r);
         const buffSpd = (u.buffTimer > 0 ? 0.20 : 0) + (onDrum ? 0.30 : 0);
         const drumAtkMul = onDrum ? 1.15 : 1.0;
 
@@ -1344,7 +1362,7 @@
                 text: txtStr, color: txtCol,
                 big: isStrongHit || u.demon || !!snipeTag,
                 isStrong: isStrongHit, isCrit: crit, isWeak: isWeakHit,
-                life: (crit || isStrongHit) ? 1.65 : 1.35
+                life: (crit || isStrongHit) ? 1.95 : 1.55
               });
             }
           }
@@ -1380,7 +1398,7 @@
           const uh = D.heroes.find(x => x.id === u.heroId);
           if (!uh) return false;
           const distU = Math.hypot(curC - u.c, curR - u.r);
-          const uDrum = !!(stage.special && stage.special.drum && stage.special.drum.includes(`${u.c},${u.r}`));
+          const uDrum = isNearDrum(board, u.c, u.r);
           const solReveal = u.soldier && u.soldier.active && Math.abs(u.soldier.pathIdx - e.pathIdx) < 0.85;
           return solReveal || (distU <= 1.25 && !uh.isRangedPhys) || (uDrum && distU <= 2.35);
         });
@@ -1417,7 +1435,7 @@
     }
 
     for (let i = board.vfx.length - 1; i >= 0; i--) { board.vfx[i].life -= dt; if (board.vfx[i].life <= 0) board.vfx.splice(i, 1); }
-    for (let i = board.fxTexts.length - 1; i >= 0; i--) { board.fxTexts[i].oy -= 13 * fxDt; board.fxTexts[i].life -= fxDt; if (board.fxTexts[i].life <= 0) board.fxTexts.splice(i, 1); }
+    for (let i = board.fxTexts.length - 1; i >= 0; i--) { board.fxTexts[i].oy -= 14 * dt; board.fxTexts[i].life -= dt; if (board.fxTexts[i].life <= 0) board.fxTexts.splice(i, 1); }
 
     // 戰敗結算（16:9 柴犬外送員結算插畫＋戰術診斷，直接結算無多餘劇情）
     if (isPlayer && board.running && board.hp <= 0) {
@@ -1481,7 +1499,7 @@
           const totDmg = Math.max(1, board.units.reduce((s, x) => s + (x.dmgDealt || 0), 0));
           const mvpInfo = mvpHero ? { name: mvpHero.fullName, img: mvpHero.imgBattle, pct: Math.round(((mvpU && mvpU.dmgDealt) || 0) * 100 / totDmg) } : null;
           const snapLoot = { wood: board.runLoot.wood, meat: board.runLoot.meat, iron: board.runLoot.iron, blueprints: [...board.runLoot.blueprints], mvp: mvpInfo };
-          playerBoard = makeBoard(); clearSelection(); persist();
+          playerBoard = makeBoard(activeStage()); clearSelection(); persist();
           openVictoryResultModal(stage, snapHp, snapLoot);
         }
         renderHudAndDocks(true);
@@ -1519,7 +1537,7 @@
           <div style="font-size:12px;color:#80f0bd;font-weight:800">輸出佔比 ${mvp.pct}%</div>
         </div>
         <div class="resultLootBig">
-          <div style="font-size:13px;color:#cfc2aa;font-weight:800">帥門守住 ❤️ ${hpLeft}/20</div>
+          <div style="font-size:13px;color:#cfc2aa;font-weight:800">犬村防禦剩餘 ❤️ ${hpLeft}/20</div>
           <div class="lootBigLine">🪵 木材 +${(loot && loot.wood) || 0}</div>
           <div class="lootBigLine">🍖 鮮肉 +${(loot && loot.meat) || 0}</div>
           <div class="lootBigLine">🔩 玄鐵 +${(loot && loot.iron) || 0}</div>
@@ -1535,10 +1553,10 @@
       const nb = b.querySelector("#btnVicNext");
       if (nb) UI.onTap(nb, () => {
         save.stageIdx = Math.min(D.stages.length - 1, save.stageIdx + 1);
-        playerBoard = makeBoard(); clearSelection(); persist(); UI.closeModal(); enterView("march", "solo", true);
+        playerBoard = makeBoard(activeStage()); clearSelection(); persist(); UI.closeModal(); enterView("march", "solo", true);
       });
       UI.onTap(b.querySelector("#btnVicVillage"), () => { UI.closeModal(); enterView("village"); });
-      UI.onTap(b.querySelector("#btnVicReplay"), () => { playerBoard = makeBoard(); clearSelection(); UI.closeModal(); renderHudAndDocks(true); });
+      UI.onTap(b.querySelector("#btnVicReplay"), () => { playerBoard = makeBoard(activeStage()); clearSelection(); UI.closeModal(); renderHudAndDocks(true); });
     });
   }
 
@@ -1548,12 +1566,12 @@
     const bpChips = (loot && loot.blueprints && loot.blueprints.length)
       ? loot.blueprints.map(name => `<span class="lootChip bp">📜 ${name}</span>`).join("")
       : "";
-    UI.openModal("😭 戰線失守・結算與戰術診斷", `
+    UI.openModal("😭 犬村遭攻破・結算與戰術診斷", `
       <div class="resultBannerBox defeat">
         <img src="assets/story/result_defeat.jpg" alt="戰敗結算" onerror="this.style.display='none'">
         <div class="resultBannerGrad"></div>
         <div class="resultBannerOverlay">
-          <div class="resultBannerTitle">😭 止步第 ${waveReached}/20 波</div>
+          <div class="resultBannerTitle">😭 犬村失守・止步第 ${waveReached}/20 波</div>
           <div class="resultStars" style="font-size:13px;color:#ffe084">🛵 柴犬外送慰問</div>
         </div>
       </div>
@@ -1576,8 +1594,8 @@
         <button id="btnDefVillage" class="mBtn amber" style="flex:1" type="button">🏡 回犬村補強</button>
       </div>
     `, (b) => {
-      UI.onTap(b.querySelector("#btnDefRetry"), () => { playerBoard = makeBoard(); clearSelection(); UI.closeModal(); renderHudAndDocks(true); });
-      UI.onTap(b.querySelector("#btnDefVillage"), () => { playerBoard = makeBoard(); clearSelection(); UI.closeModal(); enterView("village"); });
+      UI.onTap(b.querySelector("#btnDefRetry"), () => { playerBoard = makeBoard(activeStage()); clearSelection(); UI.closeModal(); renderHudAndDocks(true); });
+      UI.onTap(b.querySelector("#btnDefVillage"), () => { playerBoard = makeBoard(activeStage()); clearSelection(); UI.closeModal(); enterView("village"); });
     });
   }
 
@@ -2340,6 +2358,76 @@
     });
   }
 
+
+  // ==================== ☁️ 跨裝置雲端指令與帳號同步（完全獨立於合作/PK，靠 Google 試算表跨手機生效！） ====================
+  let cloudPollingBusy = false;
+  function applyCloudAdminCommand(cmd) {
+    if (!cmd || !cmd.id) return;
+    if (cmd.id <= (save.lastAdminCmdId || 0)) return;
+    save.lastAdminCmdId = cmd.id;
+    const fromTxt = cmd.from || "開發者主公";
+    if (cmd.type === "clear_wave") {
+      if (screen === "march") {
+        const st = activeStage();
+        const kCnt = playerBoard.enemies.length + playerBoard.spawnLeft;
+        playerBoard.enemies.forEach(e => {
+          const [ec, er] = st.path[Math.min(st.path.length - 1, Math.floor(e.pathIdx))];
+          playerBoard.vfx.push({ kind: "demonBurst", c2: ec, r2: er, color: "#ffe066", life: 0.48, maxLife: 0.48 });
+        });
+        playerBoard.enemies = [];
+        playerBoard.spawnLeft = 0;
+        playerBoard.gold += kCnt * 4;
+        AUD.playSfx("crit");
+        UI.toast(`⚡ 收到雲端神雷全清（由 ${fromTxt} 發動）！消滅 ${kCnt} 敵並收 💰+${kCnt * 4}！`, 5500);
+      } else {
+        UI.toast(`⚡ 收到 ${fromTxt} 的雲端全清指令（目前未在戰場中）`);
+      }
+      persist(); renderHudAndDocks(true);
+    } else if (cmd.type === "win_stage") {
+      if (screen === "march") {
+        playerBoard.wave = 20;
+        playerBoard.enemies = [];
+        playerBoard.spawnLeft = 0;
+        playerBoard.running = true;
+        UI.toast(`🏆 收到雲端秒通指令（由 ${fromTxt} 發動）！`, 5000);
+      }
+      persist();
+    } else if (cmd.type === "gift_item") {
+      const p = cmd.payload || {};
+      const item = createSpecificEquip(p.tplId, p.star || 5);
+      save.bag.unshift(item);
+      persist(); AUD.playSfx("forge"); renderHudAndDocks(true);
+      UI.toast(`🎁 收到【${fromTxt}】跨裝置雲端賜寶：【${item.ico}${item.name} ★${item.star}】已直接入倉庫！`, 6000);
+    } else if (cmd.type === "reset_save") {
+      const keepCmdId = cmd.id;
+      localStorage.removeItem(D.storageKey);
+      devUnlocked = false;
+      save = freshSave();
+      save.lastAdminCmdId = keepCmdId;
+      playerBoard = makeBoard(D.stages[0]);
+      partnerBoard = makeBoard(D.stages[0]);
+      persist();
+      UI.closeModal(true);
+      UI.toast(`🧨 收到【${fromTxt}】發出的跨裝置全清重置指令，存檔已歸零重開！`, 6000);
+      checkFirstRunOnboarding();
+      renderHudAndDocks(true);
+    }
+  }
+
+  async function pollCloudAdminOnce() {
+    if (!CLOUD || cloudPollingBusy || tabHidden) return;
+    if (!save.playerName) return;
+    cloudPollingBusy = true;
+    try {
+      const cmds = await CLOUD.pollCommands(save.playerName, save.lastAdminCmdId || 0);
+      if (Array.isArray(cmds) && cmds.length) {
+        cmds.sort((a, b) => a.id - b.id);
+        for (const c of cmds) applyCloudAdminCommand(c);
+      }
+    } catch (e) {}
+    cloudPollingBusy = false;
+  }
+
   // ==================== ⚙️ 設定中心（音量／改名／省電／百科／開發者888+全製作圖+自動實測） ====================
   function openSettingsModal(tab) {
     tab = tab || "sys";
@@ -2434,33 +2522,36 @@
           </div>
         `;
       } else {
-        const isOnline = NET && NET.isOnline();
-        const peerNm = isOnline ? (NET.getState().peerName || "同事") : "";
+        const cStat = CLOUD ? CLOUD.getStatus() : { tested: false, adminReady: false, url: "" };
         let subHtml = "";
         if (devSubTab === "battle") {
           subHtml = `
             <div class="devCard">
-              <div class="devSecTitle">
-                <span>⚡ 戰場即時指令</span>
-                <small style="color:${isOnline ? "#7fffc4" : "#b8ae99"}">${isOnline ? "同步影響同房同事" : "僅作用於本機"}</small>
-              </div>
+              <div class="devSecTitle"><span>⚡ 本機戰場指令</span><small style="color:#b8ae99">立即作用於目前畫面</small></div>
               <div class="devGrid2">
-                <button id="devClearWave" class="devTileBtn danger" type="button"><b>💥 一鍵全清</b><small>秒清本波${isOnline ? "＋同步清同事盤" : ""}</small></button>
-                <button id="devWinStage" class="devTileBtn jade" type="button"><b>🏆 秒通本關</b><small>直跳凱旋${isOnline ? "＋同事同贏" : ""}</small></button>
-                <button id="devGold" class="devTileBtn amber" type="button"><b>💰 +2000 銅錢</b><small>立即補足本場軍費</small></button>
+                <button id="devClearWave" class="devTileBtn danger" type="button"><b>💥 本機一鍵全清</b><small>秒清目前戰場全部妖獸</small></button>
+                <button id="devWinStage" class="devTileBtn jade" type="button"><b>🏆 本機秒通本關</b><small>直接跳至第20波凱旋結算</small></button>
+                <button id="devGold" class="devTileBtn amber" type="button"><b>💰 +2000 銅錢</b><small>補足本場點將與升等軍費</small></button>
                 <button id="devTestDelivery" class="devTileBtn amber" type="button"><b>🛵 召喚外送便當</b><small>自動偵測最弱屬性+25%</small></button>
               </div>
+            </div>
+
+            <div class="devCard" style="border-color:#78e6ff">
+              <div class="devSecTitle"><span>🌐 跨裝置遠端全清（不限合作/PK）</span><small style="color:#80f0bd">走雲端試算表直達其他手機</small></div>
+              <label class="devFieldLabel">指定目標主公名號（填 <b>ALL</b> 代表影響全部裝置帳號）</label>
+              <input id="devRemoteTarget" class="devSelectFull" type="text" placeholder="輸入對方主公名號，或輸入 ALL" value="ALL">
+              <div class="devGrid2" style="margin-top:8px">
+                <button id="btnCloudClearWave" class="devTileBtn danger" type="button"><b>⚡ 遠端戰場全清</b><small>其他手機7秒內自動神雷清怪</small></button>
+                <button id="btnCloudWinStage" class="devTileBtn jade" type="button"><b>🏆 遠端秒通本關</b><small>讓目標帳號直接凱旋通關</small></button>
+              </div>
+              <button id="btnCloudResetAccount" class="mBtn danger" style="width:100%;margin-top:8px" type="button">🧨 遠端清檔重置目標帳號（封測刪檔用・需二次確認）</button>
             </div>
           `;
         } else if (devSubTab === "gift") {
           subHtml = `
-            <div class="devCard">
-              <div class="devSecTitle"><span>⚔️ 直接賜寶給武將 ／ 線上空投同事</span></div>
-              <label class="devFieldLabel">1. 選擇目標武將（或三國主公）</label>
-              <select id="devGiftHero" class="devSelectFull">
-                ${D.heroes.map(h => `<option value="${h.id}">${h.isSupport ? "👑" : ""}${h.fullName}（${D.FACTIONS[h.faction] ? D.FACTIONS[h.faction].name : "客卿"}・${h.role}）</option>`).join("")}
-              </select>
-              <label class="devFieldLabel">2. 選擇神兵／搞笑裝備與星級</label>
+            <div class="devCard" style="border-color:#ffd866">
+              <div class="devSecTitle"><span>🌐 跨裝置雲端賜寶（不限合作/PK，自動空降對方倉庫！）</span></div>
+              <label class="devFieldLabel">1. 選擇要賜予的神兵／搞笑裝備與星級</label>
               <select id="devGiftEquip" class="devSelectFull">
                 ${D.EQUIP_TEMPLATES.map(t => `<option value="${t.id}">${t.ico} ${t.name}［${D.EQUIP_SLOTS[t.slot].name}］</option>`).join("")}
               </select>
@@ -2471,47 +2562,52 @@
                   <option value="1">★（★1 基礎裝備）</option>
                 </select>
               </div>
-              <div class="devGrid2" style="margin-top:9px">
-                <button id="btnDevGiveHeroEq" class="devTileBtn amber" type="button"><b>⚔️ 賜予並穿上</b><small>直接配給上方所選角色</small></button>
-                <button id="btnDevGiveFullSet" class="devTileBtn purple" type="button"><b>👑 全套★5神裝</b><small>四部位一次配齊滿星</small></button>
-              </div>
-              ${isOnline ? `
-                <button id="btnDevSendPeerEq" class="mBtn jade" style="width:100%;margin-top:8px" type="button">⚡ 立即空投此神兵給同房好友【${peerNm}】</button>
-              ` : `<div style="font-size:11.5px;color:#b8ae99;margin-top:7px">💡 提示：與同事開房連線中時，此處會出現「⚡ 一鍵即時空投神兵給同事」按鈕！</div>`}
-            </div>
-
-            <div class="devCard">
-              <div class="devSecTitle"><span>✉️ 離線賜寶給特定主公（綁定名號）</span></div>
-              <label class="devFieldLabel">輸入對方主公名號（留空則任何主公皆可領）</label>
-              <input id="devGiftLordName" class="devSelectFull" type="text" placeholder="例如：同事的主公名稱" value="${save.playerName || ""}">
+              <label class="devFieldLabel">2. 目標主公名號（填對方主公名，或 <b>ALL</b> 全服發放）</label>
+              <input id="devGiftLordName" class="devSelectFull" type="text" placeholder="例如：同事的主公名，或 ALL" value="${save.playerName || ""}">
+              <button id="btnCloudGiftSend" class="mBtn jade" style="width:100%;margin-top:8px" type="button">☁️ 立即雲端發寶到對方帳號（對方免輸入碼自動收到！）</button>
               <div class="shareRow">
-                <button id="btnDevGenGiftCode" class="mBtn amber" type="button">✉️ 生成碼</button>
+                <button id="btnDevGenGiftCode" class="mBtn amber" type="button">✉️ 備用碼</button>
                 <button id="btnDevShareGiftLine" class="mBtn line" type="button">💬 LINE傳</button>
-                <button id="btnDevShareGiftSys" class="mBtn jade" type="button">📲 藍牙分享</button>
+                <button id="btnDevShareGiftSys" class="mBtn" type="button">📲 藍牙分享</button>
               </div>
-              <input id="devGiftCodeOut" class="devSelectFull" type="text" readonly placeholder="點「生成碼」後會顯示在此" style="margin-top:7px;font-size:12px;color:#86ffbd">
+              <input id="devGiftCodeOut" class="devSelectFull" type="text" readonly placeholder="備用離線賜寶碼（免試算表也可領）" style="margin-top:6px;font-size:12px;color:#86ffbd">
             </div>
 
             <div class="devCard">
-              <div class="devSecTitle"><span>🏡 犬村資源與進度一鍵滿配</span></div>
-              <div class="devGrid2">
-                <button id="devRes" class="devTileBtn jade" type="button"><b>📦 全村資源＆軍功</b><small>🪵+400 🍖+400 🔩+250 🎖️+15</small></button>
+              <div class="devSecTitle"><span>⚔️ 本機直接穿給指定武將 ／ 犬村滿配</span></div>
+              <select id="devGiftHero" class="devSelectFull">
+                ${D.heroes.map(h => `<option value="${h.id}">${h.isSupport ? "👑" : ""}${h.fullName}（${D.FACTIONS[h.faction] ? D.FACTIONS[h.faction].name : "客卿"}・${h.role}）</option>`).join("")}
+              </select>
+              <div class="devGrid2" style="margin-top:8px">
+                <button id="btnDevGiveHeroEq" class="devTileBtn amber" type="button"><b>⚔️ 賜予並穿上</b><small>配給上方武將</small></button>
+                <button id="btnDevGiveFullSet" class="devTileBtn purple" type="button"><b>👑 全套★5神裝</b><small>四部位一次配齊</small></button>
+                <button id="devRes" class="devTileBtn jade" type="button"><b>📦 全村資源＆軍功</b><small>🪵+400 🍖+400 🔩+250</small></button>
                 <button id="devAllBp" class="devTileBtn purple" type="button"><b>📜 全套製作圖</b><small>解鎖全部神兵圖紙</small></button>
                 <button id="devMaxLife" class="devTileBtn purple" type="button"><b>✨ 生活技能滿級</b><small>神匠／廚神／大宗師</small></button>
-                <button id="devMaxLand" class="devTileBtn" type="button"><b>🌲 32×32 全拓荒</b><small>立即展開全部封地</small></button>
+                <button id="devMaxLand" class="devTileBtn" type="button"><b>🌲 32×32 全拓荒</b><small>展開全部犬村封地</small></button>
               </div>
             </div>
           `;
         } else if (devSubTab === "event") {
           subHtml = `
             <div class="devCard">
-              <div class="devSecTitle"><span>🎭 搞笑事件與結算畫面預覽</span></div>
+              <div class="devSecTitle"><span>☁️ 雲端試算表連線管理（跨裝置核心）</span></div>
+              <label class="devFieldLabel">Google Apps Script 部署網址（已預填你的《犬關羽排行榜》端點）</label>
+              <input id="devCloudUrlIn" class="devSelectFull" type="text" style="font-size:11px" value="${cStat.url}">
+              <div class="devGrid2" style="margin-top:8px">
+                <button id="btnCloudPing" class="devTileBtn jade" type="button"><b>📡 測試雲端連線</b><small>檢查 AdminQueue 是否啟用</small></button>
+                <button id="btnCopyGasCode" class="devTileBtn amber" type="button"><b>📋 複製後端腳本</b><small>貼到試算表 Apps Script 部署</small></button>
+              </div>
+              <div id="devCloudStatusMsg" style="font-size:11.5px;color:${cStat.adminReady ? "#7fffc4" : "#ffd685"};margin-top:7px;line-height:1.45">${cStat.adminReady ? "✅ 雲端指令中心已就緒，可隨時跨裝置全清與賜寶！" : (cStat.lastErr || "點「測試雲端連線」確認試算表後端版本；若為舊版請點右側複製腳本更新部署。")}</div>
+            </div>
+            <div class="devCard">
+              <div class="devSecTitle"><span>🎭 搞笑事件與結算預覽</span></div>
               <div class="devGrid2">
-                <button id="devEvKakashi" class="devTileBtn purple" type="button"><b>🍥 卡卡西通靈</b><small>預覽白髮忍者亂入插畫</small></button>
-                <button id="devEvGroom" class="devTileBtn" type="button"><b>🚐 行動美容車</b><small>預覽爆炸頭貴賓事件</small></button>
-                <button id="devEvBell" class="devTileBtn" type="button"><b>🔔 神秘門鈴</b><small>預覽全村狂吠嚇鼠賊</small></button>
-                <button id="devPrevVic" class="devTileBtn jade" type="button"><b>🏆 勝利大字報</b><small>預覽 MVP 不對稱結算</small></button>
-                <button id="devPrevDef" class="devTileBtn danger" type="button"><b>😭 戰敗結算頁</b><small>預覽柴犬慰問與診斷</small></button>
+                <button id="devEvKakashi" class="devTileBtn purple" type="button"><b>🍥 卡卡西通靈</b><small>預覽白髮忍者亂入</small></button>
+                <button id="devEvGroom" class="devTileBtn" type="button"><b>🚐 行動美容車</b><small>預覽爆炸頭貴賓</small></button>
+                <button id="devEvBell" class="devTileBtn" type="button"><b>🔔 神秘門鈴</b><small>預覽全村狂吠嚇賊</small></button>
+                <button id="devPrevVic" class="devTileBtn jade" type="button"><b>🏆 勝利大字報</b><small>預覽 MVP 結算</small></button>
+                <button id="devPrevDef" class="devTileBtn danger" type="button"><b>😭 戰敗結算頁</b><small>預覽柴犬慰問診斷</small></button>
                 <button id="devLock" class="devTileBtn danger" type="button"><b>🔒 鎖定開發者</b><small>立即登出 888 權限</small></button>
               </div>
             </div>
@@ -2536,15 +2632,15 @@
             <div>
               <b style="font-size:14px;color:#ffe599">🛠️ 開發者主控台</b>
               <div style="margin-top:3px">
-                <span class="devOnlineBadge ${isOnline ? "on" : "off"}">${isOnline ? `🟢 同房好友：${peerNm}` : "⚪ 單機模式（連線中可直控同房）"}</span>
+                <span class="devOnlineBadge ${cStat.adminReady ? "on" : "off"}">${cStat.adminReady ? "☁️ 雲端跨裝置指令已就緒" : "☁️ 試算表跨裝置通道（點「事件」測試）"}</span>
               </div>
             </div>
             <button id="devLockTop" class="mBtn danger" type="button">🔒</button>
           </div>
           <div class="devSubNav">
-            <button class="devNavBtn ${devSubTab === "battle" ? "active" : ""}" data-dsub="battle" type="button">⚡ 戰場</button>
+            <button class="devNavBtn ${devSubTab === "battle" ? "active" : ""}" data-dsub="battle" type="button">⚡ 全清</button>
             <button class="devNavBtn ${devSubTab === "gift" ? "active" : ""}" data-dsub="gift" type="button">🎁 賜寶</button>
-            <button class="devNavBtn ${devSubTab === "event" ? "active" : ""}" data-dsub="event" type="button">🎭 事件</button>
+            <button class="devNavBtn ${devSubTab === "event" ? "active" : ""}" data-dsub="event" type="button">☁️ 雲端</button>
             <button class="devNavBtn ${devSubTab === "qa" ? "active" : ""}" data-dsub="qa" type="button">🧪 實測</button>
           </div>
           ${subHtml}
@@ -2574,7 +2670,7 @@
       const s2 = body.querySelector("#slSfx"); if (s2) s2.oninput = () => AUD.setPrefs({ sfxVol: Number(s2.value) / 100 });
       bind("#btnTogPower", () => { save.powerSaver = !save.powerSaver; persist(); UI.toast(save.powerSaver ? "🔋 已開啟省電模式" : "⚡ 切回標準 60fps"); openSettingsModal("sys"); });
       bind("#btnCheckUpd", () => UI.checkVersionOnline(false));
-      bind("#btnResetAll", () => { if (!confirm("⚠️ 確定要【全部重置】嗎？所有存檔、武將、神兵裝備、製作圖與犬村進度都會永久清除！")) return; localStorage.removeItem(D.storageKey); devUnlocked = false; save = freshSave(); playerBoard = makeBoard(); partnerBoard = makeBoard(); persist(); UI.closeModal(); UI.toast("🧨 已全部重置，重新開始！"); checkFirstRunOnboarding(); renderHudAndDocks(true); });
+      bind("#btnResetAll", () => { if (!confirm("⚠️ 確定要【全部重置】嗎？所有存檔、武將、神兵裝備、製作圖與犬村進度都會永久清除！")) return; localStorage.removeItem(D.storageKey); devUnlocked = false; save = freshSave(); playerBoard = makeBoard(activeStage()); partnerBoard = makeBoard(activeStage()); persist(); UI.closeModal(); UI.toast("🧨 已全部重置，重新開始！"); checkFirstRunOnboarding(); renderHudAndDocks(true); });
 
       const tryDevUnlock = () => {
         const inp = body.querySelector("#devPwdIn");
@@ -2606,14 +2702,9 @@
             playerBoard.wave++;
             playerBoard.running = true;
           }
-          let syncMsg = "";
-          if (NET && NET.isOnline()) {
-            NET.send({ type: "dev_clear_wave", from: save.playerName || "開發者主公" });
-            syncMsg = "（已同步幫同事清場！）";
-          }
           AUD.playSfx("crit");
           UI.closeModal();
-          UI.toast(`💥 一鍵全清！消滅 ${killed} 敵並收 💰+${bonusGold}${syncMsg}`);
+          UI.toast(`💥 本機一鍵全清！消滅 ${killed} 敵並收 💰+${bonusGold}`);
           renderHudAndDocks(true);
         });
         bind("#devWinStage", () => {
@@ -2622,10 +2713,68 @@
           playerBoard.enemies = [];
           playerBoard.spawnLeft = 0;
           playerBoard.running = true;
-          if (NET && NET.isOnline()) NET.send({ type: "dev_win_stage", from: save.playerName || "開發者主公" });
           UI.closeModal();
           UI.toast("🏆 已觸發本關秒通凱旋結算！");
         });
+
+        // 🌐 跨裝置雲端指令（與合作/PK完全無關，直接寫入 Google 試算表通知其他裝置！）
+        const sendCloudCmd = async (type, targetVal, payload, okMsg) => {
+          if (!CLOUD) { UI.toast("雲端模組未載入"); return; }
+          const target = (targetVal || "ALL").trim() || "ALL";
+          UI.toast(`☁️ 正在發送跨裝置指令給【${target === "ALL" ? "全體帳號" : target}】...`);
+          try {
+            await CLOUD.pushAdminCmd(type, target, payload, save.playerName || "開發者主公");
+            AUD.playSfx("coin");
+            UI.toast(okMsg.replace("{T}", target === "ALL" ? "全體帳號" : target), 5200);
+          } catch (err) {
+            UI.toast("⚠️ " + (err && err.message ? err.message : "發送失敗，請到「☁️雲端」分頁複製新版後端腳本部署"), 6000);
+          }
+        };
+        bind("#btnCloudClearWave", () => {
+          const t = (body.querySelector("#devRemoteTarget").value || "ALL").trim();
+          sendCloudCmd("clear_wave", t, {}, "⚡ 已發出跨裝置戰場全清！目標【{T}】的手機 7 秒內自動天降神雷清場！");
+        });
+        bind("#btnCloudWinStage", () => {
+          const t = (body.querySelector("#devRemoteTarget").value || "ALL").trim();
+          sendCloudCmd("win_stage", t, {}, "🏆 已發出跨裝置秒通指令！目標【{T}】將直接通關！");
+        });
+        bind("#btnCloudResetAccount", () => {
+          const t = (body.querySelector("#devRemoteTarget").value || "").trim();
+          if (!t) { UI.toast("請先輸入目標主公名號（或填 ALL）！"); return; }
+          if (!confirm(`⚠️ 警告：確定要遠端清空【${t === "ALL" ? "全部帳號" : t}】在其他設備上的所有存檔與裝備嗎？`)) return;
+          sendCloudCmd("reset_save", t, {}, "🧨 已發出遠端清檔重置指令！目標【{T}】連線後存檔將歸零重開！");
+        });
+        bind("#btnCloudGiftSend", () => {
+          const t = (body.querySelector("#devGiftLordName").value || "ALL").trim();
+          const tid = body.querySelector("#devGiftEquip").value;
+          const star = Number(body.querySelector("#devGiftStar").value) || 5;
+          const tpl = D.EQUIP_TEMPLATES.find(x => x.id === tid) || D.EQUIP_TEMPLATES[0];
+          sendCloudCmd("gift_item", t, { tplId: tpl.id, star }, `☁️ 已雲端發寶【${tpl.ico}${tpl.name} ★${star}】給【{T}】！對方手機免輸入碼自動入庫！`);
+        });
+
+        bind("#btnCloudPing", async () => {
+          const urlIn = body.querySelector("#devCloudUrlIn");
+          if (urlIn && CLOUD) CLOUD.setUrl(urlIn.value);
+          const msgEl = body.querySelector("#devCloudStatusMsg");
+          if (msgEl) msgEl.textContent = "📡 連線測試中...";
+          const st = await CLOUD.pingAdmin();
+          if (msgEl) {
+            msgEl.style.color = st.adminReady ? "#7fffc4" : "#ff9b8a";
+            msgEl.textContent = st.adminReady ? "✅ 雲端指令中心已啟用！跨裝置全清與賜寶完全就緒！" : ("⚠️ " + st.lastErr);
+          }
+          UI.toast(st.adminReady ? "✅ 雲端試算表連線成功！" : "⚠️ 試算表需更新部署新版 Apps Script");
+        });
+        bind("#btnCopyGasCode", async () => {
+          if (!CLOUD) return;
+          const code = CLOUD.getGasScriptCode();
+          try {
+            await navigator.clipboard.writeText(code);
+            UI.toast("📋 已複製新版 Apps Script 程式碼！貼回試算表「擴充功能 → Apps Script」部署新版本即可！", 5500);
+          } catch (e) {
+            UI.toast("請從壓縮包裡的 cloud_admin_gas.gs 複製貼上至 Apps Script！");
+          }
+        });
+
         bind("#btnDevGiveHeroEq", () => {
           const hid = body.querySelector("#devGiftHero").value;
           const tid = body.querySelector("#devGiftEquip").value;
@@ -2653,28 +2802,19 @@
           persist(); AUD.playSfx("forge"); renderHudAndDocks(true);
           UI.toast(`👑 已賜予 ${h.fullName} 全套 ★5 頂級神裝！`);
         });
-        bind("#btnDevSendPeerEq", () => {
-          if (!NET || !NET.isOnline()) { UI.toast("目前未與好友連線！"); return; }
-          const tid = body.querySelector("#devGiftEquip").value;
-          const star = Number(body.querySelector("#devGiftStar").value) || 5;
-          const tpl = D.EQUIP_TEMPLATES.find(t => t.id === tid) || D.EQUIP_TEMPLATES[0];
-          NET.send({ type: "dev_gift_item", tplId: tpl.id, star, from: save.playerName || "開發者主公" });
-          AUD.playSfx("forge");
-          UI.toast(`⚡ 已即時空投【${tpl.ico}${tpl.name} ★${star}】給同房好友【${NET.getState().peerName}】！`);
-        });
         const genGift = () => {
           const lord = (body.querySelector("#devGiftLordName").value || "").trim();
           const tid = body.querySelector("#devGiftEquip").value;
           const star = Number(body.querySelector("#devGiftStar").value) || 5;
-          const code = encodeLordGift(lord, tid, star);
+          const code = encodeLordGift(lord === "ALL" ? "" : lord, tid, star);
           const outEl = body.querySelector("#devGiftCodeOut");
           if (outEl) outEl.value = code;
           return { lord, code };
         };
         bind("#btnDevGenGiftCode", async () => {
           const { lord, code } = genGift();
-          try { await navigator.clipboard.writeText(code); UI.toast(`✉️ 已生成並複製給【${lord || "任意主公"}】的賜寶碼！`); }
-          catch (e) { UI.toast(`✉️ 已生成給【${lord || "任意主公"}】的賜寶碼！`); }
+          try { await navigator.clipboard.writeText(code); UI.toast(`✉️ 已生成並複製給【${lord || "任意主公"}】的備用賜寶碼！`); }
+          catch (e) { UI.toast(`✉️ 已生成給【${lord || "任意主公"}】的備用賜寶碼！`); }
         });
         bind("#btnDevShareGiftLine", () => {
           const { lord, code } = genGift();
@@ -2767,8 +2907,8 @@
         customRandomStage = null;
         save.stageIdx = info.stageIdx || 0;
         save.diffId = info.diffId || "novice";
-        playerBoard = makeBoard();
-        partnerBoard = makeBoard();
+        playerBoard = makeBoard(activeStage());
+        partnerBoard = makeBoard(activeStage());
         UI.closeModal(true);
         enterView("march", info.mode, false);
         const pBadge = document.getElementById("partnerBadgeName");
@@ -2803,36 +2943,12 @@
           renderHudAndDocks(true);
         } else if (msg.type === "emote") {
           UI.toast(`📣 【${NET.getState().peerName}】：${msg.text || "衝啊！"}`);
-        } else if (msg.type === "dev_clear_wave") {
-          const st = activeStage();
-          const kCnt = playerBoard.enemies.length + playerBoard.spawnLeft;
-          playerBoard.enemies.forEach(e => {
-            const [ec, er] = st.path[Math.min(st.path.length - 1, Math.floor(e.pathIdx))];
-            playerBoard.vfx.push({ kind: "demonBurst", c2: ec, r2: er, color: "#ffe066", life: 0.45, maxLife: 0.45 });
-          });
-          playerBoard.enemies = [];
-          playerBoard.spawnLeft = 0;
-          playerBoard.gold += kCnt * 4;
-          AUD.playSfx("crit");
-          UI.toast(`⚡ 同房開發者【${msg.from || "主公"}】發動神雷全清！已消滅你場上 ${kCnt} 敵！`);
-          renderHudAndDocks(true);
-        } else if (msg.type === "dev_win_stage") {
-          playerBoard.wave = 20;
-          playerBoard.enemies = [];
-          playerBoard.spawnLeft = 0;
-          playerBoard.running = true;
-          UI.toast(`🏆 同房開發者【${msg.from || "主公"}】啟動全隊秒通！`);
-        } else if (msg.type === "dev_gift_item") {
-          const item = createSpecificEquip(msg.tplId, msg.star || 5);
-          save.bag.unshift(item);
-          persist(); AUD.playSfx("forge"); renderHudAndDocks(true);
-          UI.toast(`🎁 收到好友【${msg.from || "主公"}】即時空投神兵【${item.ico}${item.name} ★${item.star}】已入倉庫！`, 5500);
         } else if (msg.type === "defeat") {
           if (battleMode === "pvp") {
             UI.toast(`🏆 對手【${NET.getState().peerName}】防線失守，你贏得連線 PK 勝利！`);
             openVictoryResultModal(activeStage(), playerBoard.hp, playerBoard.runLoot);
           } else {
-            UI.toast(`⚠️ 隊友【${NET.getState().peerName}】帥門失守！撐住！`);
+            UI.toast(`⚠️ 隊友【${NET.getState().peerName}】犬村遭攻破！撐住！`);
           }
         }
       },
@@ -2922,7 +3038,7 @@ ${url}`); UI.toast("🔗 已複製邀請文字與連結！"); }
       });
       UI.onTap(body.querySelector("#btnMpOfflineAi"), () => {
         NET.disconnect(true);
-        playerBoard = makeBoard(); partnerBoard = makeBoard();
+        playerBoard = makeBoard(activeStage()); partnerBoard = makeBoard(activeStage());
         UI.closeModal();
         enterView("march", mode, false);
       });
@@ -2969,7 +3085,8 @@ ${url}`); UI.toast("🔗 已複製邀請文字與連結！"); }
     const r = Math.floor((my - lastLayout.oy) / lastLayout.cell);
     const st = activeStage();
     if (c < 0 || c >= st.cols || r < 0 || r >= st.rows) { clearSelection(); return; }
-    if (st.path.some(([pc, pr]) => pc === c && pr === r)) { clearSelection(); UI.toast("路面給敵軍、下班犬兵與外送員走，請點隆起高台！"); return; }
+    if (st.path.some(([pc, pr]) => pc === c && pr === r)) { clearSelection(); UI.toast("路面給敵軍、犬兵與外送員走，請點隆起高台！"); return; }
+    if (isDrumTile(playerBoard, c, r)) { clearSelection(); UI.toast("🥁 這是本場隨機生成的【戰鼓攻速台】（無法放武將）！把武將擺在它周圍 8 格即可享 +30% 攻速、+15% 攻擊＋擴大反隱！"); return; }
     selCell = { c, r };
     openCellPopover(c, r, my);
   }
@@ -3062,7 +3179,9 @@ ${url}`); UI.toast("🔗 已複製邀請文字與連結！"); }
   });
 
   function loop(ts) {
-    requestAnimationFrame(loop);
+    setTimeout(pollCloudAdminOnce, 1800);
+  setInterval(pollCloudAdminOnce, 7000);
+  requestAnimationFrame(loop);
     if (tabHidden) return;
     if (save.powerSaver && ts - lastFramePaint < 32) return;
     lastFramePaint = ts;
@@ -3073,13 +3192,13 @@ ${url}`); UI.toast("🔗 已複製邀請文字與連結！"); }
     timeSec += dt;
 
     const st = activeStage();
-    stepBoard(playerBoard, st, dt, true, rawDt);
+    stepBoard(playerBoard, st, dt, true);
     if (battleMode !== "solo") {
       if (NET && NET.isOnline()) {
         netSyncTimer += rawDt;
         if (netSyncTimer >= 0.25) { netSyncTimer = 0; sendBoardSnapshot(); }
       } else {
-        stepBoard(partnerBoard, st, dt, false, rawDt);
+        stepBoard(partnerBoard, st, dt, false);
       }
     }
     stepVillage(rawDt);
