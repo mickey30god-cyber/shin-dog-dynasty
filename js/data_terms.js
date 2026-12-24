@@ -1,5 +1,5 @@
 window.SHIN_DATA = (function () {
-  const version = "v0.3.7";
+  const version = "v0.3.8";
   const storageKey = "shinDog_v1_save";
 
   const ELEMENTS = {
@@ -348,11 +348,13 @@ window.SHIN_DATA = (function () {
       const isBoss = w === 20;
       const isElite = w === 5 || w === 10 || w === 15;
       const flying = (w >= 8 && w % 5 === 3);
-      // 怪海增量：普通波 13~26 隻，W20 魔王帶 6 隻菁英護衛衝陣，逼出 6 席主力升 Lv.4~Lv.6！
-      const count = isBoss ? 7 : (isElite ? 14 + Math.floor(w * 0.45) : 13 + Math.floor(w * 0.65));
-      let baseHp = Math.round((15 + w * 4.8 + (w * w) * 0.44) * scale);
+      // 前4波平滑暖機（W1:7隻→W2:9隻→W3:10隻→W4:12隻，絕不第一波勸退），W5起漸進展開怪海＋W20魔王帶6護衛！
+      const earlyCounts = { 1: 7, 2: 9, 3: 10, 4: 12 };
+      const count = isBoss ? 7 : (earlyCounts[w] || (isElite ? 14 + Math.floor(w * 0.42) : 12 + Math.floor(w * 0.60)));
+      const earlyHpMul = w === 1 ? 0.72 : (w === 2 ? 0.80 : (w === 3 ? 0.88 : (w === 4 ? 0.94 : 1.0)));
+      let baseHp = Math.max(10, Math.round((14 + w * 4.5 + (w * w) * 0.42) * scale * earlyHpMul));
       if (flying) baseHp = Math.round(baseHp * 0.84);
-      const shield = (w >= 4 && (w % 3 === 1 || isElite || isBoss)) ? Math.round(baseHp * (isBoss ? 0.80 : (isElite ? 0.65 : 0.52))) : 0;
+      const shield = (w >= 4 && (w % 3 === 1 || isElite || isBoss)) ? Math.round(baseHp * (isBoss ? 0.78 : (isElite ? 0.64 : 0.50))) : 0;
 
       // 物防／魔防交替強化：高物防 56%（需法師或破甲）、高魔防 62%（需物理或遠距狙擊）
       let armor = 0, mdef = 0, defTag = "";
@@ -362,12 +364,12 @@ window.SHIN_DATA = (function () {
 
       out.push({
         wave: w, elem, count, isBoss, isElite, flying,
-        hp: isBoss ? Math.round(baseHp * 4.6) : (isElite ? Math.round(baseHp * 1.38) : baseHp),
-        escortHp: Math.round(baseHp * 1.35),
+        hp: isBoss ? Math.round(baseHp * 4.5) : (isElite ? Math.round(baseHp * 1.36) : baseHp),
+        escortHp: Math.round(baseHp * 1.32),
         shield, armor, mdef, defTag,
-        speed: isBoss ? 0.50 : (flying ? 0.74 : (0.68 + (scale > 1.25 && w <= 12 ? 0.05 : 0))),
-        spawnGap: isBoss ? 0.95 : Math.max(0.46, 0.96 - w * 0.022),
-        goldPerKill: isBoss ? 40 : (isElite ? 6 : 3)
+        speed: isBoss ? 0.50 : (flying ? 0.73 : (w <= 2 ? 0.62 : (0.67 + (scale > 1.25 && w <= 12 ? 0.05 : 0)))),
+        spawnGap: isBoss ? 0.95 : (w <= 2 ? 1.15 : Math.max(0.48, 0.98 - w * 0.022)),
+        goldPerKill: isBoss ? 48 : (isElite ? 7 : 4)
       });
     }
     return out;
@@ -420,7 +422,7 @@ window.SHIN_DATA = (function () {
       id: "bamboo_1", name: "第一章・犬村竹林外圍", shortName: "竹林 5×9", biome: "bamboo",
       diffLabel: "20 波 · 保衛犬村 5×9", cols: 5, rows: 9, drumCount: 1,
       // 伏擊草叢嚴格設在前段(路6/20)，絕不靠近終點犬村大門！戰鼓由每場隨機生成
-      special: { mud: ["2,5"], bush: ["1,3"], drum: [] },
+      special: { mud: ["2,5"], bush: ["0,2"], drum: [] },
       rewards: {
         w5:  { wood: 20, meat: 16, iron: 9,  bpPool: ["wpn_iron_dao", "arm_cone", "trk_bone"] },
         w10: { wood: 28, meat: 24, iron: 14, bpPool: ["wpn_silver_sp", "wpn_frost_sp", "mnt_roomba", "trk_wagyu"] },
@@ -442,7 +444,7 @@ window.SHIN_DATA = (function () {
     {
       id: "peach_2", name: "第二章・犬村雙橋防線", shortName: "雙橋 6×10", biome: "chibi",
       diffLabel: "20 波 · 雙橋護村 6×10", cols: 6, rows: 10, drumCount: 2,
-      special: { mud: ["4,3","2,7"], bush: ["1,3"], drum: [] },
+      special: { mud: ["4,3","2,7"], bush: ["0,2"], drum: [] },
       rewards: {
         w5:  { wood: 26, meat: 20, iron: 12, bpPool: ["wpn_silver_sp", "wpn_frost_sp", "trk_wagyu"] },
         w10: { wood: 38, meat: 30, iron: 18, bpPool: ["wpn_flame_fan", "mnt_rockhorse", "arm_frisbee"] },
@@ -461,7 +463,7 @@ window.SHIN_DATA = (function () {
     {
       id: "hulao_3", name: "第三章・犬村外城石牆", shortName: "城牆 6×10", biome: "wall",
       diffLabel: "20 波 · 城牆防禦 6×10", cols: 6, rows: 10, drumCount: 2,
-      special: { mud: ["1,3","3,7"], bush: ["4,3"], drum: [] },
+      special: { mud: ["1,3","3,7"], bush: ["5,2"], drum: [] },
       rewards: {
         w5:  { wood: 32, meat: 24, iron: 15, bpPool: ["wpn_silver_sp", "arm_cone"] },
         w10: { wood: 44, meat: 34, iron: 22, bpPool: ["wpn_flame_fan", "arm_frisbee"] },
@@ -480,7 +482,7 @@ window.SHIN_DATA = (function () {
     {
       id: "changban_4", name: "第四章・長坂秋林阻敵", shortName: "長坂 6×10", biome: "autumn",
       diffLabel: "20 波 · 迷霧伏擊", cols: 6, rows: 10, drumCount: 2,
-      special: { mud: ["3,5","2,7"], bush: ["0,2","3,3"], drum: [] },
+      special: { mud: ["3,5","2,7"], bush: ["0,2","5,4"], drum: [] },
       rewards: {
         w5:  { wood: 36, meat: 28, iron: 18, bpPool: ["trk_wagyu", "mnt_roomba"] },
         w10: { wood: 48, meat: 38, iron: 25, bpPool: ["wpn_bagua_fan", "trk_leash"] },
@@ -518,7 +520,7 @@ window.SHIN_DATA = (function () {
     {
       id: "wuzhang_6", name: "第六章・五丈原犬村終戰", shortName: "終戰 6×10", biome: "demon",
       diffLabel: "20 波 · 終局護村", cols: 6, rows: 10, drumCount: 2,
-      special: { mud: ["3,3","2,5"], bush: ["1,3","5,4"], drum: [] },
+      special: { mud: ["3,3","2,5"], bush: ["0,2","5,4"], drum: [] },
       rewards: {
         w5:  { wood: 48, meat: 38, iron: 26, bpPool: ["wpn_bagua_fan", "trk_dryer"] },
         w10: { wood: 64, meat: 50, iron: 34, bpPool: ["arm_dragonmail", "mnt_rockhorse"] },
@@ -583,11 +585,13 @@ window.SHIN_DATA = (function () {
     }
     const pathSet = new Set(tmpl.path.map(([c, r]) => `${c},${r}`));
     const pLen = tmpl.path.length;
-    const frontRoad = tmpl.path.slice(Math.max(2, Math.floor(pLen * 0.18)), Math.max(4, Math.floor(pLen * 0.45)));
+    const frontRoad = tmpl.path.slice(Math.max(2, Math.floor(pLen * 0.18)), Math.max(4, Math.floor(pLen * 0.48)));
+    const vertFront = frontRoad.filter(([c, r]) => pathSet.has(`${c},${r - 1}`));
+    const bushPool = vertFront.length ? vertFront : frontRoad;
     const midLateRoad = tmpl.path.slice(Math.floor(pLen * 0.48), Math.max(Math.floor(pLen * 0.52), pLen - 3));
     const mud = [], bush = [], drum = [];
-    if (frontRoad.length) {
-      const b1 = frontRoad[Math.floor(rng() * frontRoad.length)];
+    if (bushPool.length) {
+      const b1 = bushPool[Math.floor(rng() * bushPool.length)];
       bush.push(`${b1[0]},${b1[1]}`);
     }
     if (midLateRoad.length) {

@@ -526,6 +526,18 @@ window.SHIN_BOARD_GFX = (function () {
       drawHpBar3D(ctx, pos.x - rad * 1.15, pos.y - rad * 1.42 - bob * 0.3, rad * 2.3, e.hp, e.maxHp, e.ghostHp, 0, e.shield, e.maxShield);
     }
 
+    // 7.5 伏擊草叢前景葉層（半透明壓在怪物下半身上，呈現真正鑽進草叢潛行感！）
+    if (propBush && spBush.size) {
+      ctx.save();
+      ctx.globalAlpha = 0.56;
+      for (const bk of spBush) {
+        const [bc, brRow] = bk.split(",").map(Number);
+        const bx = lay.ox + bc * lay.cell, by = lay.oy + brRow * lay.cell, s = lay.cell;
+        ctx.drawImage(propBush, bx - 2, by - 4, s + 4, s + 4);
+      }
+      ctx.restore();
+    }
+
     // 8. 高台全體犬武將（含劉備／曹操／孫權／華佗輔助光環可視化＋便當激勵標示！）
     const bondedSet = board.bondedUids || new Set();
     const activeSupUnits = board.units.filter(x => x.isSupport);
@@ -609,16 +621,19 @@ window.SHIN_BOARD_GFX = (function () {
       ctx.font = `${Math.max(12, Math.round(lay.cell * 0.24))}px sans-serif`; ctx.textAlign = "center";
       ctx.fillText(u.isSupport ? "👑" : elDef.ico, ux + rad * 0.92, uy - rad * 0.78 + 4.5);
 
-      // 左上角顯示輔助加成狀態（吃到劉備／主公光環或便當激勵一眼看得見！）
+      // 狀態泡泡移到「等級牌正上方、緊靠左側邊緣」，乾淨留在自己格內絕不遮臉也不撞鄰居！
       if (!u.isSupport && !u.demon && (u.buffTimer > 0 || globalSupPct > 0)) {
-        const bxL = ux - rad * 0.98, byL = uy - rad * 0.88;
-        const txtL = u.buffTimer > 0 ? "🍱加速" : `👑+${globalSupPct}%`;
-        ctx.fillStyle = u.buffTimer > 0 ? "rgba(14, 72, 46, 0.92)" : "rgba(74, 52, 12, 0.90)";
-        rrect(ctx, bxL - 18, byL - 7, 36, 13, 6); ctx.fill();
-        ctx.strokeStyle = u.buffTimer > 0 ? "#6effb8" : "#ffe078"; ctx.lineWidth = 1; ctx.stroke();
-        ctx.fillStyle = u.buffTimer > 0 ? "#9effcf" : "#fff1b3";
-        ctx.font = "900 8.5px sans-serif"; ctx.textAlign = "center";
-        ctx.fillText(txtL, bxL, byL + 2.5);
+        const hasBento = u.buffTimer > 0;
+        const txtL = hasBento ? (globalSupPct > 0 ? `🍱👑+${globalSupPct}%` : "🍱+速") : `👑+${globalSupPct}%`;
+        const bwS = Math.min(rad * 1.95, hasBento && globalSupPct > 0 ? 48 : 36);
+        const bxS = ux - rad;
+        const byS = uy + rad * 0.40 - 13;
+        ctx.fillStyle = hasBento ? "rgba(14, 72, 46, 0.94)" : "rgba(68, 48, 10, 0.92)";
+        rrect(ctx, bxS, byS, bwS, 11.5, 5); ctx.fill();
+        ctx.strokeStyle = hasBento ? "#6effb8" : "#ffe078"; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = hasBento ? "#a8ffd6" : "#fff2bd";
+        ctx.font = "900 8px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(txtL, bxS + bwS / 2, byS + 8.5);
       }
 
       // 底部等級牌 ＋ 魔氣條

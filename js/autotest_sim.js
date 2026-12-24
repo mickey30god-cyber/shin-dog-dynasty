@@ -221,7 +221,7 @@ window.SHIN_AUTOTEST = (function () {
     const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
     const stepDt = opts.dt || 0.2;
 
-    let gold = opts.startGold != null ? opts.startGold : (persona === "breaker_solo_lubu" ? 280 : 145);
+    let gold = opts.startGold != null ? opts.startGold : (persona === "breaker_solo_lubu" ? 280 : 185);
     let hp = 20, units = [], rIdx = 0;
     let cleared = 0, totalSec = 0, instakills = 0, leaks = [];
     let soldiersSpawned = 0, logisticsCompleted = 0, demonActivations = 0, earlyIllegalDemon = 0, totalDmg = 0;
@@ -237,8 +237,12 @@ window.SHIN_AUTOTEST = (function () {
         }
       }
       while (units.length < cfg.maxUnits && units.length < cfg.spotsUse.length) {
-        const hid = cfg.roster[rIdx % cfg.roster.length];
-        const h = D.heroes.find(x => x.id === hid);
+        let hid = cfg.roster[rIdx % cfg.roster.length];
+        let h = D.heroes.find(x => x.id === hid);
+        if (units.length === 0 && h && gold < h.cost) {
+          const fallbackId = cfg.roster.find(id => { const hh = D.heroes.find(x => x.id === id); return hh && gold >= hh.cost; });
+          if (fallbackId) { hid = fallbackId; h = D.heroes.find(x => x.id === hid); }
+        }
         if (!h || gold < h.cost) break;
         gold -= h.cost;
         const sp = cfg.spotsUse[units.length];
@@ -462,7 +466,7 @@ window.SHIN_AUTOTEST = (function () {
           if (pRnd() < 0.4) roster.splice(3, 0, "lubu");
         } else if (arch.rosterMode === "boss_carry") {
           const core = [...facBalanced[facId]];
-          roster = [pRnd() < 0.5 ? "lubu" : "demon_guanyu", core[0], core[5], core[1], core[7], core[2], core[3], core[4]];
+          roster = [core[0], core[5], pRnd() < 0.5 ? "lubu" : "demon_guanyu", core[1], core[7], core[2], core[3], core[4]];
         } else if (arch.rosterMode === "cheap_swarm") {
           roster = [...pool].sort((a, b) => a.cost - b.cost).map(h => h.id).slice(0, 8);
         } else if (arch.rosterMode === "mono_dmg") {

@@ -12,7 +12,7 @@
     const stUse = stageForDrums || (D.stages && D.stages[0]);
     const drums = (D.rollRandomDrums && stUse) ? D.rollRandomDrums(stUse) : [];
     return {
-      hp: 20, gold: 145, wave: 0, running: false, spawnLeft: 0, spawnTimer: 0,
+      hp: 20, gold: 185, wave: 0, running: false, spawnLeft: 0, spawnTimer: 0,
       autoNextTimer: 0, curWaveDef: null, lastLeakElem: null, lastLeakWave: 0,
       drumTiles: drums,
       units: [], enemies: [], vfx: [], fxTexts: [],
@@ -68,7 +68,7 @@
         heroId: hid, x: 10.8 + (i % 6) * 1.75, y: 15.2 + Math.floor(i / 6) * 1.8, vx: (i % 2 ? 0.55 : -0.55),
         fightTimer: 0, demonAfterglow: 0
       })),
-      villageLogs: ["歡迎來到《真•犬國無雙》v0.3.7！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
+      villageLogs: ["歡迎來到《真•犬國無雙》v0.3.8！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
       daySec: 70,
       talents: {}
     };
@@ -718,7 +718,7 @@
     const curW = Math.max(1, playerBoard.wave || 1);
     const curDef = st.waves[Math.min(st.waves.length - 1, curW - 1)];
     const nxtDef = st.waves[Math.min(st.waves.length - 1, curW)];
-    const sig = `${curDef.elem}|${curDef.defTag}|${nxtDef ? nxtDef.elem : ""}|${playerBoard.wave}|${playerBoard.running}`;
+    const sig = `${curDef.elem}|${curDef.defTag}|${nxtDef ? nxtDef.elem : ""}|${playerBoard.wave}|${playerBoard.running}|${playerBoard.activeBentoElem}|${save.bentoPendingPct}`;
     if (sig === lastElemSig) return;
     lastElemSig = sig;
 
@@ -730,8 +730,11 @@
     }).join("");
 
     const defHint = curDef.defTag ? `<span style="color:#ffd078;font-size:9.5px">${curDef.defTag}</span>` : "";
+    const bentoPill2 = (playerBoard.activeBentoElem && playerBoard.activeBentoPct > 0)
+      ? `<span style="color:#86ffbd;font-size:10px;font-weight:900">🍱剋${D.ELEMENTS[playerBoard.activeBentoElem].ico}+${Math.round(playerBoard.activeBentoPct * 100)}%</span>`
+      : (save.bentoPendingPct > 0 ? `<span style="color:#ffe078;font-size:10px;font-weight:900">🛵便當</span>` : "");
     const wb = document.getElementById("waveElemBadge");
-    wb.innerHTML = `<span>本</span>${D.elemBadgeHtml(curDef.elem)}${defHint}${nxtDef && curW < 20 ? `<span style="opacity:0.65">下</span>${D.elemBadgeHtml(nxtDef.elem)}` : ""}`;
+    wb.innerHTML = `${bentoPill2}` + `<span>本</span>${D.elemBadgeHtml(curDef.elem)}${defHint}${nxtDef && curW < 20 ? `<span style="opacity:0.65">下</span>${D.elemBadgeHtml(nxtDef.elem)}` : ""}`;
   }
 
   function refreshLiveAffordance() {
@@ -784,11 +787,10 @@
           <span class="statPill">👥${playerBoard.units.length}/${maxDeployCap()}</span>
           <span class="statPill hp">❤️${playerBoard.hp}</span>
           <span class="statPill gold">💰${Math.floor(playerBoard.gold)}</span>
-          ${bentoTxt}
         `;
         const aw = document.getElementById("btnAutoWave");
         aw.classList.toggle("on", !!save.autoWave);
-        aw.textContent = save.autoWave ? "🔁連波:開" : "🔁連波:關";
+        aw.textContent = save.autoWave ? "🔁連:開" : "🔁連:關";
 
         const wBtn = document.getElementById("btnWaveStart");
         wBtn.classList.toggle("busy", playerBoard.running);
@@ -1446,10 +1448,8 @@
       const tileKey = `${curC},${curR}`;
       const inMud = !e.flying && !!(stage.special && stage.special.mud && stage.special.mud.includes(tileKey));
       const inBush = !e.flying && !!(stage.special && stage.special.bush && stage.special.bush.includes(tileKey));
+      const wasStealthed = !!e.stealthed;
       if (inBush) {
-        if ((e.stealthTimer || 0) <= 0.2) {
-          board.fxTexts.push({ cx: curC, cy: curR, ox: 0, oy: -20, text: "🌿潛行!", color: "#80ffb8", big: false, isCrit: false, life: 1.1 });
-        }
         e.stealthTimer = 2.6;
       } else if ((e.stealthTimer || 0) > 0) {
         e.stealthTimer = Math.max(0, e.stealthTimer - dt);
@@ -1463,9 +1463,11 @@
           const solReveal = u.soldier && u.soldier.active && Math.abs(u.soldier.pathIdx - e.pathIdx) < 0.85;
           return solReveal || (distU <= 1.25 && !uh.isRangedPhys) || (uDrum && distU <= 2.35);
         });
-        if (e.stealthed && revealed) {
-          board.fxTexts.push({ cx: curC, cy: curR, ox: 0, oy: -22, text: "👁️破隱!", color: "#ffe078", big: true, isCrit: false, life: 1.1 });
+        if (wasStealthed && revealed) {
+          board.fxTexts.push({ cx: curC, cy: curR, ox: 0, oy: -14, text: "👁️破隱!", color: "#ffe078", big: true, isCrit: false, life: 1.1 });
           e.stealthTimer = 0;
+        } else if (!wasStealthed && !revealed && inBush) {
+          board.fxTexts.push({ cx: curC, cy: curR, ox: 0, oy: -12, text: "🌿潛行!", color: "#80ffb8", big: false, isCrit: false, life: 1.0 });
         }
         e.stealthed = !revealed;
       } else {
