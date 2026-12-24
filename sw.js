@@ -1,4 +1,4 @@
-const CACHE = "shindog-pwa-v035";
+const CACHE = "shindog-pwa-v036";
 const CORE = [
   "./", "./index.html", "./manifest.json?v=0.1.8",
   "./icons/icon-192.png?v=0.1.8", "./icons/icon-512.png?v=0.1.8", "./icons/apple-touch-icon.png?v=0.1.8",
@@ -97,18 +97,24 @@ const CORE = [
   "./assets/village/buildings/bldg_bbq_lv3.png",
   "./assets/village/buildings/bldg_barracks_lv3.png",
   "./assets/village/buildings/bldg_kennel_lv3.png",
+  "./assets/village/buildings/bldg_dorm.png",
+  "./assets/village/buildings/bldg_onsen.png",
+  "./assets/village/buildings/bldg_market.png",
+  "./assets/village/buildings/bldg_teahouse.png",
+  "./assets/village/tiles/prop_bamboo.png",
+  "./assets/village/tiles/prop_pine_tree.png",
   "./assets/story/result_victory.jpg",
   "./assets/story/result_defeat.jpg",
-  "./css/style.css?v=0.3.5",
-  "./js/data_terms.js?v=0.3.5",
+  "./css/style.css?v=0.3.6",
+  "./js/data_terms.js?v=0.3.6",
   "./js/audio_engine.js?v=0.1.4",
-  "./js/board_renderer.js?v=0.3.5",
-  "./js/village_engine.js?v=0.3.5",
-  "./js/ui_shell.js?v=0.3.5",
-  "./js/autotest_sim.js?v=0.3.5",
-  "./js/net_multiplayer.js?v=0.3.5",
-  "./js/cloud_admin.js?v=0.3.5",
-  "./js/game.js?v=0.3.5"
+  "./js/board_renderer.js?v=0.3.6",
+  "./js/village_engine.js?v=0.3.6",
+  "./js/ui_shell.js?v=0.3.6",
+  "./js/autotest_sim.js?v=0.3.6",
+  "./js/net_multiplayer.js?v=0.3.6",
+  "./js/cloud_admin.js?v=0.3.6",
+  "./js/game.js?v=0.3.6"
 ];
 
 self.addEventListener("install", (e) => {

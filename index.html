@@ -7,11 +7,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#0d110e">
-  <title>真•犬國無雙 v0.3.5</title>
+  <title>真•犬國無雙 v0.3.6</title>
   <link rel="manifest" href="manifest.json?v=0.1.8">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=0.1.8">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=0.1.8">
-  <link rel="stylesheet" href="css/style.css?v=0.3.5">
+  <link rel="stylesheet" href="css/style.css?v=0.3.6">
 </head>
 <body>
   <div id="app">
@@ -23,7 +23,7 @@
         <div class="titleHeroStage" id="titleHeroStage" aria-hidden="true"></div>
         <div class="titleTopTag">
           <span class="sealBadge" id="titleLordBadge">👤 封測主公</span>
-          <span class="verBadge" id="titleVerBadge">v0.3.5</span>
+          <span class="verBadge" id="titleVerBadge">v0.3.6</span>
         </div>
         <h1 class="titleLogo">真•犬國無雙</h1>
         <p class="titleSub">物魔雙防 × 元素合成 × 五虎羈絆 × 32×32自由犬村</p>
@@ -138,7 +138,12 @@
               <button id="btnCancelPlace" class="pActBtn no" type="button">✕ 取消</button>
             </div>
           </div>
-          <div id="vfLogPill" class="vfLogBanner">📜 點擊村中建築：打鐵煉神兵、培養武將／天賦、拓荒或搬家</div>
+          <div id="vilZoomCluster" class="vilZoomCluster">
+            <button id="btnVilZoomIn" class="vzBtn" type="button" title="放大">＋</button>
+            <button id="btnVilZoomOut" class="vzBtn" type="button" title="縮小">－</button>
+            <button id="btnVilZoomReset" class="vzBtn" type="button" title="置中">🎯</button>
+          </div>
+          <div id="vfLogPill" class="vfLogBanner">📜 雙指縮放自由規劃犬村・點擊摸魚武將或建築可餵🦴零食叫工</div>
           <div id="buildDrawer" class="buildDrawer hidden"></div>
         </div>
 
@@ -201,15 +206,15 @@
       }, true);
     })();
   </script>
-  <script src="js/data_terms.js?v=0.3.5"></script>
+  <script src="js/data_terms.js?v=0.3.6"></script>
   <script src="js/audio_engine.js?v=0.1.4"></script>
-  <script src="js/board_renderer.js?v=0.3.5"></script>
-  <script src="js/village_engine.js?v=0.3.5"></script>
-  <script src="js/ui_shell.js?v=0.3.5"></script>
-  <script src="js/autotest_sim.js?v=0.3.5"></script>
-  <script src="js/net_multiplayer.js?v=0.3.5"></script>
-  <script src="js/cloud_admin.js?v=0.3.5"></script>
-  <script src="js/game.js?v=0.3.5"></script>
+  <script src="js/board_renderer.js?v=0.3.6"></script>
+  <script src="js/village_engine.js?v=0.3.6"></script>
+  <script src="js/ui_shell.js?v=0.3.6"></script>
+  <script src="js/autotest_sim.js?v=0.3.6"></script>
+  <script src="js/net_multiplayer.js?v=0.3.6"></script>
+  <script src="js/cloud_admin.js?v=0.3.6"></script>
+  <script src="js/game.js?v=0.3.6"></script>
   <script>
     setTimeout(function () {
       var stage = document.getElementById("titleHeroStage");
