@@ -99,13 +99,11 @@ window.SHIN_UI = (function () {
     }
     const picked = others.slice(0, 4);
     stage.innerHTML = `
+      <div class="titleGodRays"></div>
+      <div class="titleWatermarkSeal">${fac.seal || "犬"}</div>
       <div class="titleMoonAura"></div>
       <div class="titleHeroGlow"></div>
-      <span class="titleStageFacSeal">🚩 ${fac.name}陣營</span>
-      <button id="btnShuffleStage" class="titleStageShuffle" type="button">🎲 換陣</button>
     `;
-    const shBtn = stage.querySelector("#btnShuffleStage");
-    if (shBtn) onTap(shBtn, () => renderTitleHeroStage(fac.id));
 
     function makeHeroNode(h, posClass, isCenter) {
       const wrap = document.createElement("div");

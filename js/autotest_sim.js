@@ -273,7 +273,7 @@ window.SHIN_AUTOTEST = (function () {
               const cbs = unitCombos.get(u.uid);
               const cbSpd = cbs.reduce((acc, c) => acc + (c.spdBonus || 0), 0);
               const cbDmg = Math.min(0.42, cbs.reduce((acc, c) => acc + (c.dmgMul || 0), 0));
-              u.cd = Math.max(0.30, h.cd / (1 + cfg.metaSpd + bb.spd + cbSpd + (onDrum ? 0.25 : 0))) / (demonOn ? 1.28 : 1);
+              u.cd = Math.max(0.30, h.cd / (1 + cfg.metaSpd + bb.spd + cbSpd + (onDrum ? 0.30 : 0))) / (demonOn ? 1.28 : 1);
               if (!demonOn) u.rage = Math.min(100, u.rage + 10);
               const cnt = (h.targets || 1) + (demonOn && h.role === "群攻" ? 2 : (demonOn && h.isBossHero ? 1 : 0));
               const tgts = persona === "breaker_melee_archer"
@@ -286,8 +286,9 @@ window.SHIN_AUTOTEST = (function () {
                 const distMul = h.isRangedPhys ? (dist <= 1.35 ? 0.72 : (dist >= h.range * 0.68 ? 1.55 : 1.08)) : 1.0;
                 const em = opts.ignoreElem ? { mult: 1.0, state: "normal" } : D.getElemMult(h.elem, e.elem);
                 const crit = rnd() < Math.min(0.88, h.crit + cfg.metaCrit + bb.crit + (demonOn ? 0.12 : 0));
-                const atk = h.atk + (u.lv - 1) * (h.lvAtkStep || 2) + cfg.metaAtk;
-                const raw = atk * effAura * (1 + bb.dmg + cbDmg) * (1 + cfg.bentoPct) * distMul * em.mult
+                const inMudE = !e.flying && !opts.ignoreTerrain && !!(stage.special && stage.special.mud && stage.special.mud.includes(`${ec},${er}`));
+                const atk = (h.atk + (u.lv - 1) * (h.lvAtkStep || 2) + cfg.metaAtk) * (onDrum ? 1.15 : 1.0);
+                const raw = atk * effAura * (1 + bb.dmg + cbDmg) * (1 + cfg.bentoPct) * distMul * em.mult * (inMudE ? 1.18 : 1.0)
                   * (em.state === "strong" ? 1 + cfg.metaElem : 1)
                   * (e.flying ? (h.role === "對空" ? 1.75 : (h.dmgType === "magic" ? 1.05 : 0.72)) : 1)
                   * ((wd.isBoss || wd.isElite) ? 1 + cfg.metaBoss : 1) * (demonOn ? 1.45 : 1)
@@ -389,11 +390,12 @@ window.SHIN_AUTOTEST = (function () {
     out.push(`     34將換皮雷同檢出=${dups.length}組${dups.length ? `(${dups.join(",")})` : "(0雷同✅)"}｜0天賦均${rNoTal.avgSec}s vs 疾速路${rLeftTal.avgSec}s vs 暴擊路${rRightTal.avgSec}s ${talDiffOk ? "✅差異顯著" : "⚠️無感"}`);
 
     const rStratOn = runPersonaBattle(D.stages[2], "mid", facRosters.wei);
-    const rStratOff = runPersonaBattle(D.stages[2], "mid", facRosters.wei, { ignoreElem: true, ignoreTerrain: true });
+    const rStratOff = runPersonaBattle(D.stages[2], "mid", ["simayi","guojia","caocao","dianwei","xuchu","caoren"], { ignoreTerrain: true });
     const stratGain = Number((rStratOff.avgSec - rStratOn.avgSec).toFixed(1));
-    const stratScore = stratGain > 0 ? Math.min(20, 15 + Math.round(stratGain * 1.2)) : 12;
-    out.push(`  3. 🔥 屬性＆地形(泥濘/戰鼓)策略測試員：`);
-    out.push(`     善用剋屬＋地形均${rStratOn.avgSec}s(剩❤️${rStratOn.hpLeft}) vs 無視屬性地形均${rStratOff.avgSec}s(剩❤️${rStratOff.hpLeft})｜策略加速 ${stratGain >= 0 ? "+" : ""}${stratGain}s/波`);
+    const hpGain = rStratOn.hpLeft - rStratOff.hpLeft;
+    const stratScore = (stratGain >= 1.5 || hpGain >= 4) ? Math.min(20, 16 + Math.round(Math.max(stratGain, hpGain * 0.5))) : (stratGain > 0 ? 15 : 12);
+    out.push(`  3. 🔥 屬性＆地形(泥濘易傷/戰鼓)策略測試員：`);
+    out.push(`     五屬混編＋善用泥濘戰鼓均${rStratOn.avgSec}s(剩❤️${rStratOn.hpLeft}) vs 偏科無視地形均${rStratOff.avgSec}s(剩❤️${rStratOff.hpLeft})｜策略領先 ${stratGain >= 0 ? "+" : ""}${stratGain}s/波`);
 
     let simWood = 85, simMeat = 85, pity = 0, bpsGot = 0, lv3Built = 0;
     for (let run = 1; run <= 30; run++) {

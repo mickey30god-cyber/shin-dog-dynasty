@@ -58,7 +58,7 @@
         heroId: hid, x: 10.8 + (i % 6) * 1.75, y: 15.2 + Math.floor(i / 6) * 1.8, vx: (i % 2 ? 0.55 : -0.55),
         fightTimer: 0, demonAfterglow: 0
       })),
-      villageLogs: ["歡迎來到《真•犬國無雙》v0.3.1！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
+      villageLogs: ["歡迎來到《真•犬國無雙》v0.3.2！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
       daySec: 70,
       talents: {}
     };
@@ -1101,7 +1101,8 @@
         const cbCritDmg = cbs.reduce((acc, c) => acc + (c.critDmg || 0), 0);
         const cbRage = cbs.reduce((acc, c) => acc + (c.rageAdd || 0), 0);
         const onDrum = !!(stage.special && stage.special.drum && stage.special.drum.includes(`${u.c},${u.r}`));
-        const buffSpd = (u.buffTimer > 0 ? 0.20 : 0) + (onDrum ? 0.25 : 0);
+        const buffSpd = (u.buffTimer > 0 ? 0.20 : 0) + (onDrum ? 0.30 : 0);
+        const drumAtkMul = onDrum ? 1.15 : 1.0;
 
         const inRng = board.enemies.filter(e => {
           const [ec, er] = stage.path[Math.min(stage.path.length - 1, Math.floor(e.pathIdx))];
@@ -1150,9 +1151,10 @@
             const crit = Math.random() < Math.min(0.88, st.crit + bm.crit + (u.buffTimer > 0 ? 0.10 : 0) + (u.demon ? 0.12 : 0));
             const demonMul = u.demon ? (1.45 + st.demonDmg) : 1.0;
             const effAura = u.demon ? synMul : (supportAura * synMul);
-            const vulnMul = e.vulnT > 0 ? 1.20 : 1.0;
+            const inMudTgt = !e.flying && !!(stage.special && stage.special.mud && stage.special.mud.includes(`${ec},${er}`));
+            const vulnMul = (e.vulnT > 0 ? 1.20 : 1.0) * (inMudTgt ? 1.18 : 1.0);
 
-            const raw = st.totalAtk * effAura * (1 + bm.dmg + cbDmg) * bentoMul * distMul * em.mult * elemExtra * flyMul * bossMul * demonMul * vulnMul * (crit ? (st.critDmg + cbCritDmg) : 1);
+            const raw = st.totalAtk * drumAtkMul * effAura * (1 + bm.dmg + cbDmg) * bentoMul * distMul * em.mult * elemExtra * flyMul * bossMul * demonMul * vulnMul * (crit ? (st.critDmg + cbCritDmg) : 1);
 
             // 合成元素附帶控制與雙破效果＋專屬合成圖示特效！
             if (cbs.length) {
