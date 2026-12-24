@@ -826,3 +826,104 @@ input[type="range"] { accent-color: var(--gold); }
   background: #221e19; color: #d8ccb5; border: 1px solid rgba(255,255,255,0.16);
 }
 .peBtn.active { background: #eab955; color: #1a1206; border-color: #fff2bd; }
+
+/* ==================== v0.3.2 藝術總監：3A 電影海報級首頁霸氣構圖 ==================== */
+.titleCard {
+  padding-top: 0 !important;
+  overflow: hidden !important;
+}
+.titleHeroStage {
+  position: relative !important;
+  width: calc(100% + 28px) !important;
+  margin: 0 -14px 8px -14px !important;
+  height: clamp(238px, 34dvh, 296px) !important;
+  border-radius: 0 !important;
+  border: none !important;
+  border-bottom: 1.5px solid rgba(234, 185, 85, 0.36) !important;
+  overflow: hidden !important;
+  background:
+    radial-gradient(ellipse 80% 72% at 50% 42%, rgba(255, 198, 92, 0.30) 0%, rgba(168, 52, 28, 0.16) 44%, rgba(12, 14, 13, 0.96) 82%),
+    linear-gradient(180deg, #1b1712 0%, #0e1210 100%) !important;
+}
+/* 戲劇性斜射帝王聖光束 */
+.titleGodRays {
+  position: absolute; inset: -20%; z-index: 0; pointer-events: none;
+  background: repeating-conic-gradient(
+    from -12deg at 50% 45%,
+    rgba(255, 224, 138, 0.09) 0deg 8deg,
+    rgba(0, 0, 0, 0) 8deg 22deg
+  );
+  mask-image: radial-gradient(circle at 50% 45%, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0) 72%);
+  -webkit-mask-image: radial-gradient(circle at 50% 45%, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0) 72%);
+  animation: raysSlowSpin 28s linear infinite;
+}
+@keyframes raysSlowSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+/* 背景巨幅古篆國號浮水印（營造史詩感，不擋人物） */
+.titleWatermarkSeal {
+  position: absolute; left: 50%; top: 10px; transform: translateX(-50%);
+  font-size: 164px; font-weight: 900; line-height: 1; z-index: 1; pointer-events: none;
+  font-family: "Songti TC", "Noto Serif TC", "PMingLiU", serif;
+  color: rgba(255, 210, 120, 0.085);
+  text-shadow: 0 0 32px rgba(234, 185, 85, 0.14);
+  user-select: none;
+}
+.titleMoonAura {
+  top: 4px !important; width: 204px !important; height: 204px !important; z-index: 1 !important;
+  background: radial-gradient(circle, rgba(255, 232, 165, 0.34) 0%, rgba(234, 145, 55, 0.12) 52%, rgba(0,0,0,0) 74%) !important;
+  box-shadow: 0 0 48px rgba(234, 185, 85, 0.28) !important;
+}
+.titleHeroStage::after {
+  height: 58px !important; z-index: 9 !important;
+  background: linear-gradient(180deg, rgba(14,13,11,0) 0%, rgba(14,13,11,0.68) 58%, rgba(14,13,11,0.98) 100%) !important;
+}
+
+/* 電影海報緊湊近景金字塔陣型：大隻、塞滿頂部零廢空、前景主帥爆出畫面！ */
+.tHeroSlot {
+  top: auto !important; right: auto !important;
+  animation: heroFloatEpic 4.2s ease-in-out infinite !important;
+}
+.tHeroSlot img {
+  width: 100%; height: 100%; object-fit: contain; object-position: bottom center;
+}
+.tHeroSlot.pos-2 {
+  left: 6% !important; bottom: -14px !important;
+  width: 56% !important; max-width: 206px !important; height: auto !important; aspect-ratio: 1 / 1;
+  z-index: 2 !important; opacity: 0.90 !important;
+  filter: brightness(0.70) contrast(1.08) drop-shadow(0 8px 14px rgba(0,0,0,0.9)) !important;
+  --tilt: -2.5deg; animation-delay: 1.4s !important;
+}
+.tHeroSlot.pos-0 {
+  left: 25% !important; bottom: -26px !important;
+  width: 66% !important; max-width: 244px !important; height: auto !important; aspect-ratio: 1 / 1;
+  z-index: 4 !important; opacity: 0.98 !important;
+  filter: brightness(0.90) contrast(1.05) drop-shadow(0 10px 18px rgba(0,0,0,0.92)) !important;
+  --tilt: -1deg; animation-delay: 0.6s !important;
+}
+.tHeroSlot.pos-center {
+  left: 50% !important; bottom: -38px !important;
+  width: 82% !important; max-width: 300px !important; height: auto !important; aspect-ratio: 1 / 1;
+  z-index: 7 !important; opacity: 1 !important;
+  filter: brightness(1.06) contrast(1.06) drop-shadow(0 0 18px rgba(255, 206, 98, 0.38)) drop-shadow(0 14px 20px rgba(0,0,0,0.96)) !important;
+  --tilt: 0deg; animation-delay: 0s !important;
+}
+.tHeroSlot.pos-1 {
+  left: 75% !important; bottom: -26px !important;
+  width: 66% !important; max-width: 244px !important; height: auto !important; aspect-ratio: 1 / 1;
+  z-index: 4 !important; opacity: 0.98 !important;
+  filter: brightness(0.90) contrast(1.05) drop-shadow(0 10px 18px rgba(0,0,0,0.92)) !important;
+  --tilt: 1deg; animation-delay: 0.9s !important;
+}
+.tHeroSlot.pos-3 {
+  left: 94% !important; bottom: -14px !important;
+  width: 56% !important; max-width: 206px !important; height: auto !important; aspect-ratio: 1 / 1;
+  z-index: 2 !important; opacity: 0.90 !important;
+  filter: brightness(0.70) contrast(1.08) drop-shadow(0 8px 14px rgba(0,0,0,0.9)) !important;
+  --tilt: 2.5deg; animation-delay: 1.8s !important;
+}
+@keyframes heroFloatEpic {
+  0%, 100% { transform: translateX(-50%) translateY(0px) rotate(var(--tilt, 0deg)); }
+  50% { transform: translateX(-50%) translateY(-4px) rotate(var(--tilt, 0deg)); }
+}
