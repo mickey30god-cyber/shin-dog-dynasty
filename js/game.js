@@ -68,7 +68,7 @@
         heroId: hid, x: 10.8 + (i % 6) * 1.75, y: 15.2 + Math.floor(i / 6) * 1.8, vx: (i % 2 ? 0.55 : -0.55),
         fightTimer: 0, demonAfterglow: 0
       })),
-      villageLogs: ["歡迎來到《真•犬國無雙》v0.3.6！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
+      villageLogs: ["歡迎來到《真•犬國無雙》v0.3.7！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
       daySec: 70,
       talents: {}
     };
@@ -3013,13 +3013,13 @@
           subHtml = `
             <div class="devCard" style="border-color:#80f0bd">
               <div class="devSecTitle">
-                <span>🧪 全系統＋5位QA評審實測</span>
+                <span>🧪 200人封測＋5位QA＋全系統實測</span>
                 <div style="display:flex;gap:5px">
                   <button id="btnRunAutoTest" class="mBtn jade" type="button">▶ 跑測試</button>
                   <button id="btnCopyReport" class="mBtn amber" type="button">📋 複製</button>
                 </div>
               </div>
-              <textarea id="devReportBox" class="reportArea" style="height:240px" readonly placeholder="點擊「▶ 跑測試」，跑完 12 項系統檢核 ＋ 5 位 QA 評審 100 分制 ＋ 42 組 20 波實測..."></textarea>
+              <textarea id="devReportBox" class="reportArea" style="height:240px" readonly placeholder="點擊「▶ 跑測試」，極速跑完 12 項系統檢核 ＋ 5 位 QA 評審 ＋ 200 位不同個性封測玩家 ＋ 原 7 組×6 章實測..."></textarea>
             </div>
           `;
         }
@@ -3244,7 +3244,7 @@
         bind("#devPrevDef", () => { UI.closeModal(); openDefeatResultModal(activeStage(), 12, 9, "ice", { wood: 48, meat: 40, iron: 23, blueprints: ["🔱龍膽亮銀槍"] }); });
         bind("#btnRunAutoTest", () => {
           const box = body.querySelector("#devReportBox");
-          try { box.value = AT.runFullReport(); UI.toast("✅ 12項系統＋5位QA實測完成！"); }
+          try { box.value = AT.runFullReport(); UI.toast("✅ 200人封測＋5位QA＋42組經典實測完成！"); }
           catch (err) { box.value = "測試發生例外：" + (err && err.message ? err.message : String(err)); }
         });
         bind("#btnCopyReport", async () => {

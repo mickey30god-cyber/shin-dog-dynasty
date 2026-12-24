@@ -1,5 +1,5 @@
 window.SHIN_DATA = (function () {
-  const version = "v0.3.6";
+  const version = "v0.3.7";
   const storageKey = "shinDog_v1_save";
 
   const ELEMENTS = {

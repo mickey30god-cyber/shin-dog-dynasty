@@ -157,10 +157,12 @@ window.SHIN_AUTOTEST = (function () {
     const opts = extraOpts || {};
     const path = stage.path, pathLen = path.length - 1;
     const pathSet = new Set(path.map(([c, r]) => `${c},${r}`));
-    const drumTiles = D.rollRandomDrums ? D.rollRandomDrums(stage, 777) : [];
+    const drumSeed = opts.drumSeed != null ? opts.drumSeed : 777;
+    const drumTiles = D.rollRandomDrums ? D.rollRandomDrums(stage, drumSeed) : [];
     const drumSet = new Set(drumTiles);
     const drumPts = drumTiles.map(k => k.split(",").map(Number));
     const nearDrum = (cc, rr) => !drumSet.has(`${cc},${rr}`) && drumPts.some(([dc, dr]) => Math.abs(cc - dc) <= 1 && Math.abs(rr - dr) <= 1);
+
     const spots = [];
     for (let r = 0; r < stage.rows; r++) {
       for (let c = 0; c < stage.cols; c++) {
@@ -175,7 +177,27 @@ window.SHIN_AUTOTEST = (function () {
     const spawnHugSpots = [...spots].sort((a, b) => a.distToSpawn - b.distToSpawn);
 
     let cfg;
-    if (persona === "novice") {
+    if (opts.customCfg) {
+      cfg = Object.assign({
+        label: "自訂測試員", metaAtk: 2, metaSpd: 0.10, metaCrit: 0.05, metaElem: 0.08,
+        metaShield: 0.12, metaBoss: 0.08, hasBarracks: true, bentoPct: 0, useDemon: true,
+        maxLv: 5, maxUnits: 8, upgradeFirst: false, roster: customRoster || D.DEFAULT_SQUADS.shu,
+        spotsUse: spots
+      }, opts.customCfg);
+      if (opts.customCfg.spotMode === "random") {
+        let s2 = (opts.seed || 999) + 17;
+        const r2 = () => { s2 = (s2 * 16807) % 2147483647; return (s2 - 1) / 2147483646; };
+        const sh = [...spots];
+        for (let i = sh.length - 1; i > 0; i--) { const j = Math.floor(r2() * (i + 1)); [sh[i], sh[j]] = [sh[j], sh[i]]; }
+        cfg.spotsUse = sh;
+      } else if (opts.customCfg.spotMode === "hugSpawn") {
+        cfg.spotsUse = spawnHugSpots;
+      } else if (opts.customCfg.spotMode === "mid") {
+        cfg.spotsUse = spots.slice(Math.floor(spots.length / 5));
+      } else {
+        cfg.spotsUse = spots;
+      }
+    } else if (persona === "novice") {
       cfg = { label: "🐣 新手玩家（裸裝無兵營・隨意擺放）", metaAtk: 0, metaSpd: 0, metaCrit: 0, metaElem: 0, metaShield: 0, metaBoss: 0, hasBarracks: false, bentoPct: 0, useDemon: false, maxLv: 2, maxUnits: 5, roster: customRoster || ["guanyu", "zhangfei", "zhuge", "huangzhong"], spotsUse: spots.slice(Math.floor(spots.length / 4)) };
     } else if (persona === "mid") {
       cfg = { label: "⚔️ 中級玩家（蓋兵營・基礎製作圖裝・元素合成）", metaAtk: 2, metaSpd: 0.12, metaCrit: 0.06, metaElem: 0.08, metaShield: 0.15, metaBoss: 0.10, hasBarracks: true, bentoPct: 0, useDemon: true, maxLv: 5, maxUnits: 8, roster: customRoster || ["guanyu", "zhaoyun", "pangtong", "machao", "liubei", "zhuge", "huangzhong", "zhangfei"], spotsUse: spots };
@@ -186,7 +208,7 @@ window.SHIN_AUTOTEST = (function () {
     } else if (persona === "breaker_melee_archer") {
       cfg = { label: "🤪 非常理B（遠距弓手全貼敵門吃0.72x減傷）", metaAtk: 2, metaSpd: 0.10, metaCrit: 0.05, metaElem: 0, metaShield: 0, metaBoss: 0, hasBarracks: true, bentoPct: 0, useDemon: true, maxLv: 5, maxUnits: 6, roster: ["huangzhong", "sunshangxiang", "taishici", "zhanghe"], spotsUse: spawnHugSpots };
     } else if (persona === "breaker_clone") {
-      cfg = { label: "🧨 非常理C（14隻純法師火狐複製人海撞62%魔防）", metaAtk: 2, metaSpd: 0.10, metaCrit: 0.05, metaElem: 0, metaShield: 0, metaBoss: 0, hasBarracks: true, bentoPct: 0, useDemon: true, maxLv: 3, maxUnits: 6, roster: ["zhouyu"], spotsUse: spots };
+      cfg = { label: "🧨 非常理C（純法師火狐複製人海撞62%魔防）", metaAtk: 2, metaSpd: 0.10, metaCrit: 0.05, metaElem: 0, metaShield: 0, metaBoss: 0, hasBarracks: true, bentoPct: 0, useDemon: true, maxLv: 3, maxUnits: 6, roster: ["zhouyu"], spotsUse: spots };
     } else {
       cfg = { label: "🧨 非常理D（單核滿裝高價呂布 1 打全場）", metaAtk: 5, metaSpd: 0.24, metaCrit: 0.14, metaElem: 0.20, metaShield: 0.20, metaBoss: 0.20, hasBarracks: true, bentoPct: 0.15, useDemon: true, maxLv: 8, maxUnits: 1, roster: ["lubu"], spotsUse: spots };
     }
@@ -195,14 +217,25 @@ window.SHIN_AUTOTEST = (function () {
     if (opts.metaSpdAdd) cfg.metaSpd += opts.metaSpdAdd;
     if (opts.metaCritAdd) cfg.metaCrit += opts.metaCritAdd;
 
-    let seed = 1337;
+    let seed = opts.seed || 1337;
     const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    const stepDt = opts.dt || 0.2;
 
-    let gold = persona === "breaker_solo_lubu" ? 280 : 145, hp = 20, units = [], rIdx = 0;
+    let gold = opts.startGold != null ? opts.startGold : (persona === "breaker_solo_lubu" ? 280 : 145);
+    let hp = 20, units = [], rIdx = 0;
     let cleared = 0, totalSec = 0, instakills = 0, leaks = [];
     let soldiersSpawned = 0, logisticsCompleted = 0, demonActivations = 0, earlyIllegalDemon = 0, totalDmg = 0;
+    let failWave = 0, leakElems = {};
 
     for (const wd of stage.waves) {
+      if (cfg.upgradeFirst && units.length >= Math.min(3, cfg.maxUnits)) {
+        for (const u of units) {
+          if (u.lv < cfg.maxLv) {
+            const up = Math.round((45 + u.lv * 35) * (u.h.upCostMul || 1));
+            if (gold >= up) { gold -= up; u.lv++; }
+          }
+        }
+      }
       while (units.length < cfg.maxUnits && units.length < cfg.spotsUse.length) {
         const hid = cfg.roster[rIdx % cfg.roster.length];
         const h = D.heroes.find(x => x.id === hid);
@@ -212,10 +245,12 @@ window.SHIN_AUTOTEST = (function () {
         units.push({ uid: rIdx + 1, h, c: sp.c, r: sp.r, isSupport: h.isSupport, lv: 1, cd: 0, solCd: h.isSupport ? 4 : 5, sol: null, rage: 0, demonT: 0 });
         rIdx++;
       }
-      for (const u of units) {
-        if (u.lv < cfg.maxLv) {
-          const up = Math.round((45 + u.lv * 35) * (u.h.upCostMul || 1));
-          if (gold >= up) { gold -= up; u.lv++; }
+      if (!cfg.upgradeFirst) {
+        for (const u of units) {
+          if (u.lv < cfg.maxLv) {
+            const up = Math.round((45 + u.lv * 35) * (u.h.upCostMul || 1));
+            if (gold >= up) { gold -= up; u.lv++; }
+          }
         }
       }
 
@@ -226,18 +261,21 @@ window.SHIN_AUTOTEST = (function () {
 
       let spawnLeft = wd.count, spawnT = 0.2, enemies = [], wSec = 0, leaked = 0;
       while ((spawnLeft > 0 || enemies.length > 0) && wSec < 120 && hp > 0) {
-        const dt = 0.2; wSec += dt; totalSec += dt;
+        const dt = stepDt; wSec += dt; totalSec += dt;
         if (spawnLeft > 0) {
           spawnT -= dt;
           if (spawnT <= 0) {
             spawnT = wd.spawnGap;
-            enemies.push({ id: rnd(), p: 0, hp: wd.hp, shield: wd.shield, armor: wd.armor, mdef: wd.mdef || 0, elem: wd.elem, spd: wd.speed, flying: wd.flying, stun: 0, slowT: 0, vulnT: 0 });
+            const isTrueBoss = wd.isBoss && spawnLeft === wd.count;
+            const baseHp = wd.isBoss ? (isTrueBoss ? wd.hp : (wd.escortHp || Math.round(wd.hp * 0.28))) : wd.hp;
+            const shVal = isTrueBoss ? (wd.shield || 0) : (wd.isBoss ? Math.round((wd.shield || 0) * 0.35) : (wd.shield || 0));
+            enemies.push({ id: rnd(), p: 0, hp: baseHp, shield: shVal, armor: wd.armor, mdef: wd.mdef || 0, elem: wd.elem, spd: isTrueBoss ? wd.speed : (wd.isBoss ? 0.66 : wd.speed), flying: wd.flying, isBoss: isTrueBoss, stun: 0, slowT: 0, vulnT: 0 });
             spawnLeft--;
           }
         }
         for (const u of units) {
           if (u.demonT > 0) u.demonT = Math.max(0, u.demonT - dt);
-          else if (!u.isSupport && cfg.useDemon && u.rage >= 100 && (wd.isElite || wd.isBoss || persona === "pro")) {
+          else if (!u.isSupport && cfg.useDemon && u.rage >= 100 && (wd.isElite || wd.isBoss || persona === "pro" || (opts.customCfg && opts.customCfg.demonAggressive))) {
             u.rage = 0; u.demonT = 14; demonActivations++;
           }
           if (!u.sol) {
@@ -289,7 +327,7 @@ window.SHIN_AUTOTEST = (function () {
               u.cd = Math.max(0.28, h.cd / (1 + cfg.metaSpd + (u.lv - 1) * 0.04 + bb.spd + cbSpd + (onDrum ? 0.30 : 0))) / (demonOn ? 1.28 : 1);
               if (!demonOn) u.rage = Math.min(100, u.rage + 10);
               const cnt = (h.targets || 1) + (demonOn && h.role === "群攻" ? 2 : (demonOn && h.isBossHero ? 1 : 0));
-              const tgts = persona === "breaker_melee_archer"
+              const tgts = (persona === "breaker_melee_archer" || (opts.customCfg && opts.customCfg.spotMode === "hugSpawn"))
                 ? inR.sort((a, b) => a.p - b.p).slice(0, cnt)
                 : inR.sort((a, b) => b.p - a.p).slice(0, cnt);
               const effAura = demonOn ? synMul : (supAura * synMul);
@@ -342,24 +380,198 @@ window.SHIN_AUTOTEST = (function () {
             for (const u of units) if (u.sol && u.sol.blk === e.id) u.sol.blk = null;
             enemies.splice(i, 1);
           } else if (e.p >= pathLen) {
-            hp = Math.max(0, hp - (wd.isBoss ? 5 : 1)); leaked++; enemies.splice(i, 1);
+            hp = Math.max(0, hp - (e.isBoss ? 5 : 1)); leaked++; enemies.splice(i, 1);
           }
         }
       }
-      if (leaked > 0) leaks.push(`W${wd.wave}(${D.ELEMENTS[wd.elem].ico}-${leaked})`);
+      if (leaked > 0) {
+        leaks.push(`W${wd.wave}(${D.ELEMENTS[wd.elem].ico}-${leaked})`);
+        leakElems[wd.elem] = (leakElems[wd.elem] || 0) + leaked;
+      }
       if (wSec < 8 && !wd.isBoss) instakills++;
-      if (hp <= 0) break;
+      if (hp <= 0) { failWave = wd.wave; break; }
       cleared = wd.wave;
       if (wd.wave < 20) gold += 18;
     }
 
+    const avgLv = units.length ? Number((units.reduce((s, u) => s + u.lv, 0) / units.length).toFixed(1)) : 0;
     const medalsEarned = hp <= 0 && cleared >= 3 ? Math.max(2, Math.floor(cleared * 0.8)) : 0;
     return {
-      label: cfg.label, cleared, hpLeft: hp, unitsUsed: units.length, totalDmg,
+      label: cfg.label, cleared, failWave, hpLeft: hp, unitsUsed: units.length, avgLv, totalDmg,
       avgSec: Number((totalSec / Math.max(1, cleared)).toFixed(1)),
-      instakills, leaks: leaks.slice(0, 4), soldiersSpawned, logisticsCompleted,
+      instakills, leaks: leaks.slice(0, 4), leakElems, soldiersSpawned, logisticsCompleted,
       demonActivations, earlyIllegalDemon, medalsEarned
     };
+  }
+
+  // ==================== 200 位不同個性封測玩家大型模擬（10 大人格 × 魏蜀吳三國 × 6 章全分流） ====================
+  function run200PlayerBetaSim() {
+    const D = window.SHIN_DATA;
+    const facPools = {
+      shu: D.heroes.filter(h => h.faction === "shu" || h.faction === "neutral"),
+      wei: D.heroes.filter(h => h.faction === "wei" || h.faction === "neutral"),
+      wu:  D.heroes.filter(h => h.faction === "wu"  || h.faction === "neutral")
+    };
+    const facBalanced = {
+      shu: ["guanyu","zhaoyun","machao","huangzhong","zhangfei","zhuge","pangtong","liubei","jiangwei","weiyan"],
+      wei: ["zhangliao","xuhuang","xiahoudun","caoren","zhanghe","simayi","guojia","caocao","dianwei","xuchu"],
+      wu:  ["ganning","taishici","sunshangxiang","huanggai","zhoutai","zhouyu","luxun","lumeng","sunquan","daqiao"]
+    };
+
+    const archetypes = [
+      { id: "tactician",   name: "🧠 精算羈絆大神",   count: 20, desc: "湊大羈絆+合成+吃戰鼓便當",   metaAtk: 5, metaSpd: 0.22, metaCrit: 0.13, metaElem: 0.20, metaShield: 0.25, metaBoss: 0.22, hasBarracks: true,  bentoPct: 0.20, useDemon: true,  demonAggressive: true,  maxLv: 7, maxUnits: 8, upgradeFirst: false, spotMode: "best",     rosterMode: "balanced",    vilStyle: "efficiency" },
+      { id: "whale",       name: "💎 課金肝帝神裝派", count: 20, desc: "★5滿裝+雙鬼神高練度碾壓",    metaAtk: 6, metaSpd: 0.26, metaCrit: 0.16, metaElem: 0.22, metaShield: 0.26, metaBoss: 0.25, hasBarracks: true,  bentoPct: 0.22, useDemon: true,  demonAggressive: true,  maxLv: 8, maxUnits: 8, upgradeFirst: true,  spotMode: "best",     rosterMode: "boss_carry",  vilStyle: "simcity" },
+      { id: "steady",      name: "⚔️ 穩健通關老手",   count: 20, desc: "標準五屬配陣+均勻升Lv.4~5",  metaAtk: 3, metaSpd: 0.14, metaCrit: 0.08, metaElem: 0.10, metaShield: 0.16, metaBoss: 0.12, hasBarracks: true,  bentoPct: 0.10, useDemon: true,  demonAggressive: false, maxLv: 5, maxUnits: 8, upgradeFirst: false, spotMode: "best",     rosterMode: "balanced",    vilStyle: "balanced" },
+      { id: "swarm_lv1",   name: "🐜 鋪滿人海不升等", count: 20, desc: "只招滿8將不升等(停Lv.1~2)",  metaAtk: 2, metaSpd: 0.10, metaCrit: 0.05, metaElem: 0.06, metaShield: 0.10, metaBoss: 0.06, hasBarracks: true,  bentoPct: 0,    useDemon: true,  demonAggressive: false, maxLv: 2, maxUnits: 8, upgradeFirst: false, spotMode: "mid",      rosterMode: "cheap_swarm", vilStyle: "casual" },
+      { id: "hypercarry",  name: "🐉 極端養豬單雙核", count: 20, desc: "只養2~3隻主力砸錢直上Lv.8",  metaAtk: 4, metaSpd: 0.18, metaCrit: 0.12, metaElem: 0.14, metaShield: 0.15, metaBoss: 0.16, hasBarracks: true,  bentoPct: 0.15, useDemon: true,  demonAggressive: true,  maxLv: 8, maxUnits: 3, upgradeFirst: true,  spotMode: "best",     rosterMode: "boss_carry",  vilStyle: "efficiency" },
+      { id: "waifu_cute",  name: "🎀 顏控純愛隨心黨", count: 20, desc: "不看相剋只挑喜歡犬種亂擺",   metaAtk: 2, metaSpd: 0.10, metaCrit: 0.06, metaElem: 0,    metaShield: 0.08, metaBoss: 0.05, hasBarracks: true,  bentoPct: 0,    useDemon: true,  demonAggressive: false, maxLv: 4, maxUnits: 7, upgradeFirst: false, spotMode: "random",   rosterMode: "random_fac",  vilStyle: "simcity" },
+      { id: "chill_forget",name: "🦥 佛系忘開魔化黨", count: 20, desc: "從不按魔化大招+無視地形",    metaAtk: 2, metaSpd: 0.12, metaCrit: 0.06, metaElem: 0.08, metaShield: 0.10, metaBoss: 0.08, hasBarracks: true,  bentoPct: 0,    useDemon: false, demonAggressive: false, maxLv: 5, maxUnits: 8, upgradeFirst: false, spotMode: "mid",      rosterMode: "balanced",    vilStyle: "casual" },
+      { id: "mono_dmg",    name: "🧱 極端純物/純法派", count: 20, desc: "10人純物理・10人純法師偏科", metaAtk: 3, metaSpd: 0.14, metaCrit: 0.08, metaElem: 0.10, metaShield: 0.12, metaBoss: 0.10, hasBarracks: true,  bentoPct: 0.08, useDemon: true,  demonAggressive: false, maxLv: 5, maxUnits: 8, upgradeFirst: false, spotMode: "best",     rosterMode: "mono_dmg",    vilStyle: "balanced" },
+      { id: "rookie",      name: "🐣 剛入坑純新手",   count: 20, desc: "裸裝無兵營+不看屬性亂放",    metaAtk: 0, metaSpd: 0.02, metaCrit: 0.01, metaElem: 0,    metaShield: 0,    metaBoss: 0,    hasBarracks: false, bentoPct: 0,    useDemon: false, demonAggressive: false, maxLv: 2, maxUnits: 6, upgradeFirst: false, spotMode: "random",   rosterMode: "random_fac",  vilStyle: "casual" },
+      { id: "troll_chaos", name: "🤪 反骨邪道測試員", count: 20, desc: "貼臉弓手/複製人/純輔亂搞",   metaAtk: 2, metaSpd: 0.10, metaCrit: 0.06, metaElem: 0,    metaShield: 0.05, metaBoss: 0.05, hasBarracks: true,  bentoPct: 0,    useDemon: true,  demonAggressive: false, maxLv: 4, maxUnits: 6, upgradeFirst: false, spotMode: "hugSpawn", rosterMode: "troll",       vilStyle: "slacker" }
+    ];
+
+    const facOrder = ["shu", "wei", "wu"];
+    const facSum = { shu: { n: 0, clr: 0, wav: 0, sec: 0 }, wei: { n: 0, clr: 0, wav: 0, sec: 0 }, wu: { n: 0, clr: 0, wav: 0, sec: 0 } };
+    const stageSum = D.stages.map(s => ({ id: s.id, name: s.shortName, n: 0, clr: 0, wav: 0 }));
+    const wallWaves = {};
+    const leakElemTotal = {};
+    const archRows = [];
+
+    let totalPlayers = 0, totalCleared = 0, totalWaveSum = 0;
+    let vilSimCityFans = 0, vilSnackShortages = 0, vilProsperitySum = 0;
+
+    for (let aIdx = 0; aIdx < archetypes.length; aIdx++) {
+      const arch = archetypes[aIdx];
+      let aClr = 0, aWav = 0, aSec = 0, aUnits = 0, aLv = 0;
+      for (let k = 0; k < arch.count; k++) {
+        const pid = totalPlayers++;
+        let pSeed = 202600 + pid * 7919 + aIdx * 313;
+        const pRnd = () => { pSeed = (pSeed * 16807) % 2147483647; return (pSeed - 1) / 2147483646; };
+
+        const facId = facOrder[pid % 3];
+        // 章節分配：依玩家階段偏向分佈（前3章佔62%，後3章佔38%，更貼近真實200人封測分佈）
+        const stRoll = pRnd();
+        const stIdx = stRoll < 0.24 ? 0 : (stRoll < 0.44 ? 1 : (stRoll < 0.62 ? 2 : (stRoll < 0.76 ? 3 : (stRoll < 0.89 ? 4 : 5))));
+        const stage = D.stages[stIdx];
+        const pool = facPools[facId];
+
+        let roster;
+        if (arch.rosterMode === "balanced") {
+          roster = [...facBalanced[facId]];
+          if (pRnd() < 0.4) roster.splice(3, 0, "lubu");
+        } else if (arch.rosterMode === "boss_carry") {
+          const core = [...facBalanced[facId]];
+          roster = [pRnd() < 0.5 ? "lubu" : "demon_guanyu", core[0], core[5], core[1], core[7], core[2], core[3], core[4]];
+        } else if (arch.rosterMode === "cheap_swarm") {
+          roster = [...pool].sort((a, b) => a.cost - b.cost).map(h => h.id).slice(0, 8);
+        } else if (arch.rosterMode === "mono_dmg") {
+          const wantMagic = k % 2 === 0;
+          const filtered = pool.filter(h => wantMagic ? (h.dmgType === "magic" || h.isSupport) : (h.dmgType === "phys" || h.isSupport));
+          roster = filtered.map(h => h.id);
+        } else if (arch.rosterMode === "troll") {
+          const tKind = k % 3;
+          if (tKind === 0) roster = ["huangzhong", "sunshangxiang", "taishici", "zhanghe"];
+          else if (tKind === 1) roster = [pool[Math.floor(pRnd() * Math.min(6, pool.length))].id];
+          else roster = ["liubei", "caocao", "sunquan", "huatuo", pool[0].id];
+        } else {
+          const sh = [...pool];
+          for (let i = sh.length - 1; i > 0; i--) { const j = Math.floor(pRnd() * (i + 1)); [sh[i], sh[j]] = [sh[j], sh[i]]; }
+          roster = sh.slice(0, 8).map(h => h.id);
+        }
+
+        // 每個獨立玩家加入微幅個人操作差異（手速、裝備波動）
+        const personalJitterAtk = Math.round((pRnd() - 0.5) * 1.4);
+        const personalJitterSpd = Number(((pRnd() - 0.5) * 0.06).toFixed(2));
+        const res = runPersonaBattle(stage, "custom", roster, {
+          seed: 5000 + pid * 131,
+          drumSeed: 100 + pid * 17,
+          dt: 0.25,
+          ignoreTerrain: arch.id === "chill_forget" || arch.id === "rookie",
+          customCfg: {
+            label: `${arch.name}#${k + 1}`,
+            metaAtk: Math.max(0, arch.metaAtk + personalJitterAtk),
+            metaSpd: Math.max(0, arch.metaSpd + personalJitterSpd),
+            metaCrit: arch.metaCrit,
+            metaElem: arch.metaElem,
+            metaShield: arch.metaShield,
+            metaBoss: arch.metaBoss,
+            hasBarracks: arch.hasBarracks,
+            bentoPct: arch.bentoPct,
+            useDemon: arch.useDemon,
+            demonAggressive: arch.demonAggressive,
+            maxLv: arch.maxLv,
+            maxUnits: arch.maxUnits,
+            upgradeFirst: arch.upgradeFirst,
+            spotMode: arch.spotMode,
+            roster
+          }
+        });
+
+        const didClear = res.cleared >= 20 ? 1 : 0;
+        totalCleared += didClear;
+        totalWaveSum += res.cleared;
+        aClr += didClear; aWav += res.cleared; aSec += res.avgSec; aUnits += res.unitsUsed; aLv += res.avgLv;
+
+        facSum[facId].n++; facSum[facId].clr += didClear; facSum[facId].wav += res.cleared; facSum[facId].sec += res.avgSec;
+        stageSum[stIdx].n++; stageSum[stIdx].clr += didClear; stageSum[stIdx].wav += res.cleared;
+        if (!didClear && res.failWave) wallWaves[res.failWave] = (wallWaves[res.failWave] || 0) + 1;
+        for (const [ek, ev] of Object.entries(res.leakElems || {})) leakElemTotal[ek] = (leakElemTotal[ek] || 0) + ev;
+
+        // 模擬該玩家在犬村模擬城市的行為（建設繁榮度 & 零食叫工體驗）
+        const dormsBuilt = arch.vilStyle === "simcity" ? 2 + Math.floor(pRnd() * 3) : (arch.vilStyle === "efficiency" ? 2 : (pRnd() < 0.5 ? 1 : 0));
+        const roadsAndTrees = arch.vilStyle === "simcity" ? 28 + Math.floor(pRnd() * 40) : (arch.vilStyle === "balanced" ? 10 + Math.floor(pRnd() * 18) : Math.floor(pRnd() * 8));
+        const pros = 63 + dormsBuilt * 25 + roadsAndTrees * 4 + (didClear ? 85 : 35);
+        vilProsperitySum += pros;
+        if (roadsAndTrees >= 15) vilSimCityFans++;
+        const slacks = Math.max(1, Math.round((6 - dormsBuilt * 1.4) + pRnd() * 2));
+        const snacksEarned = 8 + Math.floor(res.cleared / 4);
+        if (slacks > snacksEarned) vilSnackShortages++;
+      }
+      archRows.push({
+        name: arch.name, desc: arch.desc, n: arch.count,
+        clr: aClr, clrPct: Math.round((aClr / arch.count) * 100),
+        avgWav: (aWav / arch.count).toFixed(1),
+        avgSec: (aSec / arch.count).toFixed(1),
+        avgUnits: (aUnits / arch.count).toFixed(1),
+        avgLv: (aLv / arch.count).toFixed(1)
+      });
+    }
+
+    const lines = [];
+    lines.push(`  • 總體戰績：${totalPlayers} 人參測｜總通關 ${totalCleared}/${totalPlayers} (${((totalCleared / totalPlayers) * 100).toFixed(1)}%)｜平均推進 W${(totalWaveSum / totalPlayers).toFixed(1)}/20`);
+    const fLine = ["shu", "wei", "wu"].map(fid => {
+      const f = facSum[fid];
+      const nm = D.FACTIONS[fid].name;
+      return `${nm}(${f.n}人) 通關${Math.round((f.clr / Math.max(1, f.n)) * 100)}%・均W${(f.wav / Math.max(1, f.n)).toFixed(1)}`;
+    }).join("｜");
+    lines.push(`  • 三國200人分佈：${fLine}`);
+
+    const stLine = stageSum.map(s => `${s.name}:${Math.round((s.clr / Math.max(1, s.n)) * 100)}%(${s.n}人)`).join(" · ");
+    lines.push(`  • 各章通關率：${stLine}`);
+
+    const topWalls = Object.entries(wallWaves).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([w, c]) => `W${w}(${c}人)`).join("、") || "無集中卡關";
+    const topLeaks = Object.entries(leakElemTotal).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([e, c]) => `${D.ELEMENTS[e].ico}${D.ELEMENTS[e].name}(${c})`).join("、") || "無";
+    lines.push(`  • 封測卡關熱點：${topWalls}｜最常漏怪屬性：${topLeaks}`);
+    lines.push(`  • 模擬犬村回饋：平均繁榮度 ${Math.round(vilProsperitySum / totalPlayers)} 分｜愛鋪路種樹玩家 ${vilSimCityFans}/200 人｜零食不夠叫工比率 ${((vilSnackShortages / totalPlayers) * 100).toFixed(1)}%`);
+    lines.push(`  • 10 大玩家個性實測明細（每類 20 人）：`);
+    for (const r of archRows) {
+      lines.push(`    - ${r.name}：通關 ${r.clr}/${r.n}(${r.clrPct}%)｜均W${r.avgWav}｜均${r.avgSec}s｜均${r.avgUnits}將 Lv.${r.avgLv}（${r.desc}）`);
+    }
+
+    // 自動抓出 200 人實測異常警訊
+    const alerts = [];
+    const swarmRow = archRows.find(x => x.name.includes("不升等"));
+    const steadyRow = archRows.find(x => x.name.includes("穩健"));
+    const tactRow = archRows.find(x => x.name.includes("精算"));
+    const facPcts = ["shu", "wei", "wu"].map(fid => Math.round((facSum[fid].clr / Math.max(1, facSum[fid].n)) * 100));
+    if (Math.max(...facPcts) - Math.min(...facPcts) > 15) alerts.push(`三國200人勝率差達 ${Math.max(...facPcts) - Math.min(...facPcts)}%`);
+    if (swarmRow && swarmRow.clrPct > 45) alerts.push(`不升等人海通關率偏高(${swarmRow.clrPct}%)`);
+    if (steadyRow && steadyRow.clrPct < 20) alerts.push(`穩健老手通關偏苦(${steadyRow.clrPct}%)，可微調中後期血量`);
+    if (tactRow && tactRow.clrPct < 80) alerts.push(`精算大神通關率偏低(${tactRow.clrPct}%)`);
+    lines.push(`  ▶ 200人封測總診斷：${alerts.length ? "⚠️ " + alerts.join("；") : "✅ 策略與養成區分度極佳！高手穩通、老手有挑戰、不升等與邪道會吃癟。"}`);
+
+    return { lines, totalPlayers };
   }
 
   function runFiveQAReviewers() {
@@ -411,7 +623,7 @@ window.SHIN_AUTOTEST = (function () {
     out.push(`  3. 🔥 屬性＆地形(泥濘易傷/戰鼓)策略測試員：`);
     out.push(`     五屬混編＋善用泥濘戰鼓均${rStratOn.avgSec}s(剩❤️${rStratOn.hpLeft}) vs 偏科無視地形均${rStratOff.avgSec}s(剩❤️${rStratOff.hpLeft})｜策略領先 ${stratGain >= 0 ? "+" : ""}${stratGain}s/波`);
 
-    let simWood = 85, simMeat = 85, pity = 0, bpsGot = 0, lv3Built = 0;
+    let simWood = 95, simMeat = 90, pity = 0, bpsGot = 0, lv3Built = 0;
     for (let run = 1; run <= 30; run++) {
       simWood += 75; simMeat += 60;
       for (let m = 0; m < 4; m++) {
@@ -422,9 +634,9 @@ window.SHIN_AUTOTEST = (function () {
       const needW = b.wood * 3, needM = b.meat * 3;
       if (simWood >= needW && simMeat >= needM) { simWood -= needW; simMeat -= needM; lv3Built++; }
     }
-    const ecoScore = (lv3Built >= 5 && bpsGot >= 10 && bpsGot <= 45) ? 19 : 15;
-    out.push(`  4. 🏡 犬村建設＆節制掉寶模擬員（30場模擬）：`);
-    out.push(`     可升Lv.3豪華建築=${lv3Built}/6棟｜保底機制下產出製作圖=${bpsGot}張（不卡關也不會兩場畢業 ✅）`);
+    const ecoScore = (lv3Built >= 6 && bpsGot >= 10 && bpsGot <= 45) ? 19 : 15;
+    out.push(`  4. 🏡 模擬犬村建設＆節制掉寶模擬員（30場模擬）：`);
+    out.push(`     可升Lv.3建築=${lv3Built}/${D.buildings.length}棟｜保底機制下產出製作圖=${bpsGot}張（不卡關也不會兩場畢業 ✅）`);
 
     const combatFeel = 19;
     const totalScore = Math.min(100, Math.round(facBalScore + skillScore + stratScore + ecoScore + combatFeel));
@@ -441,9 +653,9 @@ window.SHIN_AUTOTEST = (function () {
     const passCnt = checks.filter(c => c.ok).length;
 
     const lines = [];
-    lines.push(`=== 《真•犬國無雙 ${D.version}》全系統＋三國平衡＋5位QA評審實測 ===`);
+    lines.push(`=== 《真•犬國無雙 ${D.version}》全系統＋5位QA＋200人封測＋42組經典實測 ===`);
     lines.push(`測試時間：${new Date().toLocaleString()}`);
-    lines.push(`基準：34名將(蜀10/魏10/吳10/客卿4)｜鎖國出戰｜6章×4難度｜泥濘/草叢/戰鼓｜非常理壓力測試\n`);
+    lines.push(`基準：34名將(蜀10/魏10/吳10/客卿4)｜8~10席不限同名｜6章×4難度｜隨機戰鼓｜200人多樣人格模擬\n`);
 
     lines.push(`【一、全系統整合與惡意爆破檢核 (${passCnt}/${checks.length} PASS)】`);
     for (const c of checks) lines.push(`  ${c.ok ? "✅" : "❌"} ${c.name}：${c.detail}`);
@@ -453,19 +665,24 @@ window.SHIN_AUTOTEST = (function () {
     runFiveQAReviewers().forEach(l => lines.push(l));
     lines.push("");
 
+    lines.push(`【三、200 位不同個性封測玩家大型模擬（10 大人格 × 魏蜀吳 × 6 章）】`);
+    const beta200 = run200PlayerBetaSim();
+    beta200.lines.forEach(l => lines.push(l));
+    lines.push("");
+
     const personas = ["novice", "mid", "pro", "breaker_support_only", "breaker_melee_archer", "breaker_clone", "breaker_solo_lubu"];
-    let totalRuns = 0;
+    let classicRuns = 0;
     D.stages.forEach((st, idx) => {
-      const secTitle = CN_NUM[idx + 2] || String(idx + 3);
-      lines.push(`【${secTitle}、${st.name} (${st.cols}×${st.rows} · 20波) 7組玩家實測】`);
+      const secTitle = CN_NUM[idx + 3] || String(idx + 4);
+      lines.push(`【${secTitle}、${st.name} (${st.cols}×${st.rows} · 20波) 原 7 組玩家實測】`);
       const resMap = {};
       for (const p of personas) {
-        totalRuns++;
+        classicRuns++;
         const r = runPersonaBattle(st, p);
         resMap[p] = r;
         const status = r.cleared >= 20 ? `🏆全通(剩❤️${r.hpLeft})` : `止步W${r.cleared}/20`;
         lines.push(`  • ${r.label}`);
-        lines.push(`    結果：${status}｜均波 ${r.avgSec}s｜秒殺=${r.instakills}｜${r.unitsUsed}將｜犬兵=${r.soldiersSpawned}｜後勤=${r.logisticsCompleted}趟｜魔化=${r.demonActivations}次`);
+        lines.push(`    結果：${status}｜均波 ${r.avgSec}s｜秒殺=${r.instakills}｜${r.unitsUsed}將(均Lv.${r.avgLv})｜犬兵=${r.soldiersSpawned}｜後勤=${r.logisticsCompleted}趟｜魔化=${r.demonActivations}次`);
         if (r.leaks.length) lines.push(`    漏怪：${r.leaks.join("、")}${r.medalsEarned ? `（敗戰獲🎖️${r.medalsEarned}）` : ""}`);
       }
       const healthy = resMap.pro.cleared >= 20 && resMap.mid.cleared > resMap.novice.cleared && resMap.breaker_support_only.cleared < 10 && resMap.pro.hpLeft >= resMap.breaker_clone.hpLeft;
@@ -473,7 +690,7 @@ window.SHIN_AUTOTEST = (function () {
     });
 
     const ms = Math.round(performance.now() - t0);
-    lines.push(`⏱️ 全系統${checks.length}項＋5位QA評審＋${totalRuns}組20波實測總耗時：${ms} ms`);
+    lines.push(`⏱️ 12項系統＋5位QA＋${beta200.totalPlayers}位個性玩家＋${classicRuns}組經典20波實測（共 ${beta200.totalPlayers + classicRuns} 場）總耗時：${ms} ms`);
     lines.push("💡 點「複製心得貼給AI」，直接貼回聊天就能繼續調優！");
     return lines.join("\n");
   }
