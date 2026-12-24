@@ -1,5 +1,5 @@
 window.SHIN_DATA = (function () {
-  const version = "v0.3.3";
+  const version = "v0.3.4";
   const storageKey = "shinDog_v1_save";
 
   const ELEMENTS = {
@@ -318,24 +318,26 @@ window.SHIN_DATA = (function () {
       const isBoss = w === 20;
       const isElite = w === 5 || w === 10 || w === 15;
       const flying = (w >= 8 && w % 5 === 3);
-      const count = isBoss ? 1 : (isElite ? 9 + Math.floor(w * 0.35) : 8 + Math.floor(w * 0.45));
-      let baseHp = Math.round((16 + w * 5.6 + (w * w) * 0.52) * scale);
-      if (flying) baseHp = Math.round(baseHp * 0.85);
-      const shield = (w >= 4 && (w % 3 === 1 || isElite || isBoss)) ? Math.round(baseHp * (isBoss ? 0.78 : (isElite ? 0.66 : 0.54))) : 0;
+      // 怪海增量：普通波 13~26 隻，W20 魔王帶 6 隻菁英護衛衝陣，逼出 6 席主力升 Lv.4~Lv.6！
+      const count = isBoss ? 7 : (isElite ? 14 + Math.floor(w * 0.45) : 13 + Math.floor(w * 0.65));
+      let baseHp = Math.round((15 + w * 4.8 + (w * w) * 0.44) * scale);
+      if (flying) baseHp = Math.round(baseHp * 0.84);
+      const shield = (w >= 4 && (w % 3 === 1 || isElite || isBoss)) ? Math.round(baseHp * (isBoss ? 0.80 : (isElite ? 0.65 : 0.52))) : 0;
 
       // 物防／魔防交替強化：高物防 56%（需法師或破甲）、高魔防 62%（需物理或遠距狙擊）
       let armor = 0, mdef = 0, defTag = "";
-      if (isBoss) { armor = 0.42; mdef = 0.36; defTag = "雙防"; }
+      if (isBoss) { armor = 0.40; mdef = 0.36; defTag = "雙防"; }
       else if (w >= 6 && (w % 4 === 2 || isElite)) { armor = 0.56; mdef = 0.05; defTag = "高物防"; }
       else if (w >= 5 && (w % 4 === 1 || w === 9 || w === 17 || w === 19)) { armor = 0.05; mdef = 0.62; defTag = "高魔防"; }
 
       out.push({
         wave: w, elem, count, isBoss, isElite, flying,
-        hp: isBoss ? Math.round(baseHp * 4.2) : (isElite ? Math.round(baseHp * 1.42) : baseHp),
+        hp: isBoss ? Math.round(baseHp * 4.6) : (isElite ? Math.round(baseHp * 1.38) : baseHp),
+        escortHp: Math.round(baseHp * 1.35),
         shield, armor, mdef, defTag,
-        speed: isBoss ? 0.52 : (flying ? 0.76 : (0.70 + (scale > 1.25 && w <= 12 ? 0.06 : 0))),
-        spawnGap: isBoss ? 1.5 : Math.max(0.70, 1.26 - w * 0.024),
-        goldPerKill: isBoss ? 48 : (isElite ? 9 : 5)
+        speed: isBoss ? 0.50 : (flying ? 0.74 : (0.68 + (scale > 1.25 && w <= 12 ? 0.05 : 0))),
+        spawnGap: isBoss ? 0.95 : Math.max(0.46, 0.96 - w * 0.022),
+        goldPerKill: isBoss ? 40 : (isElite ? 6 : 3)
       });
     }
     return out;
@@ -437,15 +439,38 @@ window.SHIN_DATA = (function () {
     }
   ];
 
+
+  const DEFAULT_SQUADS = {
+    shu: ["guanyu", "zhaoyun", "machao", "huangzhong", "zhuge", "liubei"],
+    wei: ["zhangliao", "xuhuang", "xiahoudun", "zhanghe", "simayi", "caocao"],
+    wu:  ["ganning", "taishici", "zhoutai", "sunshangxiang", "zhouyu", "sunquan"]
+  };
+
+  function getHeroSpecialty(h) {
+    if (!h) return "";
+    if (h.id === "liubei") return "全隊攻擊光環＋便當醫療犬（沿路幫高台補魔氣與+20%攻速，抵敵門回帥門❤️+1）";
+    if (h.id === "caocao") return "全隊攻擊光環＋督戰搖旗犬（幫高台+10%暴擊與攻速，並讓附近敵軍易傷+20%）";
+    if (h.id === "sunquan") return "全隊攻擊光環＋運糧押鏢犬（沿路撿取💰銅錢，路面灑香油讓敵軍緩速-32%）";
+    if (h.id === "huatuo") return "全隊攻擊光環＋神醫救急犬（沿路幫高台補魔氣與+20%攻速，抵敵門回帥門❤️+1）";
+    if (h.isRangedPhys) return "遠距物理狙擊：射程越遠越痛（遠距1.55×／貼臉0.72×），對飛怪1.75×，無法直瞄草叢隱身";
+    if (h.dmgType === "magic") {
+      if (h.role === "控場") return `法術控場（${h.targets}目標）：無視高物防，${Math.round((h.stun || 0.3) * 100)}%機率定身控場`;
+      if (h.isBossHero) return `鬼神法師（全場限1尊）：${h.targets}目標雷煞橫掃，無視高物防、魔化爆發毀天滅地`;
+      return `元素法師（${h.targets}目標）：專破56%高物防鐵甲怪，不受遠近距離衰減`;
+    }
+    if (h.role === "碎盾") return `物理碎盾（${h.targets}目標）：對水藍能量盾造成 2.35× 破盾暴擊，打高魔防敵軍極痛`;
+    if (h.role === "破甲") return `${h.isBossHero ? "鬼神破甲（限1尊）：" : "物理破甲："}${h.targets}目標100%無視敵軍物理防禦，專斬高物防重甲`;
+    if (h.role === "控場") return `近戰控場（${h.targets}目標）：${Math.round((h.stun || 0.3) * 100)}%機率震暈敵軍，貼近草叢可破隱`;
+    return `物理群攻（${h.targets}目標）：冷兵器大範圍清海，貼近伏擊草叢可破除敵軍隱身`;
+  }
   const ENCYCLOPEDIA = [
-    { cat: "物魔與射程", name: "⚔️物理 vs 🔮魔法 & 遠距狙擊", desc: "敵軍分【高物防】與【高魔防】：物理角（⚔️1/2/3）打高魔防痛、法師（🔮3）專破高物防。物理遠距（如黃忠）打越遠越痛（最高1.55×）、貼臉較弱（0.72×）；法師不受距離衰減。" },
-    { cat: "元素合成", name: "🌋 相鄰異屬合成 10 種新元素", desc: "上下左右相鄰的兩位不同屬性武將，自動連線合成熔岩/超導/烈風/暴雪/雷暴/蒸發/過載/電磁/晶霜/沙暴，帶來專屬特效與戰力質變！" },
-    { cat: "群體羈絆", name: "🐯 五虎將・桃園・赤壁（不限形狀）", desc: "將羈絆武將擺在附近（2格內相連，橫排、L型、三角都算）立刻啟動群體強化！同場湊3/5種不同元素還可觸發【五行共鳴】。" },
-    { cat: "高台主公", name: "👑 主公上高台・後勤兵走全程", desc: "劉備／曹操／孫權直接放高台並可升等！所派後勤犬會從帥門一路衝到敵門（劉備拋便當補魔氣攻速＋回帥門血、曹操插旗增暴掛易傷、孫權灑金幣＋潑香油緩速）。" },
-    { cat: "動態便當", name: "🛵 外送員飆車送剋屬便當", desc: "在鮮肉烤坊預訂【動態剋屬便當】後，出征途中會自動偵測你當場打得最吃力的敵軍屬性，由鄙視眼神柴犬外送員沿路飆車送進戰場直接生效！" },
-    { cat: "神兵製作圖", name: "📜 打關卡掉製作圖 → 鍛造坊打造", desc: "進階神兵與搞笑裝備須先在關卡里程碑（W5/10/15/20）打到【製作圖】才會開放鍛造；做出同名裝備可新舊對比留拆。" },
-    { cat: "鬼神呂布", name: "👹 高代價・高強度柯基呂布", desc: "傳說鬼神（全場限請 1 尊）：召喚費高達 💰280（魔關羽 💰260），需精打細算存錢才能請出場鎮壓中後期魔潮！" },
-    { cat: "封閉測試", name: "📢 刪檔封測公告", desc: "目前為會刪除存檔的封閉測試版，所有資料與神兵於正式改版重置，請不要靠杯！獨立存檔 shinDog_v1_save 絕不影響舊版《犬國無雙》。" }
+    { cat: "核心公式", name: "🧮 傷害與防禦算法", desc: "最終傷害 ＝ 攻擊力 × 光環 × 羈絆與元素合成 × 地形/便當 × 元素相剋 × 暴擊 × (1 - 有效防禦)。【高物防 56%】請派法師或破甲角；【高魔防 62%】請派物理或遠距角；【水藍護盾】一般傷害只打 0.28×，派「碎盾角」直接打 2.35× 秒破！" },
+    { cat: "射程與對空", name: "🏹 遠距狙擊 ＆ 🦇 防空規則", desc: "物理遠距（黃忠／孫尚香／太史慈／張郃）遵循「越遠越痛」：遠端目標 1.55×、中距 1.08×、貼臉 0.72×（法師免除衰減）。飛翼黑鴉無視重盾擋路，派「對空角」可打出 1.75× 擊落傷！" },
+    { cat: "精銳與升等", name: "⚔️ 6席精銳上限 ＆ 升等收益", desc: "戰場預設最多上陣 6 位武將（犬村主公府升至 Lv.3 解鎖第 7 席）。鬼神呂布／魔關羽全場各限請 1 尊。局內升等除了大幅提升攻擊力，每級還會額外加 +4% 攻速，中後期務必把主力升到 Lv.4～Lv.6！" },
+    { cat: "四大輔助", name: "👑 劉備／曹操／孫權／華佗功能", desc: "輔助角色直接站高台、不直接攻擊，但提供【全圖攻擊光環（Lv.1 +12%，每升1級+4%）】並定時派出無敵後勤犬走完全程：劉備＆華佗沿路補高台魔氣+20%攻速、走到底幫帥門回❤️+1；曹操插旗加暴擊並掛敵軍易傷+20%；孫權沿路撿💰銅錢並灑香油緩速敵軍-32%。" },
+    { cat: "戰場地形", name: "🌿 草叢隱身 · 🟤 泥濘 · 🥁 戰鼓", desc: "【🌿 伏擊草叢】怪物踩入後潛行 2.6 秒，遠距弓手無法瞄準，須靠貼鄰的近戰／法師、我方犬兵或戰鼓台破隱。【🟤 沼澤泥濘】敵軍緩速 -40% 且受擊易傷 +18%。【🥁 戰鼓高台】站上去的武將直接獲 +30% 攻速、+15% 攻擊與擴大反隱視野！" },
+    { cat: "魔化爆發", name: "🩸 蓄魔 100%・14 秒覺醒", desc: "每次普攻累積魔氣，滿 100% 後點擊武將發動【魔化】：14 秒內傷害 1.45×、攻速 1.28×、暴擊 +12%，群攻角額外多砍 2 目標（魔化期間不受主公光環加成）。" },
+    { cat: "犬村養成", name: "🏡 建築 Lv.3 進階 ＆ 動態便當", desc: "犬村 6 棟建築升到 Lv.3 解鎖終極豪華外觀與高產能；【主公府 Lv.3】額外增加戰場第 7 席上陣位；【護國兵營】蓋好才解鎖路面犬兵；【鮮肉烤坊】預訂動態剋屬便當後，進戰場會自動偵測你最弱的屬性，由柴犬外送員飆車送來增傷！" }
   ];
 
   function generateRandomStage(seedNum) {
@@ -495,6 +520,6 @@ window.SHIN_DATA = (function () {
     version, storageKey, ELEMENTS, ELEM_CYCLE, ELEM_COMBOS, GROUP_BONDS,
     getElemMult, getElemCombo, elemBadgeHtml,
     FACTIONS, DIFFICULTIES, RARITY_META, BIOMES, LIFE_SKILLS, EQUIP_SLOTS, EQUIP_TEMPLATES, AFFIX_POOL, LAND_TIERS,
-    heroes, buildings, stages, generateRandomStage, ENCYCLOPEDIA
+    DEFAULT_SQUADS, getHeroSpecialty, heroes, buildings, stages, generateRandomStage, ENCYCLOPEDIA
   };
 })();

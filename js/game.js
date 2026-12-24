@@ -34,6 +34,7 @@
       diffId: "novice",
       bpPity: 0,
       redeemedGifts: [],
+      squads: { shu: [...D.DEFAULT_SQUADS.shu], wei: [...D.DEFAULT_SQUADS.wei], wu: [...D.DEFAULT_SQUADS.wu] },
       res: { wood: 85, meat: 85, iron: 45, fur: 4, medals: 0, forgeTickets: 1 },
       stageIdx: 0,
       clearedStages: {},
@@ -60,7 +61,7 @@
         heroId: hid, x: 10.8 + (i % 6) * 1.75, y: 15.2 + Math.floor(i / 6) * 1.8, vx: (i % 2 ? 0.55 : -0.55),
         fightTimer: 0, demonAfterglow: 0
       })),
-      villageLogs: ["歡迎來到《真•犬國無雙》v0.3.3！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
+      villageLogs: ["歡迎來到《真•犬國無雙》v0.3.4！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
       daySec: 70,
       talents: {}
     };
@@ -77,6 +78,8 @@
   let selUnitUid = null;
   let popFilter = "全部";
   let popElemFilter = "全部";
+  let popShowAll = false;
+  let devSubTab = "battle";
   let customRandomStage = null;
   let heroMgrFaction = "本國";
   let lastLayout = null;
@@ -115,6 +118,8 @@
         if (!merged.diffId) merged.diffId = "novice";
         if (merged.bpPity == null) merged.bpPity = 0;
         if (!Array.isArray(merged.redeemedGifts)) merged.redeemedGifts = [];
+        if (!merged.squads) merged.squads = { shu: [...D.DEFAULT_SQUADS.shu], wei: [...D.DEFAULT_SQUADS.wei], wu: [...D.DEFAULT_SQUADS.wu] };
+        ['shu','wei','wu'].forEach(f => { if (!Array.isArray(merged.squads[f]) || !merged.squads[f].length) merged.squads[f] = [...D.DEFAULT_SQUADS[f]]; });
         const hadStaleDev = Object.prototype.hasOwnProperty.call(parsed, "devUnlocked");
         delete merged.devUnlocked;
         merged.buildings.forEach((b, idx) => { if (!b.uid) b.uid = "b_" + b.id + "_" + idx; });
@@ -201,6 +206,17 @@
   }
 
   function hasBarracks() { return save.buildings.some(b => b.id === "barracks"); }
+  function maxDeployCap() {
+    const hall = save.buildings.find(b => b.id === "hall");
+    return (hall && (hall.lv || 1) >= 3) ? 7 : 6;
+  }
+  function getActiveSquadIds() {
+    const f = save.faction || "shu";
+    if (!save.squads) save.squads = { shu: [...D.DEFAULT_SQUADS.shu], wei: [...D.DEFAULT_SQUADS.wei], wu: [...D.DEFAULT_SQUADS.wu] };
+    const cap = maxDeployCap();
+    const list = (save.squads[f] || D.DEFAULT_SQUADS[f] || []).filter(id => D.heroes.some(h => h.id === id));
+    return list.slice(0, cap);
+  }
   function getLifeSkillInfo(key) {
     const cfg = D.LIFE_SKILLS[key];
     const xp = (save.lifeXp && save.lifeXp[key]) || 0;
@@ -286,7 +302,7 @@
     const lvStep = h.lvAtkStep || 2;
     const lvAdd = Math.floor((metaLv - 1) * 0.7) + ((inBattleLv || 1) - 1) * lvStep;
     const totalAtk = h.isSupport ? 0 : Math.max(1, h.atk + lvAdd + ts.flatAtk + eqSum.atk);
-    const totalSpdPct = ts.spd + eqSum.spd;
+    const totalSpdPct = ts.spd + eqSum.spd + ((inBattleLv || 1) - 1) * 0.04;
     const realCd = Math.max(0.30, h.cd / (1 + totalSpdPct));
     return {
       metaLv, baseAtk: h.atk + Math.floor((metaLv - 1) * 0.7), eqAtk: eqSum.atk, talAtk: ts.flatAtk,
@@ -500,6 +516,31 @@
         `).join("")}
       </div>
 
+      <div class="cardPanel" style="border-color:#74f2b8;margin-bottom:8px">
+        <div class="cardRow">
+          <div>
+            <b>🎴 精銳出戰名單（${getActiveSquadIds().length}/${maxDeployCap()} 席）</b><br>
+            <small style="color:#bfb49d">戰場只顯示所選精銳，選項精簡免捲動，集中資金升等！</small>
+          </div>
+          <button id="btnToggleSquadEdit" class="mBtn jade" type="button">✏️ 調整編隊</button>
+        </div>
+        <div id="squadPreviewRow" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px">
+          ${getActiveSquadIds().map(id => {
+            const hh = D.heroes.find(x => x.id === id);
+            return hh ? `<span class="bondChip">${D.ELEMENTS[hh.elem].ico}${hh.name}</span>` : "";
+          }).join("")}
+        </div>
+        <div id="squadEditGrid" class="squadChipGrid hidden">
+          ${D.heroes.filter(h => h.faction === curFac.id || h.faction === "neutral").map(h => {
+            const on = getActiveSquadIds().includes(h.id);
+            return `<button class="squadPickBtn ${on ? "on" : ""}" data-sq-id="${h.id}" type="button">
+              <span>${D.ELEMENTS[h.elem].ico} ${h.name} <small style="color:#aaa">(${h.role})</small></span>
+              <span>${on ? "✅" : "＋"}</span>
+            </button>`;
+          }).join("")}
+        </div>
+      </div>
+
       <div style="font-weight:900;color:#ffe084;margin:6px 0 2px;font-size:14px">🔥 第二步：選擇戰役難度</div>
       <div class="diffPickGrid">
         ${D.DIFFICULTIES.map(d => `
@@ -555,6 +596,26 @@
           }
         });
       });
+
+      const sqTog = body.querySelector("#btnToggleSquadEdit");
+      if (sqTog) UI.onTap(sqTog, () => body.querySelector("#squadEditGrid").classList.toggle("hidden"));
+      body.querySelectorAll("[data-sq-id]").forEach(btn => UI.onTap(btn, () => {
+        const hid = btn.dataset.sqId;
+        const f = save.faction || "shu";
+        const cap = maxDeployCap();
+        let arr = [...getActiveSquadIds()];
+        if (arr.includes(hid)) {
+          if (arr.length <= 3) { UI.toast("至少需帶 3 位武將出征！"); return; }
+          arr = arr.filter(x => x !== hid);
+        } else {
+          if (arr.length >= cap) { UI.toast(`精銳席位已滿 ${cap} 位（主公府 Lv.3 可擴至 7 位）！`); return; }
+          arr.push(hid);
+        }
+        save.squads[f] = arr; persist();
+        openChapterSelectModal();
+        const g = document.getElementById("modalBody").querySelector("#squadEditGrid");
+        if (g) g.classList.remove("hidden");
+      }));
 
       body.querySelectorAll("[data-pick-diff]").forEach(btn => {
         UI.onTap(btn, () => {
@@ -638,7 +699,7 @@
     const ph = VIL.getDayPhase(save.daySec);
     const distinctElems = new Set(playerBoard.units.filter(u => !u.isSupport && D.heroes.find(x => x.id === u.heroId).elem !== "light").map(u => D.heroes.find(x => x.id === u.heroId).elem)).size;
     const hudSig = screen === "march"
-      ? `M|${st.id}|${playerBoard.wave}|${playerBoard.hp}|${Math.floor(playerBoard.gold)}|${playerBoard.running}|${playerBoard.enemies.length + playerBoard.spawnLeft}|${save.autoWave}|${playerBoard.activeBentoElem}|${save.bentoPendingPct}|${partnerBoard.hp}|${distinctElems}`
+      ? `M|${st.id}|${playerBoard.wave}|${playerBoard.units.length}|${playerBoard.hp}|${Math.floor(playerBoard.gold)}|${playerBoard.running}|${playerBoard.enemies.length + playerBoard.spawnLeft}|${save.autoWave}|${playerBoard.activeBentoElem}|${save.bentoPendingPct}|${partnerBoard.hp}|${distinctElems}`
       : `V|${ph.label}|${Math.floor(save.res.wood)}|${Math.floor(save.res.meat)}|${Math.floor(save.res.iron)}|${Math.floor(save.res.medals)}`;
 
     if (force || hudSig !== lastHudSig) {
@@ -653,6 +714,7 @@
         }
         topInfo.innerHTML = `
           <span class="statPill">W${playerBoard.wave}/20</span>
+          <span class="statPill">👥${playerBoard.units.length}/${maxDeployCap()}</span>
           <span class="statPill hp">❤️${playerBoard.hp}</span>
           <span class="statPill gold">💰${Math.floor(playerBoard.gold)}</span>
           ${bentoTxt}
@@ -733,20 +795,24 @@
       ...cbs.map(c => `<span class="bondChip combo">${c.ico}${c.name}</span>`)
     ].join("");
     const statBrief = h.isSupport
-      ? `全圖光環 +${12 + (existing.lv - 1) * 4}%｜全程後勤：${h.soldier}`
-      : `攻${st.totalAtk}｜${rangeBadgeText(h)}${h.isRangedPhys ? "(遠痛)" : ""}｜暴${Math.round(st.crit * 100)}%`;
+      ? `全隊攻+${12 + (existing.lv - 1) * 4}%`
+      : `攻${st.totalAtk}｜速${st.realCd.toFixed(2)}s｜${rangeBadgeText(h)}｜暴${Math.round(st.crit * 100)}%`;
+    const dmgTag = h.isSupport ? "純輔助" : (h.dmgType === "magic" ? "法術" : (h.isRangedPhys ? "遠距物理" : "近戰物理"));
+    const specTxt = D.getHeroSpecialty(h);
 
     document.getElementById("marchNormalDock").classList.add("hidden");
     const bar = document.getElementById("unitDockBar");
     bar.innerHTML = `
       <div class="udTopRow">
         <div class="udMeta">
-          <b>${h.name} Lv.${existing.lv}</b> ${D.elemBadgeHtml(h.elem)}
+          <b style="font-size:14px">${h.name} Lv.${existing.lv}</b>
+          ${D.elemBadgeHtml(h.elem)}
+          <span class="udRolePill">${h.role}・${dmgTag}</span>
           <span class="udSubStat">${statBrief}</span>
-          ${extraTags}
         </div>
         <button class="popClose" id="btnCloseUnitBar" type="button">✕</button>
       </div>
+      <div class="udSpecLine">🎯 ${specTxt}${extraTags ? `<div style="margin-top:3px;display:flex;gap:4px;flex-wrap:wrap">${extraTags}</div>` : ""}</div>
       <div class="udBtnRow">
         <button class="popActBtn up ${ok ? "canAfford" : "poor"}" data-cost="${upCost}" id="popUp" type="button">⬆️ 升等 💰${upCost}</button>
         ${h.isSupport
@@ -812,25 +878,42 @@
     document.getElementById("unitDockBar").classList.add("hidden");
     document.getElementById("marchNormalDock").classList.remove("hidden");
 
+    const cap = maxDeployCap();
+    const atCap = playerBoard.units.length >= cap;
+    if (atCap) {
+      UI.toast(`👥 已達上陣上限 ${cap}/${cap} 席！請點擊場上武將「⬆️ 升等」或「↩️ 撤退」替換！`);
+      clearSelection();
+      return;
+    }
     const roles = ["全部", "群攻", "碎盾", "破甲", "對空", "控場", "法師", "輔助"];
     const elems = ["全部", "fire", "ice", "wind", "earth", "thunder", "light"];
     const curFac = D.FACTIONS[save.faction] || D.FACTIONS.shu;
-    const facPool = D.heroes.filter(h => h.faction === curFac.id || h.faction === "neutral");
-    const list = facPool.filter(h => (popFilter === "全部" || h.role === popFilter) && (popElemFilter === "全部" || h.elem === popElemFilter));
+    const squadIds = getActiveSquadIds();
+    const basePool = popShowAll
+      ? D.heroes.filter(h => h.faction === curFac.id || h.faction === "neutral")
+      : squadIds.map(id => D.heroes.find(h => h.id === id)).filter(Boolean);
+    const list = popShowAll
+      ? basePool.filter(h => (popFilter === "全部" || h.role === popFilter) && (popElemFilter === "全部" || h.elem === popElemFilter))
+      : basePool;
     const countMap = {};
     playerBoard.units.forEach(u => { countMap[u.heroId] = (countMap[u.heroId] || 0) + 1; });
 
     const html = `
       <div class="popHead">
-        <span>🚩 ${curFac.name}點將（本國10將＋4客卿）</span>
-        <button class="popClose" id="btnPopClose" type="button">✕</button>
+        <span>🚩 ${curFac.name}精銳點將（席位 ${playerBoard.units.length}/${cap}）</span>
+        <div style="display:flex;gap:5px;align-items:center">
+          <button class="peBtn ${popShowAll ? "active" : ""}" id="btnTogglePopAll" type="button">${popShowAll ? "🎴 只看精銳" : "📖 全部本國"}</button>
+          <button class="popClose" id="btnPopClose" type="button">✕</button>
+        </div>
       </div>
-      <div class="popFilterRow">
-        ${roles.map(rl => `<button class="pfBtn ${popFilter === rl ? "active" : ""}" data-pf="${rl}" type="button">${rl}</button>`).join("")}
-      </div>
-      <div class="popElemRow">
-        ${elems.map(el => `<button class="peBtn ${popElemFilter === el ? "active" : ""}" data-pe="${el}" type="button">${el === "全部" ? "全屬" : D.ELEMENTS[el].ico + D.ELEMENTS[el].name}</button>`).join("")}
-      </div>
+      ${popShowAll ? `
+        <div class="popFilterRow">
+          ${roles.map(rl => `<button class="pfBtn ${popFilter === rl ? "active" : ""}" data-pf="${rl}" type="button">${rl}</button>`).join("")}
+        </div>
+        <div class="popElemRow">
+          ${elems.map(el => `<button class="peBtn ${popElemFilter === el ? "active" : ""}" data-pe="${el}" type="button">${el === "全部" ? "全屬" : D.ELEMENTS[el].ico + D.ELEMENTS[el].name}</button>`).join("")}
+        </div>
+      ` : ""}
       <div class="popHeroGrid">
         ${list.map(h => {
           const cnt = countMap[h.id] || 0;
@@ -857,6 +940,8 @@
     `;
     UI.showPopoverSmart(stageEl, tapY, html, (pop) => {
       UI.onTap(pop.querySelector("#btnPopClose"), clearSelection);
+      const togAll = pop.querySelector("#btnTogglePopAll");
+      if (togAll) UI.onTap(togAll, () => { popShowAll = !popShowAll; openCellPopover(c, r, tapY); });
       pop.querySelectorAll("[data-pf]").forEach(b => {
         UI.onTap(b, () => { popFilter = b.dataset.pf; openCellPopover(c, r, tapY); });
       });
@@ -868,13 +953,14 @@
           const h = D.heroes.find(x => x.id === btn.dataset.sum);
           const curCnt = playerBoard.units.filter(u => u.heroId === h.id).length;
           if (h.maxOnBoard && curCnt >= h.maxOnBoard) { UI.toast(`👑 ${h.name} 為傳說鬼神，全場限請 ${h.maxOnBoard} 尊！`); return; }
+          if (playerBoard.units.length >= maxDeployCap()) { UI.toast(`👥 已達上陣上限 ${maxDeployCap()} 席，請先升等或撤退！`); return; }
           if (playerBoard.gold < h.cost) { UI.toast("銅錢不足"); return; }
           playerBoard.gold -= h.cost; AUD.playSfx("coin");
           playerBoard.units.push({
             uid: Date.now() + Math.random(), heroId: h.id, c, r, lv: 1,
             isSupport: !!h.isSupport, demon: false, rage: 0, demonTimer: 0,
             hp: 320, maxHp: 320, ghostHp: 320, healFlash: 0, buffTimer: 0,
-            cdTimer: 0.15, solCd: h.isSupport ? 3 : 5, atkAnim: 0, atkDirX: 0, atkDirY: 0,
+            cdTimer: 0.15, solCd: h.isSupport ? 10 : 14, atkAnim: 0, atkDirX: 0, atkDirY: 0,
             facingLeft: false, spawnAnim: 1.0, dmgDealt: 0, soldier: null
           });
           recomputeBoardSynergies(playerBoard);
@@ -968,7 +1054,8 @@
     };
   }
 
-  function stepBoard(board, stage, dt, isPlayer) {
+  function stepBoard(board, stage, dt, isPlayer, realDt) {
+    const fxDt = realDt || dt;
     if (isPlayer && !board.running && save.autoWave && board.wave > 0 && board.wave < 20 && board.hp > 0) {
       board.autoNextTimer += dt;
       if (board.autoNextTimer >= 1.8) { launchNextWave(); return; }
@@ -980,13 +1067,18 @@
       if (board.spawnTimer <= 0) {
         board.spawnTimer = wd.spawnGap;
         const dMul = isPlayer ? activeDifficulty().mul : 1.0;
-        const eHp = Math.round(wd.hp * dMul);
-        const eSh = Math.round((wd.shield || 0) * dMul);
+        const isTrueBossUnit = wd.isBoss && board.spawnLeft === wd.count;
+        const baseUnitHp = wd.isBoss ? (isTrueBossUnit ? wd.hp : (wd.escortHp || Math.round(wd.hp * 0.28))) : wd.hp;
+        const eHp = Math.round(baseUnitHp * dMul);
+        const eSh = Math.round((isTrueBossUnit ? (wd.shield || 0) : (wd.isBoss ? Math.round((wd.shield || 0) * 0.35) : (wd.shield || 0))) * dMul);
         board.enemies.push({
           id: Math.random(), pathIdx: 0, hp: eHp, maxHp: eHp, ghostHp: eHp,
           shield: eSh, maxShield: eSh, armor: wd.armor, mdef: wd.mdef || 0, elem: wd.elem,
-          speed: wd.speed, flying: wd.flying, isBoss: wd.isBoss, isElite: wd.isElite, stealthed: false,
-          goldVal: wd.goldPerKill, isPvpSent: false, hitFlash: 0, hitShake: 0, shieldHit: 0, stun: 0, slowT: 0, vulnT: 0, shredT: 0
+          speed: isTrueBossUnit ? wd.speed : (wd.isBoss ? 0.66 : wd.speed),
+          flying: wd.flying, isBoss: isTrueBossUnit, isElite: wd.isElite || (wd.isBoss && !isTrueBossUnit),
+          stealthed: false, stealthTimer: 0,
+          goldVal: isTrueBossUnit ? wd.goldPerKill : (wd.isBoss ? 6 : wd.goldPerKill),
+          isPvpSent: false, hitFlash: 0, hitShake: 0, shieldHit: 0, stun: 0, slowT: 0, vulnT: 0, shredT: 0
         });
         board.spawnLeft--;
       }
@@ -1031,7 +1123,17 @@
       if (!u.soldier || !u.soldier.active) {
         if (board.running && (u.isSupport || (isPlayer && hasBarracks()))) {
           u.solCd -= dt;
-          if (u.solCd <= 0) { spawnSoldier(board, u, stage); u.solCd = u.isSupport ? 22 : 26; }
+          if (u.solCd <= 0) {
+            const activeLogi = board.units.filter(x => x.isSupport && x.soldier && x.soldier.active).length;
+            const activeCombat = board.units.filter(x => !x.isSupport && x.soldier && x.soldier.active).length;
+            const canSpawnNow = u.isSupport ? (activeLogi < 1) : (activeCombat < 2);
+            if (canSpawnNow) {
+              spawnSoldier(board, u, stage);
+              u.solCd = u.isSupport ? 36 : 42;
+            } else {
+              u.solCd = 1.5;
+            }
+          }
         }
       } else {
         const s = u.soldier;
@@ -1242,7 +1344,7 @@
                 text: txtStr, color: txtCol,
                 big: isStrongHit || u.demon || !!snipeTag,
                 isStrong: isStrongHit, isCrit: crit, isWeak: isWeakHit,
-                life: (crit || isStrongHit) ? 0.74 : 0.52
+                life: (crit || isStrongHit) ? 1.65 : 1.35
               });
             }
           }
@@ -1266,14 +1368,26 @@
       const inMud = !e.flying && !!(stage.special && stage.special.mud && stage.special.mud.includes(tileKey));
       const inBush = !e.flying && !!(stage.special && stage.special.bush && stage.special.bush.includes(tileKey));
       if (inBush) {
+        if ((e.stealthTimer || 0) <= 0.2) {
+          board.fxTexts.push({ cx: curC, cy: curR, ox: 0, oy: -20, text: "🌿潛行!", color: "#80ffb8", big: false, isCrit: false, life: 1.1 });
+        }
+        e.stealthTimer = 2.6;
+      } else if ((e.stealthTimer || 0) > 0) {
+        e.stealthTimer = Math.max(0, e.stealthTimer - dt);
+      }
+      if ((e.stealthTimer || 0) > 0) {
         const revealed = board.units.some(u => {
           const uh = D.heroes.find(x => x.id === u.heroId);
           if (!uh) return false;
           const distU = Math.hypot(curC - u.c, curR - u.r);
           const uDrum = !!(stage.special && stage.special.drum && stage.special.drum.includes(`${u.c},${u.r}`));
-          const solReveal = u.soldier && u.soldier.active && Math.abs(u.soldier.pathIdx - e.pathIdx) < 1.2;
-          return solReveal || (distU <= 2.1 && !uh.isRangedPhys) || (uDrum && distU <= 3.0);
+          const solReveal = u.soldier && u.soldier.active && Math.abs(u.soldier.pathIdx - e.pathIdx) < 0.85;
+          return solReveal || (distU <= 1.25 && !uh.isRangedPhys) || (uDrum && distU <= 2.35);
         });
+        if (e.stealthed && revealed) {
+          board.fxTexts.push({ cx: curC, cy: curR, ox: 0, oy: -22, text: "👁️破隱!", color: "#ffe078", big: true, isCrit: false, life: 1.1 });
+          e.stealthTimer = 0;
+        }
         e.stealthed = !revealed;
       } else {
         e.stealthed = false;
@@ -1303,7 +1417,7 @@
     }
 
     for (let i = board.vfx.length - 1; i >= 0; i--) { board.vfx[i].life -= dt; if (board.vfx[i].life <= 0) board.vfx.splice(i, 1); }
-    for (let i = board.fxTexts.length - 1; i >= 0; i--) { board.fxTexts[i].oy -= 22 * dt; board.fxTexts[i].life -= dt; if (board.fxTexts[i].life <= 0) board.fxTexts.splice(i, 1); }
+    for (let i = board.fxTexts.length - 1; i >= 0; i--) { board.fxTexts[i].oy -= 13 * fxDt; board.fxTexts[i].life -= fxDt; if (board.fxTexts[i].life <= 0) board.fxTexts.splice(i, 1); }
 
     // 戰敗結算（16:9 柴犬外送員結算插畫＋戰術診斷，直接結算無多餘劇情）
     if (isPlayer && board.running && board.hp <= 0) {
@@ -1322,6 +1436,7 @@
     if (board.running && board.spawnLeft === 0 && board.enemies.length === 0) {
       board.running = false;
       if (isPlayer) {
+        if (board.wave < 20) board.gold += 18;
         const msKey = "w" + board.wave;
         if (stage.rewards && stage.rewards[msKey] && !board.claimedMilestones[msKey]) {
           board.claimedMilestones[msKey] = true;
@@ -2276,74 +2391,163 @@
         </div>
       `;
     } else if (tab === "wiki") {
-      content = `<div class="glossGrid">${D.ENCYCLOPEDIA.map(e => `<div class="glossCard"><small style="color:#9beeff">${e.cat}</small><h4>${e.name}</h4><div>${e.desc}</div></div>`).join("")}</div>`;
+      content = `
+        <div class="devCard">
+          <div class="devSecTitle"><span>🔥 五元素相剋循環表</span><small style="color:#86ffbd">打對 1.50× · 被剋 0.58×</small></div>
+          <div style="font-size:13.5px;font-weight:900;text-align:center;padding:6px;background:rgba(0,0,0,0.35);border-radius:10px;color:#ffe699">
+            🔥火 ▶ ❄️冰 ▶ 🌪️風 ▶ 🪨岩 ▶ ⚡雷 ▶ 🔥火
+          </div>
+          <table class="wikiTable">
+            <tr><th>我方屬性</th><th>剋制 (1.50× 霓虹大字)</th><th>被剋 (0.58× 灰字▼)</th></tr>
+            <tr><td>🔥 火</td><td>❄️ 冰</td><td>⚡ 雷</td></tr>
+            <tr><td>❄️ 冰</td><td>🌪️ 風</td><td>🔥 火</td></tr>
+            <tr><td>🌪️ 風</td><td>🪨 岩</td><td>❄️ 冰</td></tr>
+            <tr><td>🪨 岩</td><td>⚡ 雷</td><td>🌪️ 風</td></tr>
+            <tr><td>⚡ 雷</td><td>🔥 火</td><td>🪨 岩</td></tr>
+          </table>
+        </div>
+
+        <div class="devCard">
+          <div class="devSecTitle"><span>🌋 10 大相鄰元素合成表</span><small style="color:#b8ae99">上下左右相鄰自動生效</small></div>
+          <table class="wikiTable">
+            <tr><th>組合</th><th>合成元素</th><th>實戰效果</th></tr>
+            ${Object.entries(D.ELEM_COMBOS).map(([k, cb]) => {
+              const [e1, e2] = k.split("+");
+              return `<tr><td>${D.ELEMENTS[e1].ico}+${D.ELEMENTS[e2].ico}</td><td><b>${cb.ico}${cb.name}</b></td><td style="color:#ded3bc">${cb.desc.split("：")[1] || cb.desc}</td></tr>`;
+            }).join("")}
+          </table>
+        </div>
+
+        <div class="glossGrid">
+          ${D.ENCYCLOPEDIA.map(e => `<div class="glossCard"><small style="color:#9beeff">${e.cat}</small><h4>${e.name}</h4><div>${e.desc}</div></div>`).join("")}
+        </div>
+      `;
     } else {
       if (!devUnlocked) {
         content = `
-          <div class="cardPanel">
-            <b>🛠️ 開發者測試模式（輸入密碼解鎖）</b>
-            <div style="display:flex;gap:8px;margin-top:8px">
+          <div class="devCard">
+            <div class="devSecTitle"><span>🛠️ 開發者主控台（輸入密碼解鎖）</span></div>
+            <div style="display:flex;gap:8px;margin-top:6px">
               <input id="devPwdIn" class="devInput" type="password" inputmode="numeric" placeholder="輸入密碼">
-              <button id="btnDevUnlock" class="mBtn amber" type="button">解鎖</button>
+              <button id="btnDevUnlock" class="mBtn amber" type="button">🔓 解鎖</button>
             </div>
           </div>
         `;
       } else {
-        content = `
-          <div class="cardPanel">
-            <b>🔓 開發者模式（密碼 888 已解鎖）</b>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
-              <button id="devClearWave" class="mBtn danger" type="button">💥 一鍵全清(秒清本波)</button>
-              <button id="devWinStage" class="mBtn jade" type="button">🏆 一鍵秒通本關</button>
-              <button id="devGold" class="mBtn amber" type="button">+💰2000 銅錢</button>
-              <button id="devRes" class="mBtn jade" type="button">+全村資源＆軍功</button>
-              <button id="devAllBp" class="mBtn purple" type="button">📜 解鎖全部製作圖</button>
-              <button id="devMaxLife" class="mBtn purple" type="button">✨ 全生活技能滿級</button>
-              <button id="devMaxLand" class="mBtn" type="button">🌲 解鎖 32×32 全圖</button>
-              <button id="devTestDelivery" class="mBtn amber" type="button">🛵 召喚外送員送剋屬便當</button>
-              <button id="devEvKakashi" class="mBtn purple" type="button">🍥 測試：卡卡西通靈</button>
-              <button id="devEvGroom" class="mBtn" type="button">🚐 測試：美容車</button>
-              <button id="devEvBell" class="mBtn" type="button">🔔 測試：神秘門鈴</button>
-              <button id="devPrevVic" class="mBtn jade" type="button">🏆 預覽勝利結算</button>
-              <button id="devPrevDef" class="mBtn" type="button">😭 預覽戰敗結算</button>
-              <button id="devLock" class="mBtn danger" type="button">🔒 鎖定</button>
-            </div>
-          </div>
-          <div class="cardPanel" style="border-color:#ffd866">
-            <b>🎁 開發者賜寶系統（直接穿給武將 ／ 指定主公專屬禮包碼）</b>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px">
-              <select id="devGiftHero" class="devInput" style="font-size:12px">
-                ${D.heroes.map(h => `<option value="${h.id}">${h.isSupport ? "👑" : ""}${h.fullName} (${D.FACTIONS[h.faction] ? D.FACTIONS[h.faction].seal : "客"})</option>`).join("")}
-              </select>
-              <select id="devGiftEquip" class="devInput" style="font-size:12px">
-                ${D.EQUIP_TEMPLATES.map(t => `<option value="${t.id}">${t.ico}${t.name} [${D.EQUIP_SLOTS[t.slot].name}]</option>`).join("")}
-              </select>
-            </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;align-items:center">
-              <select id="devGiftStar" class="devInput" style="width:92px;flex:none;font-size:12px">
-                <option value="5">★5 滿星</option>
-                <option value="3">★3 精煉</option>
-                <option value="1">★1 基礎</option>
-              </select>
-              <button id="btnDevGiveHeroEq" class="mBtn amber" type="button">⚔️ 直接賜予並穿上</button>
-              <button id="btnDevGiveFullSet" class="mBtn purple" type="button">👑 賜予全套★5神裝</button>
-            </div>
-            <div style="display:flex;gap:6px;margin-top:8px;align-items:center">
-              <input id="devGiftLordName" class="devInput" type="text" placeholder="輸入特定主公名號（如朋友名字）" value="${save.playerName || ""}">
-              <button id="btnDevGenGiftCode" class="mBtn jade" style="flex:none" type="button">✉️ 生成賜寶碼</button>
-            </div>
-            <input id="devGiftCodeOut" class="devInput" type="text" readonly placeholder="生成的專屬賜寶碼會顯示在此，複製給該主公兌換" style="margin-top:6px;font-size:11.5px;color:#86ffbd">
-          </div>
-          <div class="cardPanel" style="border-color:#80f0bd">
-            <div class="cardRow">
-              <b>🧪 全系統12項＋非常理破壞實測</b>
-              <div style="display:flex;gap:5px">
-                <button id="btnRunAutoTest" class="mBtn jade" type="button">▶ 跑自動測試</button>
-                <button id="btnCopyReport" class="mBtn amber" type="button">📋 複製心得貼給AI</button>
+        const isOnline = NET && NET.isOnline();
+        const peerNm = isOnline ? (NET.getState().peerName || "同事") : "";
+        let subHtml = "";
+        if (devSubTab === "battle") {
+          subHtml = `
+            <div class="devCard">
+              <div class="devSecTitle">
+                <span>⚡ 戰場即時指令</span>
+                <small style="color:${isOnline ? "#7fffc4" : "#b8ae99"}">${isOnline ? "同步影響同房同事" : "僅作用於本機"}</small>
+              </div>
+              <div class="devGrid2">
+                <button id="devClearWave" class="devTileBtn danger" type="button"><b>💥 一鍵全清</b><small>秒清本波${isOnline ? "＋同步清同事盤" : ""}</small></button>
+                <button id="devWinStage" class="devTileBtn jade" type="button"><b>🏆 秒通本關</b><small>直跳凱旋${isOnline ? "＋同事同贏" : ""}</small></button>
+                <button id="devGold" class="devTileBtn amber" type="button"><b>💰 +2000 銅錢</b><small>立即補足本場軍費</small></button>
+                <button id="devTestDelivery" class="devTileBtn amber" type="button"><b>🛵 召喚外送便當</b><small>自動偵測最弱屬性+25%</small></button>
               </div>
             </div>
-            <textarea id="devReportBox" class="reportArea" readonly placeholder="點擊「▶ 跑自動測試」，極速跑完 12 項系統檢核 ＋ 7組玩家(含純輔助/貼臉弓手/複製人/單核呂布) 20波實測..."></textarea>
+          `;
+        } else if (devSubTab === "gift") {
+          subHtml = `
+            <div class="devCard">
+              <div class="devSecTitle"><span>⚔️ 直接賜寶給武將 ／ 線上空投同事</span></div>
+              <label class="devFieldLabel">1. 選擇目標武將（或三國主公）</label>
+              <select id="devGiftHero" class="devSelectFull">
+                ${D.heroes.map(h => `<option value="${h.id}">${h.isSupport ? "👑" : ""}${h.fullName}（${D.FACTIONS[h.faction] ? D.FACTIONS[h.faction].name : "客卿"}・${h.role}）</option>`).join("")}
+              </select>
+              <label class="devFieldLabel">2. 選擇神兵／搞笑裝備與星級</label>
+              <select id="devGiftEquip" class="devSelectFull">
+                ${D.EQUIP_TEMPLATES.map(t => `<option value="${t.id}">${t.ico} ${t.name}［${D.EQUIP_SLOTS[t.slot].name}］</option>`).join("")}
+              </select>
+              <div style="margin-top:7px">
+                <select id="devGiftStar" class="devSelectFull">
+                  <option value="5">★★★★★（★5 滿星神兵）</option>
+                  <option value="3">★★★（★3 精煉裝備）</option>
+                  <option value="1">★（★1 基礎裝備）</option>
+                </select>
+              </div>
+              <div class="devGrid2" style="margin-top:9px">
+                <button id="btnDevGiveHeroEq" class="devTileBtn amber" type="button"><b>⚔️ 賜予並穿上</b><small>直接配給上方所選角色</small></button>
+                <button id="btnDevGiveFullSet" class="devTileBtn purple" type="button"><b>👑 全套★5神裝</b><small>四部位一次配齊滿星</small></button>
+              </div>
+              ${isOnline ? `
+                <button id="btnDevSendPeerEq" class="mBtn jade" style="width:100%;margin-top:8px" type="button">⚡ 立即空投此神兵給同房好友【${peerNm}】</button>
+              ` : `<div style="font-size:11.5px;color:#b8ae99;margin-top:7px">💡 提示：與同事開房連線中時，此處會出現「⚡ 一鍵即時空投神兵給同事」按鈕！</div>`}
+            </div>
+
+            <div class="devCard">
+              <div class="devSecTitle"><span>✉️ 離線賜寶給特定主公（綁定名號）</span></div>
+              <label class="devFieldLabel">輸入對方主公名號（留空則任何主公皆可領）</label>
+              <input id="devGiftLordName" class="devSelectFull" type="text" placeholder="例如：同事的主公名稱" value="${save.playerName || ""}">
+              <div class="shareRow">
+                <button id="btnDevGenGiftCode" class="mBtn amber" type="button">✉️ 生成碼</button>
+                <button id="btnDevShareGiftLine" class="mBtn line" type="button">💬 LINE傳</button>
+                <button id="btnDevShareGiftSys" class="mBtn jade" type="button">📲 藍牙分享</button>
+              </div>
+              <input id="devGiftCodeOut" class="devSelectFull" type="text" readonly placeholder="點「生成碼」後會顯示在此" style="margin-top:7px;font-size:12px;color:#86ffbd">
+            </div>
+
+            <div class="devCard">
+              <div class="devSecTitle"><span>🏡 犬村資源與進度一鍵滿配</span></div>
+              <div class="devGrid2">
+                <button id="devRes" class="devTileBtn jade" type="button"><b>📦 全村資源＆軍功</b><small>🪵+400 🍖+400 🔩+250 🎖️+15</small></button>
+                <button id="devAllBp" class="devTileBtn purple" type="button"><b>📜 全套製作圖</b><small>解鎖全部神兵圖紙</small></button>
+                <button id="devMaxLife" class="devTileBtn purple" type="button"><b>✨ 生活技能滿級</b><small>神匠／廚神／大宗師</small></button>
+                <button id="devMaxLand" class="devTileBtn" type="button"><b>🌲 32×32 全拓荒</b><small>立即展開全部封地</small></button>
+              </div>
+            </div>
+          `;
+        } else if (devSubTab === "event") {
+          subHtml = `
+            <div class="devCard">
+              <div class="devSecTitle"><span>🎭 搞笑事件與結算畫面預覽</span></div>
+              <div class="devGrid2">
+                <button id="devEvKakashi" class="devTileBtn purple" type="button"><b>🍥 卡卡西通靈</b><small>預覽白髮忍者亂入插畫</small></button>
+                <button id="devEvGroom" class="devTileBtn" type="button"><b>🚐 行動美容車</b><small>預覽爆炸頭貴賓事件</small></button>
+                <button id="devEvBell" class="devTileBtn" type="button"><b>🔔 神秘門鈴</b><small>預覽全村狂吠嚇鼠賊</small></button>
+                <button id="devPrevVic" class="devTileBtn jade" type="button"><b>🏆 勝利大字報</b><small>預覽 MVP 不對稱結算</small></button>
+                <button id="devPrevDef" class="devTileBtn danger" type="button"><b>😭 戰敗結算頁</b><small>預覽柴犬慰問與診斷</small></button>
+                <button id="devLock" class="devTileBtn danger" type="button"><b>🔒 鎖定開發者</b><small>立即登出 888 權限</small></button>
+              </div>
+            </div>
+          `;
+        } else {
+          subHtml = `
+            <div class="devCard" style="border-color:#80f0bd">
+              <div class="devSecTitle">
+                <span>🧪 全系統＋5位QA評審實測</span>
+                <div style="display:flex;gap:5px">
+                  <button id="btnRunAutoTest" class="mBtn jade" type="button">▶ 跑測試</button>
+                  <button id="btnCopyReport" class="mBtn amber" type="button">📋 複製</button>
+                </div>
+              </div>
+              <textarea id="devReportBox" class="reportArea" style="height:240px" readonly placeholder="點擊「▶ 跑測試」，跑完 12 項系統檢核 ＋ 5 位 QA 評審 100 分制 ＋ 42 組 20 波實測..."></textarea>
+            </div>
+          `;
+        }
+
+        content = `
+          <div class="devConsoleHead">
+            <div>
+              <b style="font-size:14px;color:#ffe599">🛠️ 開發者主控台</b>
+              <div style="margin-top:3px">
+                <span class="devOnlineBadge ${isOnline ? "on" : "off"}">${isOnline ? `🟢 同房好友：${peerNm}` : "⚪ 單機模式（連線中可直控同房）"}</span>
+              </div>
+            </div>
+            <button id="devLockTop" class="mBtn danger" type="button">🔒</button>
           </div>
+          <div class="devSubNav">
+            <button class="devNavBtn ${devSubTab === "battle" ? "active" : ""}" data-dsub="battle" type="button">⚡ 戰場</button>
+            <button class="devNavBtn ${devSubTab === "gift" ? "active" : ""}" data-dsub="gift" type="button">🎁 賜寶</button>
+            <button class="devNavBtn ${devSubTab === "event" ? "active" : ""}" data-dsub="event" type="button">🎭 事件</button>
+            <button class="devNavBtn ${devSubTab === "qa" ? "active" : ""}" data-dsub="qa" type="button">🧪 實測</button>
+          </div>
+          ${subHtml}
         `;
       }
     }
@@ -2382,11 +2586,15 @@
       const pwdInp = body.querySelector("#devPwdIn");
       if (pwdInp) pwdInp.addEventListener("keydown", (e) => { if (e.key === "Enter") tryDevUnlock(); });
       if (devUnlocked) {
+        body.querySelectorAll("[data-dsub]").forEach(b => UI.onTap(b, () => { devSubTab = b.dataset.dsub; openSettingsModal("dev"); }));
+        bind("#devLockTop", () => { devUnlocked = false; openSettingsModal("dev"); });
+        bind("#devLock", () => { devUnlocked = false; openSettingsModal("dev"); });
+
         bind("#devClearWave", () => {
           if (screen !== "march") { UI.toast("請先進入出征戰場再按一鍵全清！"); return; }
           const st = activeStage();
           let killed = playerBoard.enemies.length + playerBoard.spawnLeft;
-          const bonusGold = killed * 5;
+          const bonusGold = killed * 4;
           playerBoard.enemies.forEach(e => {
             const [ec, er] = st.path[Math.min(st.path.length - 1, Math.floor(e.pathIdx))];
             playerBoard.vfx.push({ kind: "demonBurst", c2: ec, r2: er, color: "#ffe066", life: 0.4, maxLife: 0.4 });
@@ -2398,9 +2606,14 @@
             playerBoard.wave++;
             playerBoard.running = true;
           }
+          let syncMsg = "";
+          if (NET && NET.isOnline()) {
+            NET.send({ type: "dev_clear_wave", from: save.playerName || "開發者主公" });
+            syncMsg = "（已同步幫同事清場！）";
+          }
           AUD.playSfx("crit");
           UI.closeModal();
-          UI.toast(`💥 一鍵全清！消滅 ${killed} 敵並收 💰+${bonusGold}`);
+          UI.toast(`💥 一鍵全清！消滅 ${killed} 敵並收 💰+${bonusGold}${syncMsg}`);
           renderHudAndDocks(true);
         });
         bind("#devWinStage", () => {
@@ -2409,6 +2622,7 @@
           playerBoard.enemies = [];
           playerBoard.spawnLeft = 0;
           playerBoard.running = true;
+          if (NET && NET.isOnline()) NET.send({ type: "dev_win_stage", from: save.playerName || "開發者主公" });
           UI.closeModal();
           UI.toast("🏆 已觸發本關秒通凱旋結算！");
         });
@@ -2423,7 +2637,7 @@
           if (!save.equipped[h.id]) save.equipped[h.id] = { weapon: null, armor: null, mount: null, trinket: null };
           save.equipped[h.id][item.slot] = item.uid;
           persist(); AUD.playSfx("forge"); renderHudAndDocks(true);
-          UI.toast(`🎁 已將【${item.ico}${item.name} ★${item.star}】直接賜予並穿在 ${h.fullName} 身上！`);
+          UI.toast(`🎁 已將【${item.ico}${item.name} ★${item.star}】賜予並穿在 ${h.fullName} 身上！`);
         });
         bind("#btnDevGiveFullSet", () => {
           const hid = body.querySelector("#devGiftHero").value;
@@ -2437,17 +2651,38 @@
             save.equipped[h.id][sl] = it.uid;
           });
           persist(); AUD.playSfx("forge"); renderHudAndDocks(true);
-          UI.toast(`👑 已賜予 ${h.fullName} 全套 ★5 頂級神裝並穿戴完畢！`);
+          UI.toast(`👑 已賜予 ${h.fullName} 全套 ★5 頂級神裝！`);
         });
-        bind("#btnDevGenGiftCode", async () => {
+        bind("#btnDevSendPeerEq", () => {
+          if (!NET || !NET.isOnline()) { UI.toast("目前未與好友連線！"); return; }
+          const tid = body.querySelector("#devGiftEquip").value;
+          const star = Number(body.querySelector("#devGiftStar").value) || 5;
+          const tpl = D.EQUIP_TEMPLATES.find(t => t.id === tid) || D.EQUIP_TEMPLATES[0];
+          NET.send({ type: "dev_gift_item", tplId: tpl.id, star, from: save.playerName || "開發者主公" });
+          AUD.playSfx("forge");
+          UI.toast(`⚡ 已即時空投【${tpl.ico}${tpl.name} ★${star}】給同房好友【${NET.getState().peerName}】！`);
+        });
+        const genGift = () => {
           const lord = (body.querySelector("#devGiftLordName").value || "").trim();
           const tid = body.querySelector("#devGiftEquip").value;
           const star = Number(body.querySelector("#devGiftStar").value) || 5;
           const code = encodeLordGift(lord, tid, star);
           const outEl = body.querySelector("#devGiftCodeOut");
-          outEl.value = code;
-          try { await navigator.clipboard.writeText(code); UI.toast(`✉️ 已生成並複製給【${lord || "任意主公"}】的專屬賜寶碼！`); }
-          catch (e) { outEl.select(); UI.toast(`✉️ 已生成給【${lord || "任意主公"}】的賜寶碼！`); }
+          if (outEl) outEl.value = code;
+          return { lord, code };
+        };
+        bind("#btnDevGenGiftCode", async () => {
+          const { lord, code } = genGift();
+          try { await navigator.clipboard.writeText(code); UI.toast(`✉️ 已生成並複製給【${lord || "任意主公"}】的賜寶碼！`); }
+          catch (e) { UI.toast(`✉️ 已生成給【${lord || "任意主公"}】的賜寶碼！`); }
+        });
+        bind("#btnDevShareGiftLine", () => {
+          const { lord, code } = genGift();
+          UI.shareInvite("《真•犬國無雙》專屬賜寶碼", `🎁 送給主公【${lord || "好友"}】的專屬神兵賜寶碼（進 ⚙️設定 → 🎁賜寶碼 領取）：\n${code}`, "", true);
+        });
+        bind("#btnDevShareGiftSys", () => {
+          const { lord, code } = genGift();
+          UI.shareInvite("《真•犬國無雙》專屬賜寶碼", `🎁 送給主公【${lord || "好友"}】的專屬神兵賜寶碼（進 ⚙️設定 → 🎁賜寶碼 領取）：\n${code}`, "", false);
         });
         bind("#devGold", () => { playerBoard.gold += 2000; renderHudAndDocks(true); UI.toast("💰+2000 銅錢"); });
         bind("#devRes", () => { save.res.wood += 400; save.res.meat += 400; save.res.iron += 250; save.res.fur += 30; save.res.medals += 15; save.res.forgeTickets += 3; persist(); renderHudAndDocks(true); UI.toast("📦 全村資源＆軍功已補滿！"); });
@@ -2468,10 +2703,9 @@
         bind("#devEvBell", () => { UI.closeModal(); openFunnyEventModal("doorbell"); });
         bind("#devPrevVic", () => { UI.closeModal(); openVictoryResultModal(activeStage(), 19, { wood: 144, meat: 118, iron: 67, blueprints: ["🐉青龍真焰偃月刀"] }); });
         bind("#devPrevDef", () => { UI.closeModal(); openDefeatResultModal(activeStage(), 12, 9, "ice", { wood: 48, meat: 40, iron: 23, blueprints: ["🔱龍膽亮銀槍"] }); });
-        bind("#devLock", () => { devUnlocked = false; openSettingsModal("dev"); });
         bind("#btnRunAutoTest", () => {
           const box = body.querySelector("#devReportBox");
-          try { box.value = AT.runFullReport(); UI.toast("✅ 12項系統＋非常理實測完成！"); }
+          try { box.value = AT.runFullReport(); UI.toast("✅ 12項系統＋5位QA實測完成！"); }
           catch (err) { box.value = "測試發生例外：" + (err && err.message ? err.message : String(err)); }
         });
         bind("#btnCopyReport", async () => {
@@ -2569,6 +2803,30 @@
           renderHudAndDocks(true);
         } else if (msg.type === "emote") {
           UI.toast(`📣 【${NET.getState().peerName}】：${msg.text || "衝啊！"}`);
+        } else if (msg.type === "dev_clear_wave") {
+          const st = activeStage();
+          const kCnt = playerBoard.enemies.length + playerBoard.spawnLeft;
+          playerBoard.enemies.forEach(e => {
+            const [ec, er] = st.path[Math.min(st.path.length - 1, Math.floor(e.pathIdx))];
+            playerBoard.vfx.push({ kind: "demonBurst", c2: ec, r2: er, color: "#ffe066", life: 0.45, maxLife: 0.45 });
+          });
+          playerBoard.enemies = [];
+          playerBoard.spawnLeft = 0;
+          playerBoard.gold += kCnt * 4;
+          AUD.playSfx("crit");
+          UI.toast(`⚡ 同房開發者【${msg.from || "主公"}】發動神雷全清！已消滅你場上 ${kCnt} 敵！`);
+          renderHudAndDocks(true);
+        } else if (msg.type === "dev_win_stage") {
+          playerBoard.wave = 20;
+          playerBoard.enemies = [];
+          playerBoard.spawnLeft = 0;
+          playerBoard.running = true;
+          UI.toast(`🏆 同房開發者【${msg.from || "主公"}】啟動全隊秒通！`);
+        } else if (msg.type === "dev_gift_item") {
+          const item = createSpecificEquip(msg.tplId, msg.star || 5);
+          save.bag.unshift(item);
+          persist(); AUD.playSfx("forge"); renderHudAndDocks(true);
+          UI.toast(`🎁 收到好友【${msg.from || "主公"}】即時空投神兵【${item.ico}${item.name} ★${item.star}】已入倉庫！`, 5500);
         } else if (msg.type === "defeat") {
           if (battleMode === "pvp") {
             UI.toast(`🏆 對手【${NET.getState().peerName}】防線失守，你贏得連線 PK 勝利！`);
@@ -2603,9 +2861,13 @@
         <b>🏠 當房主：建立好友房間</b>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px">
           <button id="btnMpHost" class="mBtn jade" style="flex:1" type="button">🏠 建立 4 碼房間</button>
-          <button id="btnMpCopyLink" class="mBtn amber hidden" type="button">🔗 複製邀請連結</button>
         </div>
         <div id="mpRoomBox" style="margin-top:8px;font-size:13px;font-weight:900;color:#ffe084"></div>
+        <div id="mpShareRow" class="shareRow hidden">
+          <button id="btnMpShareLine" class="mBtn line" type="button">💬 LINE分享</button>
+          <button id="btnMpShareSys" class="mBtn jade" type="button">📲 藍牙/分享</button>
+          <button id="btnMpCopyLink" class="mBtn amber" type="button">🔗 複製</button>
+        </div>
       </div>
       <div class="cardPanel">
         <b>🔗 當房客：輸入朋友的 4 碼房號加入</b>
@@ -2634,11 +2896,16 @@
       UI.onTap(body.querySelector("#btnMpHost"), async () => {
         try {
           const code = await NET.hostRoom(mode, { name: save.playerName || "主公", faction: save.faction, stageIdx: save.stageIdx, diffId: save.diffId });
-          roomBox.innerHTML = `房號：<span style="font-size:24px;letter-spacing:3px;color:#86ffbd">${code}</span>（等待好友加入…）`;
-          copyBtn.classList.remove("hidden");
+          roomBox.innerHTML = `房號：<span style="font-size:26px;letter-spacing:3px;color:#86ffbd">${code}</span>（等待好友加入…）`;
+          const shRow = body.querySelector("#mpShareRow");
+          if (shRow) shRow.classList.remove("hidden");
+          const url = NET.buildInviteUrl(code, mode);
+          const invText = `🐾《真•犬國無雙》${isPvp ? "雙人 PK" : "雙人合作"}開房啦！房號：${code}，點連結直接進房開打！`;
+          UI.onTap(body.querySelector("#btnMpShareLine"), () => UI.shareInvite("真•犬國無雙 好友對戰邀請", invText, url, true));
+          UI.onTap(body.querySelector("#btnMpShareSys"), () => UI.shareInvite("真•犬國無雙 好友對戰邀請", invText, url, false));
           UI.onTap(copyBtn, async () => {
-            const url = NET.buildInviteUrl(code, mode);
-            try { await navigator.clipboard.writeText(url); UI.toast("🔗 已複製好友邀請連結，直接貼到 LINE 給朋友！"); }
+            try { await navigator.clipboard.writeText(`${invText}
+${url}`); UI.toast("🔗 已複製邀請文字與連結！"); }
             catch (e) { UI.toast(`請把房號 ${code} 告訴朋友！`); }
           });
         } catch (err) {
@@ -2806,13 +3073,13 @@
     timeSec += dt;
 
     const st = activeStage();
-    stepBoard(playerBoard, st, dt, true);
+    stepBoard(playerBoard, st, dt, true, rawDt);
     if (battleMode !== "solo") {
       if (NET && NET.isOnline()) {
         netSyncTimer += rawDt;
         if (netSyncTimer >= 0.25) { netSyncTimer = 0; sendBoardSnapshot(); }
       } else {
-        stepBoard(partnerBoard, st, dt, false);
+        stepBoard(partnerBoard, st, dt, false, rawDt);
       }
     }
     stepVillage(rawDt);

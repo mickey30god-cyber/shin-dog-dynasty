@@ -163,17 +163,17 @@ window.SHIN_AUTOTEST = (function () {
 
     let cfg;
     if (persona === "novice") {
-      cfg = { label: "🐣 新手玩家（裸裝無兵營・隨意擺放）", metaAtk: 0, metaSpd: 0, metaCrit: 0, metaElem: 0, metaShield: 0, metaBoss: 0, hasBarracks: false, bentoPct: 0, useDemon: false, maxLv: 2, maxUnits: 7, roster: customRoster || ["guanyu", "zhangfei", "zhuge", "huangzhong"], spotsUse: spots.slice(Math.floor(spots.length / 4)) };
+      cfg = { label: "🐣 新手玩家（裸裝無兵營・隨意擺放）", metaAtk: 0, metaSpd: 0, metaCrit: 0, metaElem: 0, metaShield: 0, metaBoss: 0, hasBarracks: false, bentoPct: 0, useDemon: false, maxLv: 2, maxUnits: 5, roster: customRoster || ["guanyu", "zhangfei", "zhuge", "huangzhong"], spotsUse: spots.slice(Math.floor(spots.length / 4)) };
     } else if (persona === "mid") {
-      cfg = { label: "⚔️ 中級玩家（蓋兵營・基礎製作圖裝・元素合成）", metaAtk: 2, metaSpd: 0.12, metaCrit: 0.06, metaElem: 0.08, metaShield: 0.15, metaBoss: 0.10, hasBarracks: true, bentoPct: 0, useDemon: true, maxLv: 4, maxUnits: 9, roster: customRoster || ["guanyu", "zhaoyun", "pangtong", "machao", "liubei", "zhuge", "huangzhong", "zhangfei"], spotsUse: spots };
+      cfg = { label: "⚔️ 中級玩家（蓋兵營・基礎製作圖裝・元素合成）", metaAtk: 2, metaSpd: 0.12, metaCrit: 0.06, metaElem: 0.08, metaShield: 0.15, metaBoss: 0.10, hasBarracks: true, bentoPct: 0, useDemon: true, maxLv: 5, maxUnits: 6, roster: customRoster || ["guanyu", "zhaoyun", "pangtong", "machao", "liubei", "zhuge", "huangzhong", "zhangfei"], spotsUse: spots };
     } else if (persona === "pro") {
-      cfg = { label: "👑 專業玩家（本國滿配羈絆＋客卿・動態便當）", metaAtk: 5, metaSpd: 0.24, metaCrit: 0.14, metaElem: 0.22, metaShield: 0.28, metaBoss: 0.25, hasBarracks: true, bentoPct: 0.20, useDemon: true, maxLv: 6, maxUnits: 10, roster: customRoster || ["guanyu", "zhaoyun", "pangtong", "machao", "liubei", "zhuge", "huangzhong", "zhangfei", "lubu", "weiyan"], spotsUse: spots };
+      cfg = { label: "👑 專業玩家（本國滿配羈絆＋客卿・動態便當）", metaAtk: 5, metaSpd: 0.24, metaCrit: 0.14, metaElem: 0.22, metaShield: 0.28, metaBoss: 0.25, hasBarracks: true, bentoPct: 0.20, useDemon: true, maxLv: 7, maxUnits: 6, roster: customRoster || ["guanyu", "zhaoyun", "pangtong", "machao", "liubei", "zhuge", "huangzhong", "zhangfei", "lubu", "weiyan"], spotsUse: spots };
     } else if (persona === "breaker_support_only") {
-      cfg = { label: "🤪 非常理A（全場純輔助主公/華佗・0輸出硬磨）", metaAtk: 5, metaSpd: 0.20, metaCrit: 0.10, metaElem: 0, metaShield: 0, metaBoss: 0, hasBarracks: true, bentoPct: 0.20, useDemon: false, maxLv: 6, maxUnits: 8, roster: ["liubei", "caocao", "sunquan", "huatuo"], spotsUse: spots };
+      cfg = { label: "🤪 非常理A（全場純輔助主公/華佗・0輸出硬磨）", metaAtk: 5, metaSpd: 0.20, metaCrit: 0.10, metaElem: 0, metaShield: 0, metaBoss: 0, hasBarracks: true, bentoPct: 0.20, useDemon: false, maxLv: 6, maxUnits: 6, roster: ["liubei", "caocao", "sunquan", "huatuo"], spotsUse: spots };
     } else if (persona === "breaker_melee_archer") {
-      cfg = { label: "🤪 非常理B（遠距弓手全貼敵門吃0.72x減傷）", metaAtk: 2, metaSpd: 0.10, metaCrit: 0.05, metaElem: 0, metaShield: 0, metaBoss: 0, hasBarracks: true, bentoPct: 0, useDemon: true, maxLv: 4, maxUnits: 9, roster: ["huangzhong", "sunshangxiang", "taishici", "zhanghe"], spotsUse: spawnHugSpots };
+      cfg = { label: "🤪 非常理B（遠距弓手全貼敵門吃0.72x減傷）", metaAtk: 2, metaSpd: 0.10, metaCrit: 0.05, metaElem: 0, metaShield: 0, metaBoss: 0, hasBarracks: true, bentoPct: 0, useDemon: true, maxLv: 5, maxUnits: 6, roster: ["huangzhong", "sunshangxiang", "taishici", "zhanghe"], spotsUse: spawnHugSpots };
     } else if (persona === "breaker_clone") {
-      cfg = { label: "🧨 非常理C（14隻純法師火狐複製人海撞62%魔防）", metaAtk: 2, metaSpd: 0.10, metaCrit: 0.05, metaElem: 0, metaShield: 0, metaBoss: 0, hasBarracks: true, bentoPct: 0, useDemon: true, maxLv: 3, maxUnits: 14, roster: ["zhouyu"], spotsUse: spots };
+      cfg = { label: "🧨 非常理C（14隻純法師火狐複製人海撞62%魔防）", metaAtk: 2, metaSpd: 0.10, metaCrit: 0.05, metaElem: 0, metaShield: 0, metaBoss: 0, hasBarracks: true, bentoPct: 0, useDemon: true, maxLv: 3, maxUnits: 6, roster: ["zhouyu"], spotsUse: spots };
     } else {
       cfg = { label: "🧨 非常理D（單核滿裝高價呂布 1 打全場）", metaAtk: 5, metaSpd: 0.24, metaCrit: 0.14, metaElem: 0.20, metaShield: 0.20, metaBoss: 0.20, hasBarracks: true, bentoPct: 0.15, useDemon: true, maxLv: 8, maxUnits: 1, roster: ["lubu"], spotsUse: spots };
     }
@@ -233,7 +233,7 @@ window.SHIN_AUTOTEST = (function () {
               if (u.solCd <= 0) {
                 const si = u.isSupport ? pathLen : Math.min(pathLen - 1, Math.max(1, Math.floor((u.r / stage.rows) * (pathLen - 1))));
                 u.sol = { p: si, life: u.isSupport ? 999 : 12, ret: false, blk: null };
-                u.solCd = u.isSupport ? 22 : 26;
+                u.solCd = u.isSupport ? 36 : 42;
                 if (!u.isSupport) soldiersSpawned++;
               }
             }
@@ -273,7 +273,7 @@ window.SHIN_AUTOTEST = (function () {
               const cbs = unitCombos.get(u.uid);
               const cbSpd = cbs.reduce((acc, c) => acc + (c.spdBonus || 0), 0);
               const cbDmg = Math.min(0.42, cbs.reduce((acc, c) => acc + (c.dmgMul || 0), 0));
-              u.cd = Math.max(0.30, h.cd / (1 + cfg.metaSpd + bb.spd + cbSpd + (onDrum ? 0.30 : 0))) / (demonOn ? 1.28 : 1);
+              u.cd = Math.max(0.28, h.cd / (1 + cfg.metaSpd + (u.lv - 1) * 0.04 + bb.spd + cbSpd + (onDrum ? 0.30 : 0))) / (demonOn ? 1.28 : 1);
               if (!demonOn) u.rage = Math.min(100, u.rage + 10);
               const cnt = (h.targets || 1) + (demonOn && h.role === "群攻" ? 2 : (demonOn && h.isBossHero ? 1 : 0));
               const tgts = persona === "breaker_melee_archer"
@@ -337,6 +337,7 @@ window.SHIN_AUTOTEST = (function () {
       if (wSec < 8 && !wd.isBoss) instakills++;
       if (hp <= 0) break;
       cleared = wd.wave;
+      if (wd.wave < 20) gold += 18;
     }
 
     const medalsEarned = hp <= 0 && cleared >= 3 ? Math.max(2, Math.floor(cleared * 0.8)) : 0;

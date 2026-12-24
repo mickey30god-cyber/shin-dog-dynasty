@@ -32,11 +32,50 @@ window.SHIN_UI = (function () {
     ov.classList.add("hidden");
   }
 
-  function toast(msg) {
-    const el = document.getElementById("toast");
-    el.textContent = msg; el.classList.remove("hidden");
-    clearTimeout(toast._t);
-    toast._t = setTimeout(() => el.classList.add("hidden"), 2300);
+  function toast(msg, durationMs) {
+    const box = document.getElementById("toast");
+    if (!box) return;
+    box.classList.remove("hidden");
+    const item = document.createElement("div");
+    item.className = "toastItem";
+    item.textContent = msg;
+    item.onclick = () => item.remove();
+    box.appendChild(item);
+    while (box.children.length > 4) box.removeChild(box.firstChild);
+    const stay = Math.max(3000, durationMs || 4200);
+    setTimeout(() => {
+      item.classList.add("fadeOut");
+      setTimeout(() => {
+        if (item.parentNode) item.parentNode.removeChild(item);
+        if (!box.children.length) box.classList.add("hidden");
+      }, 360);
+    }, stay);
+  }
+
+  async function shareInvite(title, text, url, viaLine) {
+    const fullMsg = url ? `${text}
+${url}` : text;
+    if (viaLine) {
+      const lineUrl = "https://line.me/R/share?text=" + encodeURIComponent(fullMsg);
+      window.open(lineUrl, "_blank", "noopener");
+      toast("💬 已開啟 LINE 分享視窗！");
+      return;
+    }
+    if (navigator.share) {
+      try {
+        await navigator.share(url ? { title, text, url } : { title, text });
+        toast("📲 已開啟系統分享（可選藍牙／Quick Share／LINE）！");
+        return;
+      } catch (e) {
+        if (e && e.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(fullMsg);
+      toast("📋 瀏覽器不支援原生藍牙分享，已改為複製內容，直接貼上給朋友！");
+    } catch (e) {
+      toast("請手動複製房號或邀請連結分享給朋友！");
+    }
   }
   function hidePopover() { const p = document.getElementById("gridPopover"); if (p) p.classList.add("hidden"); }
 
@@ -221,5 +260,5 @@ window.SHIN_UI = (function () {
     requestAnimationFrame(tick);
   }
 
-  return { onTap, openModal, closeModal, toast, showPopoverSmart, hidePopover, playStory, renderTitleHeroStage, initPwaAndAutoUpdate, checkVersionOnline, startTitleParticles };
+  return { onTap, openModal, closeModal, toast, shareInvite, showPopoverSmart, hidePopover, playStory, renderTitleHeroStage, initPwaAndAutoUpdate, checkVersionOnline, startTitleParticles };
 })();

@@ -471,10 +471,16 @@ window.SHIN_BOARD_GFX = (function () {
         ctx.drawImage(eImg, -sz * 0.5, -sz * 0.66, sz, sz);
         ctx.restore();
         if (e.stealthed) {
-          ctx.fillStyle = "rgba(18, 42, 24, 0.86)";
-          rrect(ctx, pos.x - 16, pos.y - bob - rad * 1.15, 32, 12, 5); ctx.fill();
-          ctx.fillStyle = "#9effb5"; ctx.font = "900 8.5px sans-serif"; ctx.textAlign = "center";
-          ctx.fillText("🌿隱身", pos.x, pos.y - bob - rad * 1.15 + 9);
+          ctx.save();
+          ctx.strokeStyle = "rgba(120, 255, 170, 0.78)"; ctx.lineWidth = 1.8; ctx.setLineDash([4, 3]);
+          ctx.beginPath(); ctx.arc(pos.x + sx, pos.y - bob - rad * 0.1, rad * 1.15, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = "rgba(14, 42, 22, 0.92)";
+          rrect(ctx, pos.x - 20, pos.y - bob - rad * 1.25, 40, 14, 6); ctx.fill();
+          ctx.strokeStyle = "#6ef2b4"; ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = "#9effb5"; ctx.font = "900 9.5px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("🌿潛行", pos.x, pos.y - bob - rad * 1.25 + 10.5);
+          ctx.restore();
         }
         if (e.hitFlash > 0) {
           ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
@@ -743,7 +749,7 @@ window.SHIN_BOARD_GFX = (function () {
     for (const f of board.fxTexts) {
       const fx = lay.ox + (f.cx + 0.5) * lay.cell + f.ox, fy = lay.oy + (f.cy + 0.5) * lay.cell + f.oy;
       ctx.save();
-      ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 2.2));
+      ctx.globalAlpha = f.life > 0.38 ? 1 : Math.max(0, f.life / 0.38);
       if (f.isCrit) {
         const popScale = f.life > 0.45 ? 1.26 : 1.04;
         drawRoCritBurst(ctx, fx, fy - 4, f.isStrong ? 17 : 14, popScale);
