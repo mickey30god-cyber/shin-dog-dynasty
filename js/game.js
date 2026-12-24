@@ -5,10 +5,11 @@
   const VIL = window.SHIN_VILLAGE;
   const UI = window.SHIN_UI;
   const AT = window.SHIN_AUTOTEST;
+  const NET = window.SHIN_NET;
 
   function makeBoard() {
     return {
-      hp: 20, gold: 195, wave: 0, running: false, spawnLeft: 0, spawnTimer: 0,
+      hp: 20, gold: 145, wave: 0, running: false, spawnLeft: 0, spawnTimer: 0,
       autoNextTimer: 0, curWaveDef: null, lastLeakElem: null, lastLeakWave: 0,
       units: [], enemies: [], vfx: [], fxTexts: [],
       oilPuddles: [], deliveries: [],
@@ -32,6 +33,7 @@
       faction: "shu",
       diffId: "novice",
       bpPity: 0,
+      redeemedGifts: [],
       res: { wood: 85, meat: 85, iron: 45, fur: 4, medals: 0, forgeTickets: 1 },
       stageIdx: 0,
       clearedStages: {},
@@ -58,7 +60,7 @@
         heroId: hid, x: 10.8 + (i % 6) * 1.75, y: 15.2 + Math.floor(i / 6) * 1.8, vx: (i % 2 ? 0.55 : -0.55),
         fightTimer: 0, demonAfterglow: 0
       })),
-      villageLogs: ["歡迎來到《真•犬國無雙》v0.3.2！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
+      villageLogs: ["歡迎來到《真•犬國無雙》v0.3.3！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
       daySec: 70,
       talents: {}
     };
@@ -112,6 +114,7 @@
         if (!merged.faction || !D.FACTIONS[merged.faction]) merged.faction = "shu";
         if (!merged.diffId) merged.diffId = "novice";
         if (merged.bpPity == null) merged.bpPity = 0;
+        if (!Array.isArray(merged.redeemedGifts)) merged.redeemedGifts = [];
         const hadStaleDev = Object.prototype.hasOwnProperty.call(parsed, "devUnlocked");
         delete merged.devUnlocked;
         merged.buildings.forEach((b, idx) => { if (!b.uid) b.uid = "b_" + b.id + "_" + idx; });
@@ -459,8 +462,13 @@
     document.getElementById("battleArenaWrap").className = "battleArenaWrap mode-" + mode;
     document.getElementById("partnerBoardPane").classList.toggle("hidden", mode === "solo");
     document.getElementById("versusStrip").classList.toggle("hidden", mode === "solo");
-    document.getElementById("btnPvpSend").classList.toggle("hidden", mode !== "pvp");
-    document.getElementById("partnerBadgeName").textContent = mode === "pvp" ? "🔥 對手AI" : "🤝 隊友AI";
+    const vsBtn = document.getElementById("btnPvpSend");
+    const online = NET && NET.isOnline();
+    vsBtn.classList.toggle("hidden", mode === "solo" || (mode === "coop" && !online));
+    vsBtn.textContent = mode === "pvp" ? "👹送魔怪 💰55" : "💰支援隊友 $30";
+    document.getElementById("partnerBadgeName").textContent = online
+      ? ((mode === "pvp" ? "🔥 對手：" : "🤝 隊友：") + (NET.getState().peerName || "好友"))
+      : (mode === "pvp" ? "🔥 對手AI" : "🤝 隊友AI");
     document.getElementById("vsModeTag").textContent = mode === "pvp" ? "🔥 雙人PK對決" : "🤝 雙人協力防線";
     if (mode !== "solo") partnerBoard = makeBoard();
     if (!silent) UI.toast(mode === "solo" ? "單人出征" : (mode === "coop" ? "進入雙人合作" : "進入雙人 PK"));
@@ -825,11 +833,12 @@
       </div>
       <div class="popHeroGrid">
         ${list.map(h => {
-          const ok = playerBoard.gold >= h.cost;
+          const cnt = countMap[h.id] || 0;
+          const capped = !!(h.maxOnBoard && cnt >= h.maxOnBoard);
+          const ok = !capped && playerBoard.gold >= h.cost;
           const el = D.ELEMENTS[h.elem];
           const full = getHeroFullStats(h.id, 1);
-          const cnt = countMap[h.id] || 0;
-          const atkStr = h.isSupport ? "輔助" : `攻${full.totalAtk}`;
+          const atkStr = capped ? "已達上限" : (h.isSupport ? "輔助" : `攻${full.totalAtk}`);
           return `<button class="popHeroBtn bg-${h.elem} ${ok ? "canAfford" : "poor"} ${h.isBossHero ? "isBossHero" : ""}" data-sum="${h.id}" data-cost="${h.cost}" type="button">
             <div class="popPortraitBg" style="background:radial-gradient(circle at 50% 35%, ${h.color}aa, #181512)">
               ${makeFallbackPortraitSvg(h)}
@@ -857,6 +866,8 @@
       pop.querySelectorAll("[data-sum]").forEach(btn => {
         UI.onTap(btn, () => {
           const h = D.heroes.find(x => x.id === btn.dataset.sum);
+          const curCnt = playerBoard.units.filter(u => u.heroId === h.id).length;
+          if (h.maxOnBoard && curCnt >= h.maxOnBoard) { UI.toast(`👑 ${h.name} 為傳說鬼神，全場限請 ${h.maxOnBoard} 尊！`); return; }
           if (playerBoard.gold < h.cost) { UI.toast("銅錢不足"); return; }
           playerBoard.gold -= h.cost; AUD.playSfx("coin");
           playerBoard.units.push({
@@ -881,7 +892,7 @@
   }
 
   // ==================== 20 波戰鬥引擎（不關閉點將視窗、物魔雙防、遠距距離縮放、元素合成、群體羈絆、全程後勤與外送員） ====================
-  function launchNextWave() {
+  function launchNextWave(fromRemote) {
     const st = activeStage();
     if (playerBoard.running || playerBoard.wave >= 20) return;
     playerBoard.wave++;
@@ -908,12 +919,17 @@
     }
 
     if (battleMode !== "solo") {
-      partnerBoard.wave = playerBoard.wave;
-      partnerBoard.curWaveDef = wDef;
-      partnerBoard.spawnLeft = wDef.count;
-      partnerBoard.spawnTimer = 0.4;
-      partnerBoard.running = true;
-      aiExpandPartnerBoard(st);
+      if (NET && NET.isOnline()) {
+        if (!fromRemote) NET.send({ type: "wave_start", wave: playerBoard.wave });
+        sendBoardSnapshot();
+      } else {
+        partnerBoard.wave = playerBoard.wave;
+        partnerBoard.curWaveDef = wDef;
+        partnerBoard.spawnLeft = wDef.count;
+        partnerBoard.spawnTimer = 0.4;
+        partnerBoard.running = true;
+        aiExpandPartnerBoard(st);
+      }
     }
     // 關鍵修正：不再呼叫 closePopover()，讓玩家開著招將面板等收錢時絕不會被下一波關掉！
     renderHudAndDocks(true);
@@ -1167,9 +1183,18 @@
               }
             }
 
-            // 攻擊 3D 特效
-            const vKind = h.isRangedPhys ? "arrow" : (h.elem === "thunder" ? "lightning" : (h.elem === "fire" ? "fire" : (h.elem === "ice" ? "ice" : (h.elem === "earth" ? "earth" : "slash"))));
-            board.vfx.push({ kind: vKind, c1: u.c, r1: u.r, c2: ec, r2: er, color: u.demon ? "#ff3b6b" : elDef.color, life: 0.25, maxLife: 0.25, seed: Math.random() * 10 });
+            // 嚴格區分：物理近戰(刀斬/長槍突刺/重錘砸地) vs 物理遠距(飛箭) vs 純法師(元素法術)！
+            let vKind = "melee_slash";
+            if (h.isRangedPhys) {
+              vKind = "arrow";
+            } else if (h.dmgType === "magic") {
+              vKind = h.elem === "thunder" ? "lightning" : (h.elem === "fire" ? "fire" : (h.elem === "ice" ? "magic_ice" : (h.elem === "wind" ? "magic_wind" : "earth")));
+            } else {
+              const thrustIds = ["zhaoyun","machao","zhangfei","jiangwei","zhangliao","lubu"];
+              const smashIds = ["xuchu","dianwei","caoren","huanggai"];
+              vKind = thrustIds.includes(h.id) ? "melee_thrust" : (smashIds.includes(h.id) ? "melee_smash" : "melee_slash");
+            }
+            board.vfx.push({ kind: vKind, c1: u.c, r1: u.r, c2: ec, r2: er, color: u.demon ? "#ff3b6b" : elDef.color, life: 0.24, maxLife: 0.24, seed: Math.random() * 10 });
             if (!save.powerSaver) {
               for (let sp = 0; sp < (crit ? 4 : 2); sp++) {
                 board.vfx.push({ kind: "spark", c2: ec, r2: er, vx: (Math.random() - 0.5) * 1.4, vy: (Math.random() - 0.5) * 1.4, color: crit ? "#ffe66d" : elDef.color, life: 0.22, maxLife: 0.22, seed: 0 });
@@ -1201,11 +1226,23 @@
               if (h.stun && Math.random() < h.stun) e.stun = 0.7;
               const snipeTag = (h.isRangedPhys && distMul >= 1.4) ? "🎯" : "";
               const defResist = defVal >= 0.32;
+              // 打對屬性(1.5×剋制)專用高飽和霓虹色，與普攻白字、被剋灰字一眼拉開差距！
+              const STRONG_COLORS = { fire: "#ff5c28", ice: "#38f2ff", wind: "#36ff98", earth: "#ffd238", thunder: "#df82ff" };
+              const isStrongHit = em.state === "strong";
+              const isWeakHit = em.state === "weak" || defResist;
+              const strongTag = isStrongHit ? `${elDef.ico}剋` : "";
+              const txtStr = crit
+                ? `${strongTag}${snipeTag}${finalDmg}!`
+                : (isWeakHit ? `▼${finalDmg}` : (isStrongHit ? `${strongTag}${finalDmg}` : `${snipeTag}-${finalDmg}`));
+              const txtCol = isStrongHit
+                ? (STRONG_COLORS[h.elem] || "#ffe666")
+                : (isWeakHit ? "#858f99" : (snipeTag ? "#ffd966" : "#f5f2eb"));
               board.fxTexts.push({
-                cx: ec, cy: er, ox: (Math.random() - 0.5) * 18, oy: -16,
-                text: crit ? `${snipeTag}${finalDmg}!` : (em.state === "weak" || defResist ? `受阻-${finalDmg}` : `${snipeTag}-${finalDmg}`),
-                color: em.state === "strong" || snipeTag ? "#ffe666" : (em.state === "weak" || defResist ? "#9aa3ab" : (h.dmgType === "magic" ? "#d5b0ff" : "#fff5de")),
-                big: em.state === "strong" || u.demon || !!snipeTag, isCrit: crit, isWeak: em.state === "weak" || defResist, life: crit ? 0.72 : 0.55
+                cx: ec, cy: er, ox: (Math.random() - 0.5) * 20, oy: -16,
+                text: txtStr, color: txtCol,
+                big: isStrongHit || u.demon || !!snipeTag,
+                isStrong: isStrongHit, isCrit: crit, isWeak: isWeakHit,
+                life: (crit || isStrongHit) ? 0.74 : 0.52
               });
             }
           }
@@ -1275,6 +1312,7 @@
       if (medalsGot > 0) save.res.medals += medalsGot;
       persist();
       const leakElemId = board.lastLeakElem || (board.curWaveDef && board.curWaveDef.elem) || "earth";
+      if (NET && NET.isOnline()) NET.send({ type: "defeat" });
       openDefeatResultModal(stage, board.wave, medalsGot, leakElemId, board.runLoot);
       renderHudAndDocks(true);
       return;
@@ -2121,6 +2159,72 @@
     });
   }
 
+
+  // ==================== 🎁 指定主公賜寶禮包碼系統（開發者生成 → 指定主公名號專屬兌換） ====================
+  function encodeLordGift(lordName, tplId, star) {
+    const payload = JSON.stringify({ n: (lordName || "").trim(), t: tplId, s: Number(star) || 5, k: Date.now() % 99999 });
+    const bytes = new TextEncoder().encode(payload);
+    let bin = "";
+    bytes.forEach(b => bin += String.fromCharCode(b));
+    return "SHIN-" + btoa(bin).replace(/=+$/g, "").split("+").join("-").split("/").join("_");
+  }
+  function decodeLordGift(code) {
+    try {
+      let s = (code || "").trim();
+      if (!s.startsWith("SHIN-")) return null;
+      s = s.slice(5).replace(/-/g, "+").replace(/_/g, "/");
+      while (s.length % 4) s += "=";
+      const bin = atob(s);
+      const bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
+      return JSON.parse(new TextDecoder().decode(bytes));
+    } catch (e) { return null; }
+  }
+  function createSpecificEquip(tplId, star) {
+    const tpl = D.EQUIP_TEMPLATES.find(t => t.id === tplId) || D.EQUIP_TEMPLATES[0];
+    const afxCount = (tpl.rarity === "legend" || tpl.rarity === "epic") ? 2 : 1;
+    const picked = new Set(), random = [];
+    for (let i = 0; i < afxCount; i++) {
+      const cands = D.AFFIX_POOL.filter(a => !picked.has(a.key));
+      const a = cands[Math.floor(Math.random() * cands.length)];
+      picked.add(a.key);
+      random.push({ key: a.key, val: a.isInt ? a.max : Number(a.max.toFixed(2)) });
+    }
+    if (!save.blueprints.includes(tpl.id)) save.blueprints.push(tpl.id);
+    return {
+      uid: "eq_dev_" + Date.now() + "_" + Math.floor(Math.random() * 999),
+      tplId: tpl.id, name: tpl.name, slot: tpl.slot, ico: tpl.ico, rarity: tpl.rarity,
+      star: Math.max(1, Math.min(5, Number(star) || 5)), fixed: { ...tpl.fixed }, random
+    };
+  }
+  function redeemGiftCodePrompt() {
+    UI.openModal("🎁 兌換主公專屬賜寶碼", `
+      <div class="cardPanel">
+        <b>目前登入主公：【${save.playerName || "未命名"}】</b><br>
+        <small style="color:#bfb49c">若禮包碼有指定主公名號，僅限對應主公可領取！</small>
+        <div style="display:flex;gap:6px;margin-top:8px">
+          <input id="inpGiftCode" class="devInput" type="text" placeholder="貼上 SHIN-... 賜寶碼">
+          <button id="btnDoRedeem" class="mBtn jade" type="button">🎁 領取</button>
+        </div>
+      </div>
+    `, (body) => {
+      UI.onTap(body.querySelector("#btnDoRedeem"), () => {
+        const raw = (body.querySelector("#inpGiftCode").value || "").trim();
+        const data = decodeLordGift(raw);
+        if (!data || !data.t) { UI.toast("❌ 賜寶碼格式無效！"); return; }
+        if (data.n && data.n !== (save.playerName || "").trim()) {
+          UI.toast(`🚫 此賜寶碼僅限主公【${data.n}】領取！`); return;
+        }
+        if (save.redeemedGifts.includes(raw)) { UI.toast("⚠️ 這組賜寶碼已經領取過囉！"); return; }
+        const item = createSpecificEquip(data.t, data.s);
+        save.bag.unshift(item);
+        save.redeemedGifts.push(raw);
+        persist(); renderHudAndDocks(true); AUD.playSfx("forge");
+        UI.closeModal();
+        UI.toast(`🎁 領取成功！獲得【${item.ico}${item.name} ★${item.star}】已入倉庫！`);
+      });
+    });
+  }
+
   // ==================== ⚙️ 設定中心（音量／改名／省電／百科／開發者888+全製作圖+自動實測） ====================
   function openSettingsModal(tab) {
     tab = tab || "sys";
@@ -2139,7 +2243,10 @@
         ` : ""}
         <div class="setRow">
           <span>👤 主公名號：<b>${save.playerName || "未命名"}</b></span>
-          <button id="btnRenameLord" class="mBtn" type="button">✏️ 改名</button>
+          <div style="display:flex;gap:5px">
+            <button id="btnOpenGiftRedeem" class="mBtn amber" type="button">🎁 賜寶碼</button>
+            <button id="btnRenameLord" class="mBtn" type="button">✏️ 改名</button>
+          </div>
         </div>
         <div class="setRow">
           <span>🎵 背景音樂 (BGM)</span>
@@ -2186,6 +2293,8 @@
           <div class="cardPanel">
             <b>🔓 開發者模式（密碼 888 已解鎖）</b>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+              <button id="devClearWave" class="mBtn danger" type="button">💥 一鍵全清(秒清本波)</button>
+              <button id="devWinStage" class="mBtn jade" type="button">🏆 一鍵秒通本關</button>
               <button id="devGold" class="mBtn amber" type="button">+💰2000 銅錢</button>
               <button id="devRes" class="mBtn jade" type="button">+全村資源＆軍功</button>
               <button id="devAllBp" class="mBtn purple" type="button">📜 解鎖全部製作圖</button>
@@ -2199,6 +2308,31 @@
               <button id="devPrevDef" class="mBtn" type="button">😭 預覽戰敗結算</button>
               <button id="devLock" class="mBtn danger" type="button">🔒 鎖定</button>
             </div>
+          </div>
+          <div class="cardPanel" style="border-color:#ffd866">
+            <b>🎁 開發者賜寶系統（直接穿給武將 ／ 指定主公專屬禮包碼）</b>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px">
+              <select id="devGiftHero" class="devInput" style="font-size:12px">
+                ${D.heroes.map(h => `<option value="${h.id}">${h.isSupport ? "👑" : ""}${h.fullName} (${D.FACTIONS[h.faction] ? D.FACTIONS[h.faction].seal : "客"})</option>`).join("")}
+              </select>
+              <select id="devGiftEquip" class="devInput" style="font-size:12px">
+                ${D.EQUIP_TEMPLATES.map(t => `<option value="${t.id}">${t.ico}${t.name} [${D.EQUIP_SLOTS[t.slot].name}]</option>`).join("")}
+              </select>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;align-items:center">
+              <select id="devGiftStar" class="devInput" style="width:92px;flex:none;font-size:12px">
+                <option value="5">★5 滿星</option>
+                <option value="3">★3 精煉</option>
+                <option value="1">★1 基礎</option>
+              </select>
+              <button id="btnDevGiveHeroEq" class="mBtn amber" type="button">⚔️ 直接賜予並穿上</button>
+              <button id="btnDevGiveFullSet" class="mBtn purple" type="button">👑 賜予全套★5神裝</button>
+            </div>
+            <div style="display:flex;gap:6px;margin-top:8px;align-items:center">
+              <input id="devGiftLordName" class="devInput" type="text" placeholder="輸入特定主公名號（如朋友名字）" value="${save.playerName || ""}">
+              <button id="btnDevGenGiftCode" class="mBtn jade" style="flex:none" type="button">✉️ 生成賜寶碼</button>
+            </div>
+            <input id="devGiftCodeOut" class="devInput" type="text" readonly placeholder="生成的專屬賜寶碼會顯示在此，複製給該主公兌換" style="margin-top:6px;font-size:11.5px;color:#86ffbd">
           </div>
           <div class="cardPanel" style="border-color:#80f0bd">
             <div class="cardRow">
@@ -2228,6 +2362,7 @@
       bind("#btnSetHome", () => { UI.closeModal(); enterView("title"); });
       bind("#btnSetVillage", () => { UI.closeModal(); enterView("village"); });
       bind("#btnSetChapter", () => { UI.closeModal(); openChapterSelectModal(); });
+      bind("#btnOpenGiftRedeem", () => { UI.closeModal(); redeemGiftCodePrompt(); });
       bind("#btnRenameLord", () => { save.playerName = ""; UI.closeModal(); checkFirstRunOnboarding(); });
       bind("#btnTogBgm", () => { AUD.setPrefs({ bgmOn: !ap.bgmOn }); openSettingsModal("sys"); });
       bind("#btnTogSfx", () => { AUD.setPrefs({ sfxOn: !ap.sfxOn }); openSettingsModal("sys"); });
@@ -2247,6 +2382,73 @@
       const pwdInp = body.querySelector("#devPwdIn");
       if (pwdInp) pwdInp.addEventListener("keydown", (e) => { if (e.key === "Enter") tryDevUnlock(); });
       if (devUnlocked) {
+        bind("#devClearWave", () => {
+          if (screen !== "march") { UI.toast("請先進入出征戰場再按一鍵全清！"); return; }
+          const st = activeStage();
+          let killed = playerBoard.enemies.length + playerBoard.spawnLeft;
+          const bonusGold = killed * 5;
+          playerBoard.enemies.forEach(e => {
+            const [ec, er] = st.path[Math.min(st.path.length - 1, Math.floor(e.pathIdx))];
+            playerBoard.vfx.push({ kind: "demonBurst", c2: ec, r2: er, color: "#ffe066", life: 0.4, maxLife: 0.4 });
+          });
+          playerBoard.enemies = [];
+          playerBoard.spawnLeft = 0;
+          playerBoard.gold += bonusGold;
+          if (!playerBoard.running && playerBoard.wave < 20) {
+            playerBoard.wave++;
+            playerBoard.running = true;
+          }
+          AUD.playSfx("crit");
+          UI.closeModal();
+          UI.toast(`💥 一鍵全清！消滅 ${killed} 敵並收 💰+${bonusGold}`);
+          renderHudAndDocks(true);
+        });
+        bind("#devWinStage", () => {
+          if (screen !== "march") { UI.toast("請先進入出征戰場！"); return; }
+          playerBoard.wave = 20;
+          playerBoard.enemies = [];
+          playerBoard.spawnLeft = 0;
+          playerBoard.running = true;
+          UI.closeModal();
+          UI.toast("🏆 已觸發本關秒通凱旋結算！");
+        });
+        bind("#btnDevGiveHeroEq", () => {
+          const hid = body.querySelector("#devGiftHero").value;
+          const tid = body.querySelector("#devGiftEquip").value;
+          const star = Number(body.querySelector("#devGiftStar").value) || 5;
+          const h = D.heroes.find(x => x.id === hid);
+          if (!h) return;
+          const item = createSpecificEquip(tid, star);
+          save.bag.unshift(item);
+          if (!save.equipped[h.id]) save.equipped[h.id] = { weapon: null, armor: null, mount: null, trinket: null };
+          save.equipped[h.id][item.slot] = item.uid;
+          persist(); AUD.playSfx("forge"); renderHudAndDocks(true);
+          UI.toast(`🎁 已將【${item.ico}${item.name} ★${item.star}】直接賜予並穿在 ${h.fullName} 身上！`);
+        });
+        bind("#btnDevGiveFullSet", () => {
+          const hid = body.querySelector("#devGiftHero").value;
+          const h = D.heroes.find(x => x.id === hid);
+          if (!h) return;
+          const bestBySlot = { weapon: h.dmgType === "magic" ? "wpn_bagua_fan" : "wpn_halberd", armor: "arm_dragonmail", mount: "mnt_chitu", trinket: "trk_jadeseal" };
+          if (!save.equipped[h.id]) save.equipped[h.id] = { weapon: null, armor: null, mount: null, trinket: null };
+          Object.entries(bestBySlot).forEach(([sl, tid]) => {
+            const it = createSpecificEquip(tid, 5);
+            save.bag.unshift(it);
+            save.equipped[h.id][sl] = it.uid;
+          });
+          persist(); AUD.playSfx("forge"); renderHudAndDocks(true);
+          UI.toast(`👑 已賜予 ${h.fullName} 全套 ★5 頂級神裝並穿戴完畢！`);
+        });
+        bind("#btnDevGenGiftCode", async () => {
+          const lord = (body.querySelector("#devGiftLordName").value || "").trim();
+          const tid = body.querySelector("#devGiftEquip").value;
+          const star = Number(body.querySelector("#devGiftStar").value) || 5;
+          const code = encodeLordGift(lord, tid, star);
+          const outEl = body.querySelector("#devGiftCodeOut");
+          outEl.value = code;
+          try { await navigator.clipboard.writeText(code); UI.toast(`✉️ 已生成並複製給【${lord || "任意主公"}】的專屬賜寶碼！`); }
+          catch (e) { outEl.select(); UI.toast(`✉️ 已生成給【${lord || "任意主公"}】的賜寶碼！`); }
+        });
         bind("#devGold", () => { playerBoard.gold += 2000; renderHudAndDocks(true); UI.toast("💰+2000 銅錢"); });
         bind("#devRes", () => { save.res.wood += 400; save.res.meat += 400; save.res.iron += 250; save.res.fur += 30; save.res.medals += 15; save.res.forgeTickets += 3; persist(); renderHudAndDocks(true); UI.toast("📦 全村資源＆軍功已補滿！"); });
         bind("#devAllBp", () => { save.blueprints = D.EQUIP_TEMPLATES.map(t => t.id); persist(); UI.toast(`📜 已解鎖全部 ${save.blueprints.length} 張神兵製作圖！`); });
@@ -2282,6 +2484,184 @@
     });
   }
 
+
+  // ==================== 🌐 好友即時連線大廳＆雙盤同步（合作 Co-op ／ PK 對戰） ====================
+  let netSyncTimer = 0;
+
+  function applyRemoteBoardSnapshot(snap) {
+    if (!snap) return;
+    partnerBoard.hp = snap.hp != null ? snap.hp : partnerBoard.hp;
+    partnerBoard.wave = snap.wave != null ? snap.wave : partnerBoard.wave;
+    partnerBoard.running = !!snap.running;
+    if (Array.isArray(snap.u)) {
+      partnerBoard.units = snap.u.map((x, idx) => ({
+        uid: 9000 + idx, heroId: x[0], c: x[1], r: x[2], lv: x[3] || 1,
+        isSupport: !!(D.heroes.find(h => h.id === x[0]) || {}).isSupport,
+        demon: !!x[4], rage: x[5] || 0, demonTimer: x[4] ? 10 : 0,
+        hp: 320, maxHp: 320, ghostHp: 320, healFlash: 0, buffTimer: 0,
+        cdTimer: 1, solCd: 99, atkAnim: 0, atkDirX: 0, atkDirY: 0, facingLeft: false, spawnAnim: 0, soldier: null
+      }));
+      recomputeBoardSynergies(partnerBoard);
+    }
+    if (Array.isArray(snap.e)) {
+      partnerBoard.enemies = snap.e.map((x, idx) => ({
+        id: 8000 + idx, pathIdx: x[0], hp: x[1], maxHp: Math.max(1, x[2]), ghostHp: x[1],
+        shield: x[3] || 0, maxShield: x[4] || 0, elem: x[5] || "earth",
+        isBoss: !!x[6], isElite: !!x[7], flying: !!x[8], armor: 0, mdef: 0, speed: 0,
+        hitFlash: 0, hitShake: 0, shieldHit: 0, stun: 0, slowT: 0, vulnT: 0, shredT: 0
+      }));
+    }
+    renderHudAndDocks(false);
+  }
+
+  function sendBoardSnapshot() {
+    if (!NET || !NET.isOnline()) return;
+    NET.send({
+      type: "snap",
+      hp: playerBoard.hp,
+      wave: playerBoard.wave,
+      running: playerBoard.running,
+      u: playerBoard.units.map(u => [u.heroId, u.c, u.r, u.lv, u.demon ? 1 : 0, Math.round(u.rage || 0)]),
+      e: playerBoard.enemies.slice(0, 24).map(e => [Number(e.pathIdx.toFixed(2)), Math.round(e.hp), Math.round(e.maxHp), Math.round(e.shield || 0), Math.round(e.maxShield || 0), e.elem, e.isBoss ? 1 : 0, e.isElite ? 1 : 0, e.flying ? 1 : 0])
+    });
+  }
+
+  function setupMultiplayerHandlers() {
+    if (!NET) return;
+    NET.setHandlers({
+      onConnected: (info) => {
+        customRandomStage = null;
+        save.stageIdx = info.stageIdx || 0;
+        save.diffId = info.diffId || "novice";
+        playerBoard = makeBoard();
+        partnerBoard = makeBoard();
+        UI.closeModal(true);
+        enterView("march", info.mode, false);
+        const pBadge = document.getElementById("partnerBadgeName");
+        if (pBadge) pBadge.textContent = (info.mode === "pvp" ? "🔥 對手：" : "🤝 隊友：") + info.peerName;
+        UI.toast(`🌐 已與【${info.peerName}】成功連線開戰！`);
+        sendBoardSnapshot();
+      },
+      onMessage: (msg) => {
+        if (msg.type === "snap") {
+          applyRemoteBoardSnapshot(msg);
+        } else if (msg.type === "wave_start") {
+          if (!playerBoard.running && playerBoard.wave < 20) launchNextWave(true);
+        } else if (msg.type === "pvp_monster") {
+          const st = activeStage();
+          const wDef = st.waves[Math.max(0, playerBoard.wave - 1)];
+          const dMul = activeDifficulty().mul;
+          const hp = Math.round(wDef.hp * dMul * 1.35);
+          const sh = Math.round(hp * 0.55);
+          playerBoard.enemies.push({
+            id: Math.random(), pathIdx: 0, hp, maxHp: hp, ghostHp: hp,
+            shield: sh, maxShield: sh, armor: 0.25, mdef: 0.20, elem: msg.elem || wDef.elem,
+            speed: 0.68, flying: false, isBoss: false, isElite: true, stealthed: false,
+            goldVal: 10, isPvpSent: true, hitFlash: 0, hitShake: 0, shieldHit: 0, stun: 0, slowT: 0, vulnT: 0, shredT: 0
+          });
+          AUD.playSfx("demon");
+          UI.toast(`👹 好友【${NET.getState().peerName}】空投了一隻魔化干擾怪到你盤面！`);
+        } else if (msg.type === "coop_gold") {
+          const amt = Number(msg.amt) || 30;
+          playerBoard.gold += amt;
+          AUD.playSfx("coin");
+          UI.toast(`💰 隊友【${NET.getState().peerName}】緊急支援你 💰+${amt} 銅錢！`);
+          renderHudAndDocks(true);
+        } else if (msg.type === "emote") {
+          UI.toast(`📣 【${NET.getState().peerName}】：${msg.text || "衝啊！"}`);
+        } else if (msg.type === "defeat") {
+          if (battleMode === "pvp") {
+            UI.toast(`🏆 對手【${NET.getState().peerName}】防線失守，你贏得連線 PK 勝利！`);
+            openVictoryResultModal(activeStage(), playerBoard.hp, playerBoard.runLoot);
+          } else {
+            UI.toast(`⚠️ 隊友【${NET.getState().peerName}】帥門失守！撐住！`);
+          }
+        }
+      },
+      onDisconnect: (reason) => {
+        UI.toast(`⚠️ ${reason}`);
+        const pBadge = document.getElementById("partnerBadgeName");
+        if (pBadge) pBadge.textContent = battleMode === "pvp" ? "🔥 對手AI" : "🤝 隊友AI";
+      }
+    });
+  }
+
+  function openMultiplayerLobbyModal(mode, prefillRoom) {
+    setupMultiplayerHandlers();
+    const isPvp = mode === "pvp";
+    const curFac = D.FACTIONS[save.faction] || D.FACTIONS.shu;
+    const html = `
+      <div class="cardPanel" style="border-color:${isPvp ? "#ff7b6b" : "#68e1ff"}">
+        <b>${isPvp ? "🔥 雙人即時連線 PK（互丟魔化干擾怪！）" : "🤝 雙人即時連線合作（同步開波＋互送軍費救場！）"}</b><br>
+        <small style="color:#cfc3ab">免架伺服器！房主點「建立房間」把 4 碼房號或邀請連結傳給朋友即可開打。</small>
+      </div>
+      <div style="font-weight:800;color:#ffe084;margin:4px 0">🚩 本場出戰國家：${curFac.name}</div>
+      <div class="facPickGrid">
+        ${Object.values(D.FACTIONS).map(f => `<button class="facPickBtn ${f.id} ${save.faction === f.id ? "active" : ""}" data-mp-fac="${f.id}" type="button"><b>${f.seal}・${f.name}</b></button>`).join("")}
+      </div>
+      <div class="cardPanel">
+        <b>🏠 當房主：建立好友房間</b>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px">
+          <button id="btnMpHost" class="mBtn jade" style="flex:1" type="button">🏠 建立 4 碼房間</button>
+          <button id="btnMpCopyLink" class="mBtn amber hidden" type="button">🔗 複製邀請連結</button>
+        </div>
+        <div id="mpRoomBox" style="margin-top:8px;font-size:13px;font-weight:900;color:#ffe084"></div>
+      </div>
+      <div class="cardPanel">
+        <b>🔗 當房客：輸入朋友的 4 碼房號加入</b>
+        <div style="display:flex;gap:6px;margin-top:7px">
+          <input id="inpMpRoom" class="devInput" type="tel" maxlength="6" placeholder="輸入4碼房號(例:4829)" value="${prefillRoom || ""}">
+          <button id="btnMpJoin" class="mBtn purple" style="flex:none" type="button">🚀 加入開打</button>
+        </div>
+      </div>
+      <div id="mpStatusLine" style="font-size:12.5px;color:#9beeff;margin:6px 0;min-height:18px"></div>
+      <button id="btnMpOfflineAi" class="mBtn" style="width:100%" type="button">🤖 朋友不在線？改與 AI ${isPvp ? "對戰" : "合作"}練習</button>
+    `;
+    UI.openModal(isPvp ? "🔥 好友即時連線 PK 大廳" : "🤝 好友即時連線合作大廳", html, (body) => {
+      const statusEl = body.querySelector("#mpStatusLine");
+      const roomBox = body.querySelector("#mpRoomBox");
+      const copyBtn = body.querySelector("#btnMpCopyLink");
+      NET.setHandlers({
+        onStatus: (msg, isErr) => {
+          if (statusEl) { statusEl.textContent = msg; statusEl.style.color = isErr ? "#ff8a7a" : "#86ffbd"; }
+        }
+      });
+      body.querySelectorAll("[data-mp-fac]").forEach(btn => UI.onTap(btn, () => {
+        save.faction = btn.dataset.mpFac;
+        persist(); updateTitleLordBadge(); UI.renderTitleHeroStage(save.faction);
+        openMultiplayerLobbyModal(mode, (body.querySelector("#inpMpRoom").value || "").trim());
+      }));
+      UI.onTap(body.querySelector("#btnMpHost"), async () => {
+        try {
+          const code = await NET.hostRoom(mode, { name: save.playerName || "主公", faction: save.faction, stageIdx: save.stageIdx, diffId: save.diffId });
+          roomBox.innerHTML = `房號：<span style="font-size:24px;letter-spacing:3px;color:#86ffbd">${code}</span>（等待好友加入…）`;
+          copyBtn.classList.remove("hidden");
+          UI.onTap(copyBtn, async () => {
+            const url = NET.buildInviteUrl(code, mode);
+            try { await navigator.clipboard.writeText(url); UI.toast("🔗 已複製好友邀請連結，直接貼到 LINE 給朋友！"); }
+            catch (e) { UI.toast(`請把房號 ${code} 告訴朋友！`); }
+          });
+        } catch (err) {
+          if (statusEl) { statusEl.textContent = "⚠️ " + err.message; statusEl.style.color = "#ff8a7a"; }
+        }
+      });
+      UI.onTap(body.querySelector("#btnMpJoin"), async () => {
+        const code = (body.querySelector("#inpMpRoom").value || "").trim();
+        try {
+          await NET.joinRoom(code, mode, { name: save.playerName || "主公", faction: save.faction, stageIdx: save.stageIdx, diffId: save.diffId });
+        } catch (err) {
+          if (statusEl) { statusEl.textContent = "⚠️ " + err.message; statusEl.style.color = "#ff8a7a"; }
+        }
+      });
+      UI.onTap(body.querySelector("#btnMpOfflineAi"), () => {
+        NET.disconnect(true);
+        playerBoard = makeBoard(); partnerBoard = makeBoard();
+        UI.closeModal();
+        enterView("march", mode, false);
+      });
+    });
+  }
+
   // ==================== 全域事件綁定 ====================
   document.addEventListener("visibilitychange", () => {
     tabHidden = document.hidden;
@@ -2290,8 +2670,8 @@
   });
 
   UI.onTap(document.getElementById("btnTitleSolo"), openChapterSelectModal);
-  UI.onTap(document.getElementById("btnTitleCoop"), () => { playerBoard = makeBoard(); enterView("march", "coop", false); });
-  UI.onTap(document.getElementById("btnTitlePvp"), () => { playerBoard = makeBoard(); enterView("march", "pvp", false); });
+  UI.onTap(document.getElementById("btnTitleCoop"), () => openMultiplayerLobbyModal("coop"));
+  UI.onTap(document.getElementById("btnTitlePvp"), () => openMultiplayerLobbyModal("pvp"));
   UI.onTap(document.getElementById("btnTitleVillage"), () => enterView("village"));
   UI.onTap(document.getElementById("btnTitleSettings"), () => openSettingsModal("sys"));
   UI.onTap(document.getElementById("btnVilHome"), () => enterView("title"));
@@ -2330,13 +2710,32 @@
 
   UI.onTap(document.getElementById("btnWaveStart"), launchNextWave);
   UI.onTap(document.getElementById("btnPvpSend"), () => {
-    if (playerBoard.gold < 45) { UI.toast("銅錢不足 💰45"); return; }
-    playerBoard.gold -= 45;
+    const online = NET && NET.isOnline();
+    if (battleMode === "coop" && online) {
+      if (playerBoard.gold < 30) { UI.toast("銅錢不足 💰30"); return; }
+      playerBoard.gold -= 30;
+      NET.send({ type: "coop_gold", amt: 30 });
+      AUD.playSfx("coin");
+      UI.toast("💰 已緊急匯款 💰30 給隊友！"); renderHudAndDocks(true);
+      return;
+    }
+    if (playerBoard.gold < 55) { UI.toast("銅錢不足 💰55"); return; }
+    playerBoard.gold -= 55;
     const wDef = activeStage().waves[Math.max(0, playerBoard.wave - 1)];
-    partnerBoard.enemies.push({ id: Math.random(), pathIdx: 0, hp: wDef.hp * 1.4, maxHp: wDef.hp * 1.4, ghostHp: wDef.hp * 1.4, shield: Math.round(wDef.hp * 0.5), maxShield: Math.round(wDef.hp * 0.5), armor: 0.25, mdef: 0.2, elem: wDef.elem, speed: 0.65, flying: false, isBoss: false, isElite: true, goldVal: 12, isPvpSent: true, hitFlash: 0, hitShake: 0, shieldHit: 0, stun: 0, slowT: 0, vulnT: 0, shredT: 0 });
-    UI.toast("👹 已傳送魔化干擾怪到對手盤！"); renderHudAndDocks(true);
+    if (online) {
+      NET.send({ type: "pvp_monster", elem: wDef.elem });
+      UI.toast(`👹 已空投魔化干擾怪到【${NET.getState().peerName}】的棋盤！`);
+    } else {
+      partnerBoard.enemies.push({ id: Math.random(), pathIdx: 0, hp: wDef.hp * 1.4, maxHp: wDef.hp * 1.4, ghostHp: wDef.hp * 1.4, shield: Math.round(wDef.hp * 0.5), maxShield: Math.round(wDef.hp * 0.5), armor: 0.25, mdef: 0.2, elem: wDef.elem, speed: 0.65, flying: false, isBoss: false, isElite: true, goldVal: 12, isPvpSent: true, hitFlash: 0, hitShake: 0, shieldHit: 0, stun: 0, slowT: 0, vulnT: 0, shredT: 0 });
+      UI.toast("👹 已傳送魔化干擾怪到對手盤！");
+    }
+    renderHudAndDocks(true);
   });
-  UI.onTap(document.getElementById("btnEmotePing"), () => UI.toast(battleMode === "pvp" ? "📣 嘲諷：「放馬過來！」" : "📣 訊號：「穩住一起收頭！」"));
+  UI.onTap(document.getElementById("btnEmotePing"), () => {
+    const txt = battleMode === "pvp" ? "放馬過來！準備接怪！" : "穩住一起收頭！";
+    if (NET && NET.isOnline()) NET.send({ type: "emote", text: txt });
+    UI.toast(battleMode === "pvp" ? `📣 嘲諷：「${txt}」` : `📣 訊號：「${txt}」`);
+  });
 
   VIL.bindInteractions(document.getElementById("villageCanvas"), (gx, gy) => {
     if (placeMode) {
@@ -2408,7 +2807,14 @@
 
     const st = activeStage();
     stepBoard(playerBoard, st, dt, true);
-    if (battleMode !== "solo") stepBoard(partnerBoard, st, dt, false);
+    if (battleMode !== "solo") {
+      if (NET && NET.isOnline()) {
+        netSyncTimer += rawDt;
+        if (netSyncTimer >= 0.25) { netSyncTimer = 0; sendBoardSnapshot(); }
+      } else {
+        stepBoard(partnerBoard, st, dt, false);
+      }
+    }
     stepVillage(rawDt);
 
     if (screen === "march") {
@@ -2427,5 +2833,11 @@
   UI.startTitleParticles(() => tabHidden);
   renderHudAndDocks(true);
   checkFirstRunOnboarding();
+  if (NET) {
+    const inv = NET.parseInviteFromUrl();
+    if (inv && save.playerName && save.cbtAck) {
+      setTimeout(() => openMultiplayerLobbyModal(inv.mode, inv.room), 350);
+    }
+  }
   requestAnimationFrame(loop);
 })();

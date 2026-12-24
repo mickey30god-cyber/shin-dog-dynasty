@@ -598,18 +598,77 @@ window.SHIN_BOARD_GFX = (function () {
       const x2 = lay.ox + (v.c2 + 0.5) * lay.cell, y2 = lay.oy + (v.r2 + 0.5) * lay.cell;
       ctx.save();
       ctx.globalAlpha = alpha;
-      if (v.kind === "slash") {
+      if (v.kind === "melee_slash" || v.kind === "slash") {
+        // 純近戰大刀／斧弧斬：厚重玄墨冷鋼弧刃＋細微屬性鋒芒（絕非魔法光球！）
         const ang = Math.atan2(y2 - y1, x2 - x1);
         ctx.translate(x2, y2); ctx.rotate(ang);
-        // 3D 立體投影弧
-        ctx.strokeStyle = "rgba(0,0,0,0.5)"; ctx.lineWidth = 7 * alpha + 2; ctx.lineCap = "round";
-        ctx.beginPath(); ctx.arc(-lay.cell * 0.16, 4, lay.cell * (0.44 + p * 0.26), -1.0, 1.0); ctx.stroke();
-        // 主色光焰弧
-        ctx.strokeStyle = v.color; ctx.lineWidth = 6 * alpha + 1.5;
-        ctx.beginPath(); ctx.arc(-lay.cell * 0.18, 0, lay.cell * (0.44 + p * 0.26), -1.0, 1.0); ctx.stroke();
-        // 內芯亮白刀鋒
-        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.2 * alpha;
-        ctx.beginPath(); ctx.arc(-lay.cell * 0.14, 0, lay.cell * (0.40 + p * 0.22), -0.85, 0.85); ctx.stroke();
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "rgba(10, 10, 12, 0.72)"; ctx.lineWidth = 10 * alpha + 2;
+        ctx.beginPath(); ctx.arc(-lay.cell * 0.18, 3, lay.cell * (0.42 + p * 0.22), -1.15, 1.15); ctx.stroke();
+        ctx.strokeStyle = "#d9e4ee"; ctx.lineWidth = 6.5 * alpha + 1.5;
+        ctx.beginPath(); ctx.arc(-lay.cell * 0.18, 0, lay.cell * (0.42 + p * 0.22), -1.05, 1.05); ctx.stroke();
+        ctx.strokeStyle = v.color; ctx.lineWidth = 3.0 * alpha;
+        ctx.beginPath(); ctx.arc(-lay.cell * 0.12, 0, lay.cell * (0.46 + p * 0.24), -0.9, 0.9); ctx.stroke();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.8 * alpha;
+        ctx.beginPath(); ctx.arc(-lay.cell * 0.16, 0, lay.cell * (0.40 + p * 0.20), -0.75, 0.75); ctx.stroke();
+      } else if (v.kind === "melee_thrust") {
+        // 純近戰長槍／方天畫戟多段鋼槍穿刺＋破空尖錐（趙雲/馬超/張飛/呂布/張遼/姜維）
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        const reach = lay.cell * (0.55 + p * 0.52);
+        ctx.translate(x2, y2); ctx.rotate(ang);
+        ctx.lineCap = "round";
+        for (let k = -1; k <= 1; k++) {
+          const offY = k * 7;
+          ctx.strokeStyle = k === 0 ? "#ffffff" : "#cfdbe6";
+          ctx.lineWidth = (k === 0 ? 4.5 : 2.5) * alpha;
+          ctx.beginPath(); ctx.moveTo(-reach, offY); ctx.lineTo(lay.cell * 0.26, offY * 0.35); ctx.stroke();
+        }
+        // 屬性槍尖氣錐
+        ctx.fillStyle = v.color;
+        ctx.beginPath();
+        ctx.moveTo(lay.cell * 0.34, 0);
+        ctx.lineTo(-lay.cell * 0.08, -7 * alpha);
+        ctx.lineTo(-lay.cell * 0.08, 7 * alpha);
+        ctx.closePath(); ctx.fill();
+      } else if (v.kind === "melee_smash") {
+        // 純近戰重錘／鐵鞭／巨盾砸地：硬派碎石放射裂紋＋實體揚塵震波（許褚/典韋/曹仁/黃蓋）
+        const rad = lay.cell * (0.28 + p * 0.56);
+        ctx.strokeStyle = "rgba(20, 16, 12, 0.85)"; ctx.lineWidth = 4 * alpha;
+        ctx.beginPath(); ctx.ellipse(x2, y2 + 6, rad * 1.15, rad * 0.48, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "#e6d8c3"; ctx.lineWidth = 2.4 * alpha;
+        ctx.beginPath(); ctx.ellipse(x2, y2 + 5, rad * 0.88, rad * 0.36, 0, 0, Math.PI * 2); ctx.stroke();
+        for (let k = 0; k < 6; k++) {
+          const a = (Math.PI * 2 * k) / 6 + (v.seed || 0);
+          ctx.strokeStyle = k % 2 === 0 ? v.color : "#3a2d22";
+          ctx.lineWidth = 2.6 * alpha;
+          ctx.beginPath();
+          ctx.moveTo(x2 + Math.cos(a) * rad * 0.25, y2 + 5 + Math.sin(a) * rad * 0.12);
+          ctx.lineTo(x2 + Math.cos(a) * rad * 1.05, y2 + 5 + Math.sin(a) * rad * 0.45);
+          ctx.stroke();
+        }
+      } else if (v.kind === "magic_wind") {
+        // 法師風暴氣旋（貂蟬等風法）
+        const rad = lay.cell * (0.24 + p * 0.62);
+        ctx.strokeStyle = v.color; ctx.lineWidth = 3.2 * alpha;
+        for (let ring = 0; ring < 3; ring++) {
+          const yOff = -ring * 7 - p * 8;
+          ctx.beginPath();
+          ctx.ellipse(x2, y2 + 4 + yOff, rad * (0.55 + ring * 0.22), rad * 0.26, p * 4 + ring, 0, Math.PI * 1.55);
+          ctx.stroke();
+        }
+      } else if (v.kind === "magic_ice") {
+        // 法師冰錐破土（司馬懿/郭嘉/大喬）
+        const hSp = lay.cell * (0.45 + p * 0.38);
+        for (let k = -1; k <= 1; k++) {
+          const bx = x2 + k * 9;
+          ctx.fillStyle = k === 0 ? "#b8f7ff" : "#56d8ff";
+          ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(bx, y2 - hSp + Math.abs(k) * 8);
+          ctx.lineTo(bx + 6, y2 + 6);
+          ctx.lineTo(bx - 6, y2 + 6);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
       } else if (v.kind === "lightning") {
         // 落點貼地電環
         ctx.strokeStyle = v.color; ctx.lineWidth = 2;
@@ -686,15 +745,20 @@ window.SHIN_BOARD_GFX = (function () {
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 2.2));
       if (f.isCrit) {
-        const popScale = f.life > 0.45 ? 1.24 : 1.02;
-        drawRoCritBurst(ctx, fx, fy - 4, 15, popScale);
+        const popScale = f.life > 0.45 ? 1.26 : 1.04;
+        drawRoCritBurst(ctx, fx, fy - 4, f.isStrong ? 17 : 14, popScale);
+        ctx.font = f.isStrong ? "900 15.5px sans-serif" : "900 14.5px sans-serif"; ctx.textAlign = "center";
+        ctx.strokeStyle = "#240502"; ctx.lineWidth = 3.6; ctx.strokeText(f.text, fx, fy + 1);
+        ctx.fillStyle = f.isStrong ? f.color : "#fff9d6"; ctx.fillText(f.text, fx, fy + 1);
+      } else if (f.isStrong) {
+        // 打對屬性(1.5×剋制)：專屬高飽和霓虹屬性色＋厚黑描邊＋放大跳字！
         ctx.font = "900 14.5px sans-serif"; ctx.textAlign = "center";
-        ctx.strokeStyle = "#3a0602"; ctx.lineWidth = 3.2; ctx.strokeText(f.text, fx, fy + 1);
-        ctx.fillStyle = "#fff9d6"; ctx.fillText(f.text, fx, fy + 1);
+        ctx.strokeStyle = "#100a06"; ctx.lineWidth = 3.4; ctx.strokeText(f.text, fx, fy);
+        ctx.fillStyle = f.color; ctx.fillText(f.text, fx, fy);
       } else {
-        ctx.font = f.big ? "900 13.5px sans-serif" : (f.isWeak ? "700 10px sans-serif" : "800 11.5px sans-serif");
+        ctx.font = f.big ? "900 13px sans-serif" : (f.isWeak ? "700 9.5px sans-serif" : "800 11.5px sans-serif");
         ctx.textAlign = "center";
-        ctx.strokeStyle = "rgba(0,0,0,0.88)"; ctx.lineWidth = 2.6; ctx.strokeText(f.text, fx, fy);
+        ctx.strokeStyle = "rgba(0,0,0,0.9)"; ctx.lineWidth = 2.6; ctx.strokeText(f.text, fx, fy);
         ctx.fillStyle = f.color; ctx.fillText(f.text, fx, fy);
       }
       ctx.restore();

@@ -30,7 +30,7 @@ window.SHIN_AUTOTEST = (function () {
     const rangedCnt = D.heroes.filter(h => h.isRangedPhys).length;
     const lb = D.heroes.find(h => h.id === "lubu");
     const locked = D.EQUIP_TEMPLATES.filter(t => !t.starter).length;
-    add("遠距狙擊/呂布/神兵製作圖", rangedCnt >= 4 && lb.cost >= 110 && lb.atk >= 8 && locked >= 15, `遠距物理${rangedCnt}將・呂布💰${lb.cost}攻${lb.atk}・關卡掉${locked}張圖`);
+    add("遠距狙擊/鬼神高價/製作圖", rangedCnt >= 4 && lb.cost >= 250 && lb.maxOnBoard === 1 && locked >= 15, `遠距物理${rangedCnt}將・呂布💰${lb.cost}攻${lb.atk}・關卡掉${locked}張圖`);
 
     const mockSave = { landTier: 0, buildings: [{ uid: "b1", id: "hall", x: 14, y: 12, lv: 1 }] };
     const bDef = D.buildings.find(b => b.id === "forge");
@@ -185,7 +185,7 @@ window.SHIN_AUTOTEST = (function () {
     let seed = 1337;
     const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
-    let gold = 195, hp = 20, units = [], rIdx = 0;
+    let gold = persona === "breaker_solo_lubu" ? 280 : 145, hp = 20, units = [], rIdx = 0;
     let cleared = 0, totalSec = 0, instakills = 0, leaks = [];
     let soldiersSpawned = 0, logisticsCompleted = 0, demonActivations = 0, earlyIllegalDemon = 0, totalDmg = 0;
 

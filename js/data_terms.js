@@ -1,5 +1,5 @@
 window.SHIN_DATA = (function () {
-  const version = "v0.3.2";
+  const version = "v0.3.3";
   const storageKey = "shinDog_v1_save";
 
   const ELEMENTS = {
@@ -295,10 +295,10 @@ window.SHIN_DATA = (function () {
     { id: "zhoutai",      faction: "wu",      hasArt: true,  name: "周泰",   breed: "羅德西亞", fullName: "脊背犬・周泰",   role: "破甲", dmgType: "phys",    elem: "earth",   lifeSkill: "drill",   cost: 60,  atk: 4, cd: 0.98, crit: 0.22, critDmg: 1.75, rangeTier: 2, range: 1.90, targets: 2, color: "#8c3333", favBuilding: "barracks", isSupport: false, soldier: "長槍犬",     rival: "dianwei",  imgBattle: "assets/heroes/battle/wu/zhoutai.png",     imgCasual: "assets/heroes/casual/zhoutai_casual.png",     imgDemon: "assets/heroes/demon/zhoutai_demon.png",     tree: makeTree("浴血不屈", "殘敵處決") },
 
     // ===== 群雄／鬼神客卿 (4：呂布/貂蟬/華佗/魔關羽) =====
-    { id: "lubu",         faction: "neutral", hasArt: true,  name: "呂布",   breed: "柯基",     fullName: "柯基鬼神・呂布", role: "破甲", dmgType: "phys",    elem: "fire",    lifeSkill: "smith",   cost: 115, atk: 8, cd: 0.92, crit: 0.28, critDmg: 2.00, rangeTier: 2, range: 2.10, targets: 2, upCostMul: 1.35, lvAtkStep: 3, isBossHero: true, color: "#e83558", favBuilding: "forge", isSupport: false, soldier: "長槍犬", rival: "guanyu", imgBattle: "assets/heroes/battle/neutral/lubu.png", imgCasual: "assets/heroes/casual/lubu_casual.png", imgDemon: "assets/heroes/demon/lubu_demon.png", tree: makeTree("貼地衝鋒", "無雙修羅") },
+    { id: "lubu",         faction: "neutral", hasArt: true,  name: "呂布",   breed: "柯基",     fullName: "柯基鬼神・呂布", role: "破甲", dmgType: "phys",    elem: "fire",    lifeSkill: "smith",   cost: 280, atk: 8, cd: 0.96, crit: 0.28, critDmg: 2.00, rangeTier: 2, range: 2.05, targets: 2, upCostMul: 1.65, lvAtkStep: 3, isBossHero: true, maxOnBoard: 1, color: "#e83558", favBuilding: "forge", isSupport: false, soldier: "長槍犬", rival: "guanyu", imgBattle: "assets/heroes/battle/neutral/lubu.png", imgCasual: "assets/heroes/casual/lubu_casual.png", imgDemon: "assets/heroes/demon/lubu_demon.png", tree: makeTree("貼地衝鋒", "無雙修羅") },
     { id: "diaochan",     faction: "neutral", hasArt: true,  name: "貂蟬",   breed: "博美",     fullName: "博美・貂蟬",     role: "控場", dmgType: "magic",   elem: "wind",    lifeSkill: "govern",  cost: 64,  atk: 3, cd: 1.02, crit: 0.18, critDmg: 1.65, rangeTier: 3, range: 2.75, targets: 3, stun: 0.38, color: "#d95b9e", favBuilding: "hall",     isSupport: false, soldier: "弓箭犬",     rival: "lubu",     imgBattle: "assets/heroes/battle/neutral/diaochan.png", imgCasual: "assets/heroes/casual/diaochan_casual.png", imgDemon: "assets/heroes/demon/diaochan_demon.png", tree: makeTree("閉月魅舞", "離間震懾") },
     { id: "huatuo",       faction: "neutral", hasArt: true,  name: "華佗",   breed: "米格魯",   fullName: "米格魯・華佗",   role: "輔助", dmgType: "support", elem: "light",   lifeSkill: "cook",    cost: 58,  atk: 0, cd: 3.80, crit: 0,    critDmg: 1.50, rangeTier: 0, range: 0,    targets: 0, color: "#3cb882", favBuilding: "bbq",      isSupport: true,  soldier: "神醫救急犬", rival: "caocao",   imgBattle: "assets/heroes/battle/neutral/huatuo.png",   imgCasual: "assets/heroes/casual/huatuo_casual.png",   imgDemon: "assets/heroes/demon/huatuo_demon.png",   tree: makeTree("青囊妙手", "麻沸散陣") },
-    { id: "demon_guanyu", faction: "neutral", hasArt: true,  name: "魔關羽", breed: "魔煞貴賓", fullName: "魔煞貴賓・關羽", role: "群攻", dmgType: "magic",   elem: "thunder", lifeSkill: "smith",   cost: 108, atk: 7, cd: 0.96, crit: 0.25, critDmg: 1.90, rangeTier: 2, range: 2.15, targets: 3, upCostMul: 1.30, lvAtkStep: 3, isBossHero: true, color: "#9c2be8", favBuilding: "forge", isSupport: false, soldier: "重盾犬", rival: "lubu", imgBattle: "assets/heroes/battle/neutral/demon_guanyu.png", imgCasual: "assets/heroes/casual/demon_guanyu_casual.png", imgDemon: "assets/heroes/demon/demon_guanyu_demon.png", tree: makeTree("魔龍滅世", "雷煞斬魂") }
+    { id: "demon_guanyu", faction: "neutral", hasArt: true,  name: "魔關羽", breed: "魔煞貴賓", fullName: "魔煞貴賓・關羽", role: "群攻", dmgType: "magic",   elem: "thunder", lifeSkill: "smith",   cost: 260, atk: 7, cd: 1.00, crit: 0.25, critDmg: 1.90, rangeTier: 2, range: 2.10, targets: 3, upCostMul: 1.60, lvAtkStep: 3, isBossHero: true, maxOnBoard: 1, color: "#9c2be8", favBuilding: "forge", isSupport: false, soldier: "重盾犬", rival: "lubu", imgBattle: "assets/heroes/battle/neutral/demon_guanyu.png", imgCasual: "assets/heroes/casual/demon_guanyu_casual.png", imgDemon: "assets/heroes/demon/demon_guanyu_demon.png", tree: makeTree("魔龍滅世", "雷煞斬魂") }
   ];
 
   const buildings = [
@@ -319,9 +319,9 @@ window.SHIN_DATA = (function () {
       const isElite = w === 5 || w === 10 || w === 15;
       const flying = (w >= 8 && w % 5 === 3);
       const count = isBoss ? 1 : (isElite ? 9 + Math.floor(w * 0.35) : 8 + Math.floor(w * 0.45));
-      let baseHp = Math.round((14 + w * 4.6 + (w * w) * 0.36) * scale);
+      let baseHp = Math.round((16 + w * 5.6 + (w * w) * 0.52) * scale);
       if (flying) baseHp = Math.round(baseHp * 0.85);
-      const shield = (w >= 4 && (w % 3 === 1 || isElite || isBoss)) ? Math.round(baseHp * (isBoss ? 0.72 : (isElite ? 0.62 : 0.52))) : 0;
+      const shield = (w >= 4 && (w % 3 === 1 || isElite || isBoss)) ? Math.round(baseHp * (isBoss ? 0.78 : (isElite ? 0.66 : 0.54))) : 0;
 
       // 物防／魔防交替強化：高物防 56%（需法師或破甲）、高魔防 62%（需物理或遠距狙擊）
       let armor = 0, mdef = 0, defTag = "";
@@ -331,11 +331,11 @@ window.SHIN_DATA = (function () {
 
       out.push({
         wave: w, elem, count, isBoss, isElite, flying,
-        hp: isBoss ? Math.round(baseHp * 3.9) : (isElite ? Math.round(baseHp * 1.38) : baseHp),
+        hp: isBoss ? Math.round(baseHp * 4.2) : (isElite ? Math.round(baseHp * 1.42) : baseHp),
         shield, armor, mdef, defTag,
-        speed: isBoss ? 0.50 : (flying ? 0.74 : (0.68 + (scale > 1.25 && w <= 12 ? 0.06 : 0))),
-        spawnGap: isBoss ? 1.5 : Math.max(0.74, 1.30 - w * 0.024),
-        goldPerKill: isBoss ? 60 : (isElite ? 14 : 9)
+        speed: isBoss ? 0.52 : (flying ? 0.76 : (0.70 + (scale > 1.25 && w <= 12 ? 0.06 : 0))),
+        spawnGap: isBoss ? 1.5 : Math.max(0.70, 1.26 - w * 0.024),
+        goldPerKill: isBoss ? 48 : (isElite ? 9 : 5)
       });
     }
     return out;
@@ -444,7 +444,7 @@ window.SHIN_DATA = (function () {
     { cat: "高台主公", name: "👑 主公上高台・後勤兵走全程", desc: "劉備／曹操／孫權直接放高台並可升等！所派後勤犬會從帥門一路衝到敵門（劉備拋便當補魔氣攻速＋回帥門血、曹操插旗增暴掛易傷、孫權灑金幣＋潑香油緩速）。" },
     { cat: "動態便當", name: "🛵 外送員飆車送剋屬便當", desc: "在鮮肉烤坊預訂【動態剋屬便當】後，出征途中會自動偵測你當場打得最吃力的敵軍屬性，由鄙視眼神柴犬外送員沿路飆車送進戰場直接生效！" },
     { cat: "神兵製作圖", name: "📜 打關卡掉製作圖 → 鍛造坊打造", desc: "進階神兵與搞笑裝備須先在關卡里程碑（W5/10/15/20）打到【製作圖】才會開放鍛造；做出同名裝備可新舊對比留拆。" },
-    { cat: "鬼神呂布", name: "👹 高代價・高強度柯基呂布", desc: "召喚費 💰115、升等費較高，但基礎攻擊 8（升等+3）、平砍 2 目標／魔化橫掃 3 目標高暴擊破甲，存錢請出場立刻鎮住防線。" },
+    { cat: "鬼神呂布", name: "👹 高代價・高強度柯基呂布", desc: "傳說鬼神（全場限請 1 尊）：召喚費高達 💰280（魔關羽 💰260），需精打細算存錢才能請出場鎮壓中後期魔潮！" },
     { cat: "封閉測試", name: "📢 刪檔封測公告", desc: "目前為會刪除存檔的封閉測試版，所有資料與神兵於正式改版重置，請不要靠杯！獨立存檔 shinDog_v1_save 絕不影響舊版《犬國無雙》。" }
   ];
 
