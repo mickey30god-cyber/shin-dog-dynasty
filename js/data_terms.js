@@ -1,5 +1,5 @@
 window.SHIN_DATA = (function () {
-  const version = "v0.3.5";
+  const version = "v0.3.6";
   const storageKey = "shinDog_v1_save";
 
   const ELEMENTS = {
@@ -295,19 +295,49 @@ window.SHIN_DATA = (function () {
     { id: "zhoutai",      faction: "wu",      hasArt: true,  name: "周泰",   breed: "羅德西亞", fullName: "脊背犬・周泰",   role: "破甲", dmgType: "phys",    elem: "earth",   lifeSkill: "drill",   cost: 60,  atk: 4, cd: 0.98, crit: 0.22, critDmg: 1.75, rangeTier: 2, range: 1.90, targets: 2, color: "#8c3333", favBuilding: "barracks", isSupport: false, soldier: "長槍犬",     rival: "dianwei",  imgBattle: "assets/heroes/battle/wu/zhoutai.png",     imgCasual: "assets/heroes/casual/zhoutai_casual.png",     imgDemon: "assets/heroes/demon/zhoutai_demon.png",     tree: makeTree("浴血不屈", "殘敵處決") },
 
     // ===== 群雄／鬼神客卿 (4：呂布/貂蟬/華佗/魔關羽) =====
-    { id: "lubu",         faction: "neutral", hasArt: true,  name: "呂布",   breed: "柯基",     fullName: "柯基鬼神・呂布", role: "破甲", dmgType: "phys",    elem: "fire",    lifeSkill: "smith",   cost: 280, atk: 8, cd: 0.96, crit: 0.28, critDmg: 2.00, rangeTier: 2, range: 2.05, targets: 2, upCostMul: 1.65, lvAtkStep: 3, isBossHero: true, maxOnBoard: 1, color: "#e83558", favBuilding: "forge", isSupport: false, soldier: "長槍犬", rival: "guanyu", imgBattle: "assets/heroes/battle/neutral/lubu.png", imgCasual: "assets/heroes/casual/lubu_casual.png", imgDemon: "assets/heroes/demon/lubu_demon.png", tree: makeTree("貼地衝鋒", "無雙修羅") },
+    { id: "lubu",         faction: "neutral", hasArt: true,  name: "呂布",   breed: "柯基",     fullName: "柯基鬼神・呂布", role: "破甲", dmgType: "phys",    elem: "fire",    lifeSkill: "smith",   cost: 280, atk: 8, cd: 0.96, crit: 0.28, critDmg: 2.00, rangeTier: 2, range: 2.05, targets: 2, upCostMul: 1.65, lvAtkStep: 3, isBossHero: true, color: "#e83558", favBuilding: "forge", isSupport: false, soldier: "長槍犬", rival: "guanyu", imgBattle: "assets/heroes/battle/neutral/lubu.png", imgCasual: "assets/heroes/casual/lubu_casual.png", imgDemon: "assets/heroes/demon/lubu_demon.png", tree: makeTree("貼地衝鋒", "無雙修羅") },
     { id: "diaochan",     faction: "neutral", hasArt: true,  name: "貂蟬",   breed: "博美",     fullName: "博美・貂蟬",     role: "控場", dmgType: "magic",   elem: "wind",    lifeSkill: "govern",  cost: 64,  atk: 3, cd: 1.02, crit: 0.18, critDmg: 1.65, rangeTier: 3, range: 2.75, targets: 3, stun: 0.38, color: "#d95b9e", favBuilding: "hall",     isSupport: false, soldier: "弓箭犬",     rival: "lubu",     imgBattle: "assets/heroes/battle/neutral/diaochan.png", imgCasual: "assets/heroes/casual/diaochan_casual.png", imgDemon: "assets/heroes/demon/diaochan_demon.png", tree: makeTree("閉月魅舞", "離間震懾") },
     { id: "huatuo",       faction: "neutral", hasArt: true,  name: "華佗",   breed: "米格魯",   fullName: "米格魯・華佗",   role: "輔助", dmgType: "support", elem: "light",   lifeSkill: "cook",    cost: 58,  atk: 0, cd: 3.80, crit: 0,    critDmg: 1.50, rangeTier: 0, range: 0,    targets: 0, color: "#3cb882", favBuilding: "bbq",      isSupport: true,  soldier: "神醫救急犬", rival: "caocao",   imgBattle: "assets/heroes/battle/neutral/huatuo.png",   imgCasual: "assets/heroes/casual/huatuo_casual.png",   imgDemon: "assets/heroes/demon/huatuo_demon.png",   tree: makeTree("青囊妙手", "麻沸散陣") },
-    { id: "demon_guanyu", faction: "neutral", hasArt: true,  name: "魔關羽", breed: "魔煞貴賓", fullName: "魔煞貴賓・關羽", role: "群攻", dmgType: "magic",   elem: "thunder", lifeSkill: "smith",   cost: 260, atk: 7, cd: 1.00, crit: 0.25, critDmg: 1.90, rangeTier: 2, range: 2.10, targets: 3, upCostMul: 1.60, lvAtkStep: 3, isBossHero: true, maxOnBoard: 1, color: "#9c2be8", favBuilding: "forge", isSupport: false, soldier: "重盾犬", rival: "lubu", imgBattle: "assets/heroes/battle/neutral/demon_guanyu.png", imgCasual: "assets/heroes/casual/demon_guanyu_casual.png", imgDemon: "assets/heroes/demon/demon_guanyu_demon.png", tree: makeTree("魔龍滅世", "雷煞斬魂") }
+    { id: "demon_guanyu", faction: "neutral", hasArt: true,  name: "魔關羽", breed: "魔煞貴賓", fullName: "魔煞貴賓・關羽", role: "群攻", dmgType: "magic",   elem: "thunder", lifeSkill: "smith",   cost: 260, atk: 7, cd: 1.00, crit: 0.25, critDmg: 1.90, rangeTier: 2, range: 2.10, targets: 3, upCostMul: 1.60, lvAtkStep: 3, isBossHero: true, color: "#9c2be8", favBuilding: "forge", isSupport: false, soldier: "重盾犬", rival: "lubu", imgBattle: "assets/heroes/battle/neutral/demon_guanyu.png", imgCasual: "assets/heroes/casual/demon_guanyu_casual.png", imgDemon: "assets/heroes/demon/demon_guanyu_demon.png", tree: makeTree("魔龍滅世", "雷煞斬魂") }
   ];
 
   const buildings = [
-    { id: "hall",     name: "主公府",     ico: "🏯", w: 3, h: 3, wood: 30, meat: 10, resKey: "wood", rate: 10, color: "#d69e36", lifeSkill: "govern",  actionLabel: "拓荒／軍功", img: "assets/village/buildings/bldg_mansion.png",  imgLv3: "assets/village/buildings/bldg_mansion_lv3.png",  desc: "3×3 封地核心：拓荒至 32×32 ＋ 敗戰軍功章兌換圖紙與補強" },
-    { id: "forge",    name: "百煉鍛造坊", ico: "⚒️", w: 2, h: 2, wood: 20, meat: 10, resKey: "iron", rate: 8,  color: "#7f8f9e", lifeSkill: "smith",   actionLabel: "打鐵煉裝",   img: "assets/village/buildings/bldg_forge.png",    imgLv3: "assets/village/buildings/bldg_forge_lv3.png",                                           desc: "2×2 依已打到的【製作圖】打造神兵＆搞笑裝（固定＋隨機詞條，同名新舊對比）" },
-    { id: "academy",  name: "觀星演武院", ico: "🔭", w: 2, h: 2, wood: 22, meat: 14, resKey: "wood", rate: 7,  color: "#7f5ce6", lifeSkill: "scholar", actionLabel: "培養／天賦", img: "assets/village/buildings/bldg_academy.png",  imgLv3: "assets/village/buildings/bldg_academy_lv3.png",                                           desc: "2×2 武將全屬性檢視、4槽配裝與建議、一鍵穿裝、9節點天賦樹" },
-    { id: "bbq",      name: "鮮肉烤坊",   ico: "🍖", w: 3, h: 3, wood: 25, meat: 0,  resKey: "meat", rate: 14, color: "#d95b38", lifeSkill: "cook",    actionLabel: "動態便當",   img: "assets/village/buildings/bldg_bbq.png",      imgLv3: "assets/village/buildings/bldg_bbq_lv3.png",      desc: "3×3 產烤鮮肉＋預訂【動態剋屬和牛便當】（戰鬥中自動外送剋制你最弱的屬性！）" },
-    { id: "barracks", name: "護國兵營",   ico: "⛺", w: 3, h: 3, wood: 32, meat: 14, resKey: "iron", rate: 8,  color: "#3d8cc4", lifeSkill: "drill",   actionLabel: "解鎖犬兵",   img: "assets/village/buildings/bldg_barracks.png", imgLv3: "assets/village/buildings/bldg_barracks_lv3.png", desc: "3×3 蓋好後出征才會派路面犬兵助戰！升級延長小兵上班秒數" },
-    { id: "kennel",   name: "豪華狗窩",   ico: "🏠", w: 2, h: 2, wood: 16, meat: 8,  resKey: "meat", rate: 6,  color: "#5ba668", lifeSkill: null,      actionLabel: "毛球兌換",   img: "assets/village/buildings/bldg_kennel.png",   imgLv3: "assets/village/buildings/bldg_kennel_lv3.png",                                           desc: "2×2 深夜休息與毛球換資源" }
+    // 🏛️ 軍政核心（限蓋 1 棟，皆可指派武將駐守開工＋升 Lv.3 進階外觀）
+    { id: "hall",     cat: "core",  multi: false, canGarrison: true,  prosperity: 35, name: "主公府",     ico: "🏯", w: 3, h: 3, wood: 30, meat: 10, resKey: "wood", rate: 10, color: "#d69e36", lifeSkill: "govern",  actionLabel: "拓荒／軍功", img: "assets/village/buildings/bldg_mansion.png",  imgLv3: "assets/village/buildings/bldg_mansion_lv3.png",  desc: "3×3 封地核心：拓荒至 32×32（Lv.3 解鎖第 9~10 席出戰位）＋軍功兌換" },
+    { id: "bbq",      cat: "core",  multi: false, canGarrison: true,  prosperity: 28, name: "鮮肉烤坊",   ico: "🍖", w: 3, h: 3, wood: 25, meat: 0,  resKey: "meat", rate: 14, color: "#d95b38", lifeSkill: "cook",    actionLabel: "動態便當",   img: "assets/village/buildings/bldg_bbq.png",      imgLv3: "assets/village/buildings/bldg_bbq_lv3.png",      desc: "3×3 產烤鮮肉＆零食＋預訂【動態剋屬和牛便當】（柴犬外送員飆車送達）" },
+    { id: "forge",    cat: "core",  multi: false, canGarrison: true,  prosperity: 26, name: "百煉鍛造坊", ico: "⚒️", w: 2, h: 2, wood: 20, meat: 10, resKey: "iron", rate: 8,  color: "#7f8f9e", lifeSkill: "smith",   actionLabel: "打鐵煉裝",   img: "assets/village/buildings/bldg_forge.png",    imgLv3: "assets/village/buildings/bldg_forge_lv3.png",    desc: "2×2 依已打到的【製作圖】打造神兵＆搞笑裝（駐守神匠提升極品率）" },
+    { id: "academy",  cat: "core",  multi: false, canGarrison: true,  prosperity: 26, name: "觀星演武院", ico: "🔭", w: 2, h: 2, wood: 22, meat: 14, resKey: "wood", rate: 7,  color: "#7f5ce6", lifeSkill: "scholar", actionLabel: "培養／天賦", img: "assets/village/buildings/bldg_academy.png",  imgLv3: "assets/village/buildings/bldg_academy_lv3.png",  desc: "2×2 武將全屬性檢視、4槽配裝、一鍵穿裝與 9 節點天賦樹" },
+    { id: "barracks", cat: "core",  multi: false, canGarrison: true,  prosperity: 30, name: "護國兵營",   ico: "⛺", w: 3, h: 3, wood: 32, meat: 14, resKey: "iron", rate: 8,  color: "#3d8cc4", lifeSkill: "drill",   actionLabel: "解鎖犬兵",   img: "assets/village/buildings/bldg_barracks.png", imgLv3: "assets/village/buildings/bldg_barracks_lv3.png", desc: "3×3 蓋好後出征才會派路面犬兵助戰！升級延長小兵作戰秒數" },
+    { id: "kennel",   cat: "core",  multi: false, canGarrison: true,  prosperity: 22, name: "豪華狗窩",   ico: "🏠", w: 2, h: 2, wood: 16, meat: 8,  resKey: "meat", rate: 6,  color: "#5ba668", lifeSkill: null,      actionLabel: "毛球／零食", img: "assets/village/buildings/bldg_kennel.png",   imgLv3: "assets/village/buildings/bldg_kennel_lv3.png",   desc: "2×2 深夜休息、毛球換資源＆兌換【🦴叫工零食】" },
+
+    // 🛏️ 民生社區（模擬城市擴建：可蓋多棟排街區、可拆除都更、大幅提升城市繁榮度！）
+    { id: "dorm",     cat: "civic", multi: true,  canGarrison: true,  prosperity: 25, name: "武將宿舍",   ico: "🛏️", w: 2, h: 2, wood: 24, meat: 10, resKey: "wood", rate: 7,  color: "#8f6f46", lifeSkill: null,      actionLabel: "休憩降摸魚", img: "assets/village/buildings/bldg_dorm.png",     imgLv3: "assets/village/buildings/bldg_dorm.png",         desc: "2×2 給武將睡覺的溫馨客棧！每蓋 1 棟大幅降低全村武將偷懶機率＋繁榮+25" },
+    { id: "onsen",    cat: "civic", multi: true,  canGarrison: true,  prosperity: 35, name: "犬湯溫泉",   ico: "♨️", w: 3, h: 3, wood: 34, meat: 16, resKey: "fur",  rate: 5,  color: "#3f9c8f", lifeSkill: null,      actionLabel: "泡湯產零食", img: "assets/village/buildings/bldg_onsen.png",    imgLv3: "assets/village/buildings/bldg_onsen.png",        desc: "3×3 露天翡翠溫泉！穩定產毛球與免費領泡湯零食點心＋繁榮+35" },
+    { id: "market",   cat: "civic", multi: true,  canGarrison: true,  prosperity: 30, name: "犬村市集",   ico: "🏮", w: 2, h: 2, wood: 26, meat: 12, resKey: "iron", rate: 7,  color: "#c96a38", lifeSkill: null,      actionLabel: "買零食／貿易", img: "assets/village/buildings/bldg_market.png",  imgLv3: "assets/village/buildings/bldg_market.png",       desc: "2×2 繁華商街！隨時可用鮮肉／木材買【🦴叫工零食】與資源互換＋繁榮+30" },
+    { id: "teahouse", cat: "civic", multi: true,  canGarrison: false, prosperity: 20, name: "觀景茶亭",   ico: "🍵", w: 2, h: 2, wood: 18, meat: 6,  resKey: "wood", rate: 5,  color: "#5b8c64", lifeSkill: null,      actionLabel: "喝茶造景",   img: "assets/village/buildings/bldg_teahouse.png", imgLv3: "assets/village/buildings/bldg_teahouse.png",     desc: "2×2 八角青瓦茶亭！美化街區庭園、提升城市繁榮度+20" }
+  ];
+
+  // 🛣️ 模擬城市：鋪路與種樹筆刷清單（連續點塗，1格1格規劃你的理想城鎮！）
+  const VILLAGE_BRUSHES = [
+    { id: "tile_path",    kind: "tile", val: "path",    ico: "🛣️", name: "青石馬路", wood: 2, pros: 2 },
+    { id: "tile_wood",    kind: "tile", val: "wood",    ico: "🪵", name: "杉木棧道", wood: 2, pros: 2 },
+    { id: "tile_plaza",   kind: "tile", val: "plaza",   ico: "🏛️", name: "青玉廣場", wood: 3, pros: 3 },
+    { id: "tile_petal",   kind: "tile", val: "petal",   ico: "🌸", name: "落櫻草地", wood: 2, pros: 2 },
+    { id: "tile_pond",    kind: "tile", val: "pond",    ico: "🌊", name: "錦鯉水池", wood: 4, pros: 4 },
+    { id: "tile_grass",   kind: "tile", val: "grass",   ico: "🟩", name: "還原草地", wood: 0, pros: 0 },
+    { id: "prop_peach",   kind: "prop", val: "peach",   ico: "🌺", name: "種桃花樹", wood: 4, pros: 5 },
+    { id: "prop_bamboo",  kind: "prop", val: "bamboo",  ico: "🎋", name: "種翠竹林", wood: 4, pros: 5 },
+    { id: "prop_pine",    kind: "prop", val: "pine",    ico: "🌲", name: "種迎客松", wood: 5, pros: 6 },
+    { id: "prop_lantern", kind: "prop", val: "lantern", ico: "🏮", name: "擺石燈籠", wood: 3, pros: 4 },
+    { id: "prop_erase",   kind: "prop", val: "",        ico: "🧹", name: "剷除造景", wood: 0, pros: 0 }
+  ];
+
+  const PROSPERITY_TIERS = [
+    { min: 0,   name: "荒郊犬村", bonus: 0.00 },
+    { min: 100, name: "桃園小鎮", bonus: 0.12 },
+    { min: 220, name: "錦繡縣城", bonus: 0.25 },
+    { min: 380, name: "三國名都", bonus: 0.40 },
+    { min: 600, name: "無雙帝城", bonus: 0.60 }
   ];
 
   // 20 波物防／魔防分化波次（杜絕秒殺波＋逼出物理/法師/遠距/碎盾/破甲協作！）
@@ -507,9 +537,9 @@ window.SHIN_DATA = (function () {
   ];
 
   const DEFAULT_SQUADS = {
-    shu: ["guanyu", "zhaoyun", "machao", "huangzhong", "zhuge", "liubei"],
-    wei: ["zhangliao", "xuhuang", "xiahoudun", "zhanghe", "simayi", "caocao"],
-    wu:  ["ganning", "taishici", "zhoutai", "sunshangxiang", "zhouyu", "sunquan"]
+    shu: ["guanyu", "zhangfei", "zhaoyun", "machao", "huangzhong", "zhuge", "pangtong", "liubei"],
+    wei: ["zhangliao", "zhanghe", "xuhuang", "xiahoudun", "caoren", "simayi", "guojia", "caocao"],
+    wu:  ["ganning", "taishici", "sunshangxiang", "huanggai", "zhoutai", "zhouyu", "luxun", "sunquan"]
   };
 
   function getHeroSpecialty(h) {
@@ -532,12 +562,12 @@ window.SHIN_DATA = (function () {
   const ENCYCLOPEDIA = [
     { cat: "核心公式", name: "🧮 傷害與防禦算法", desc: "最終傷害 ＝ 攻擊力 × 光環 × 羈絆與元素合成 × 地形/便當 × 元素相剋 × 暴擊 × (1 - 有效防禦)。【高物防 56%】請派法師或破甲角；【高魔防 62%】請派物理或遠距角；【水藍護盾】一般傷害只打 0.28×，派「碎盾角」直接打 2.35× 秒破！" },
     { cat: "射程與對空", name: "🏹 遠距狙擊 ＆ 🦇 防空規則", desc: "物理遠距（黃忠／孫尚香／太史慈／張郃）遵循「越遠越痛」：遠端目標 1.55×、中距 1.08×、貼臉 0.72×（法師免除衰減）。飛翼黑鴉無視重盾擋路，派「對空角」可打出 1.75× 擊落傷！" },
-    { cat: "精銳與升等", name: "⚔️ 6席精銳上限 ＆ 升等收益", desc: "戰場預設最多上陣 6 位武將（犬村主公府升至 Lv.3 解鎖第 7 席）。鬼神呂布／魔關羽全場各限請 1 尊。局內升等除了大幅提升攻擊力，每級還會額外加 +4% 攻速，中後期務必把主力升到 Lv.4～Lv.6！" },
+    { cat: "精銳與升等", name: "⚔️ 8~10席編隊・同名不限人數", desc: "戰場預設可上陣 8 位武將（犬村主公府升至 Lv.3 解鎖至 10 席），所有武將皆不限同名重複上場！局內升等除了大幅提升攻擊力，每級還額外加 +4% 攻速。" },
     { cat: "四大輔助", name: "👑 劉備／曹操／孫權／華佗功能", desc: "輔助角色直接站高台、不直接攻擊，但提供【全圖攻擊光環（Lv.1 +12%，每升1級+4%）】並定時派出無敵後勤犬走完全程：劉備＆華佗沿路補高台魔氣+20%攻速、走到底幫犬村回防禦❤️+1；曹操插旗加暴擊並掛敵軍易傷+20%；孫權沿路撿💰銅錢並灑香油緩速敵軍-32%。" },
     { cat: "保衛犬村", name: "🏡 終點即犬村・守住家園防禦", desc: "道路終點就是咱們建設的【犬村大門】（滿血 ❤️20）。妖獸大軍正企圖闖入犬村拆家，漏怪就會扣減犬村防禦值，歸零即村莊淪陷！" },
     { cat: "戰場地形", name: "🌿 前線草叢 · 🟤 泥濘 · 🥁 隨機戰鼓", desc: "【🌿 伏擊草叢】設於戰場前半段，怪物踩入潛行 2.6 秒（遠距無法鎖定），須靠貼鄰近戰／法師、犬兵或戰鼓光環破隱。【🟤 沼澤泥濘】敵軍緩速 -40% 且受擊易傷 +18%。【🥁 戰鼓攻速台】每場隨機出現在高台且【無法放置武將】，擺在它周圍 8 格內的武將皆享 +30% 攻速、+15% 攻擊與擴大反隱視野！" },
     { cat: "魔化爆發", name: "🩸 蓄魔 100%・14 秒覺醒", desc: "每次普攻累積魔氣，滿 100% 後點擊武將發動【魔化】：14 秒內傷害 1.45×、攻速 1.28×、暴擊 +12%，群攻角額外多砍 2 目標（魔化期間不受主公光環加成）。" },
-    { cat: "犬村養成", name: "🏡 建築 Lv.3 進階 ＆ 動態便當", desc: "犬村 6 棟建築升到 Lv.3 解鎖終極豪華外觀與高產能；【主公府 Lv.3】額外增加戰場第 7 席上陣位；【護國兵營】蓋好才解鎖路面犬兵；【鮮肉烤坊】預訂動態剋屬便當後，進戰場會自動偵測你最弱的屬性，由柴犬外送員飆車送來增傷！" }
+    { cat: "模擬犬村", name: "🏡 武將駐守・偷懶叫工・模擬城市", desc: "每棟功能工坊都可指派武將進駐開工（符合擅長工坊再享+30%效率）！駐守武將偶爾會偷溜出去摸魚閒晃導致設施暫停營業，只要餵 1 份【🦴零食】就能秒速叫回開工（多蓋武將宿舍可降低摸魚率）。還能雙指縮放自由鋪馬路、種松柏桃花、蓋溫泉與市集衝高城市繁榮度！" }
   ];
 
   function generateRandomStage(seedNum) {
@@ -583,6 +613,6 @@ window.SHIN_DATA = (function () {
     version, storageKey, ELEMENTS, ELEM_CYCLE, ELEM_COMBOS, GROUP_BONDS,
     getElemMult, getElemCombo, elemBadgeHtml,
     FACTIONS, DIFFICULTIES, RARITY_META, BIOMES, LIFE_SKILLS, EQUIP_SLOTS, EQUIP_TEMPLATES, AFFIX_POOL, LAND_TIERS,
-    DEFAULT_SQUADS, getHeroSpecialty, rollRandomDrums, heroes, buildings, stages, generateRandomStage, ENCYCLOPEDIA
+    DEFAULT_SQUADS, getHeroSpecialty, rollRandomDrums, VILLAGE_BRUSHES, PROSPERITY_TIERS, heroes, buildings, stages, generateRandomStage, ENCYCLOPEDIA
   };
 })();

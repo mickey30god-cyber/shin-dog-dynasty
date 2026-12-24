@@ -30,12 +30,12 @@ window.SHIN_AUTOTEST = (function () {
     const rangedCnt = D.heroes.filter(h => h.isRangedPhys).length;
     const lb = D.heroes.find(h => h.id === "lubu");
     const locked = D.EQUIP_TEMPLATES.filter(t => !t.starter).length;
-    add("遠距狙擊/鬼神高價/製作圖", rangedCnt >= 4 && lb.cost >= 250 && lb.maxOnBoard === 1 && locked >= 15, `遠距物理${rangedCnt}將・呂布💰${lb.cost}攻${lb.atk}・關卡掉${locked}張圖`);
+    add("遠距狙擊/鬼神不限人數/製作圖", rangedCnt >= 4 && lb.cost >= 250 && !lb.maxOnBoard && locked >= 15, `遠距物理${rangedCnt}將・呂布💰${lb.cost}攻${lb.atk}・關卡掉${locked}張圖`);
 
     const mockSave = { landTier: 0, buildings: [{ uid: "b1", id: "hall", x: 14, y: 12, lv: 1 }] };
     const bDef = D.buildings.find(b => b.id === "forge");
     const vOk = VIL.canPlaceBuilding(mockSave, bDef, 11, 12, null) && !VIL.canPlaceBuilding(mockSave, bDef, 14, 12, null) && !VIL.canPlaceBuilding(mockSave, bDef, 2, 2, null) && !VIL.canPlaceBuilding(mockSave, bDef, -5, -5, null) && VIL.canPlaceBuilding(mockSave, D.buildings.find(b => b.id === "hall"), 14, 12, "b1");
-    add("32×32犬村選位/搬家防呆", vOk, "合法/重疊/迷霧/負座標/自身搬家全檢核");
+    add("模擬犬村10建築/筆刷/搬家防呆", vOk && D.buildings.length >= 10 && D.VILLAGE_BRUSHES.length >= 10, `建築${D.buildings.length}棟・筆刷${D.VILLAGE_BRUSHES.length}種・選位搬家全檢核`);
 
     const treeOk = D.heroes.every(h => {
       const ids = new Set(h.tree.map(n => n.id));
@@ -178,9 +178,9 @@ window.SHIN_AUTOTEST = (function () {
     if (persona === "novice") {
       cfg = { label: "🐣 新手玩家（裸裝無兵營・隨意擺放）", metaAtk: 0, metaSpd: 0, metaCrit: 0, metaElem: 0, metaShield: 0, metaBoss: 0, hasBarracks: false, bentoPct: 0, useDemon: false, maxLv: 2, maxUnits: 5, roster: customRoster || ["guanyu", "zhangfei", "zhuge", "huangzhong"], spotsUse: spots.slice(Math.floor(spots.length / 4)) };
     } else if (persona === "mid") {
-      cfg = { label: "⚔️ 中級玩家（蓋兵營・基礎製作圖裝・元素合成）", metaAtk: 2, metaSpd: 0.12, metaCrit: 0.06, metaElem: 0.08, metaShield: 0.15, metaBoss: 0.10, hasBarracks: true, bentoPct: 0, useDemon: true, maxLv: 5, maxUnits: 6, roster: customRoster || ["guanyu", "zhaoyun", "pangtong", "machao", "liubei", "zhuge", "huangzhong", "zhangfei"], spotsUse: spots };
+      cfg = { label: "⚔️ 中級玩家（蓋兵營・基礎製作圖裝・元素合成）", metaAtk: 2, metaSpd: 0.12, metaCrit: 0.06, metaElem: 0.08, metaShield: 0.15, metaBoss: 0.10, hasBarracks: true, bentoPct: 0, useDemon: true, maxLv: 5, maxUnits: 8, roster: customRoster || ["guanyu", "zhaoyun", "pangtong", "machao", "liubei", "zhuge", "huangzhong", "zhangfei"], spotsUse: spots };
     } else if (persona === "pro") {
-      cfg = { label: "👑 專業玩家（本國滿配羈絆＋客卿・動態便當）", metaAtk: 5, metaSpd: 0.24, metaCrit: 0.14, metaElem: 0.22, metaShield: 0.28, metaBoss: 0.25, hasBarracks: true, bentoPct: 0.20, useDemon: true, maxLv: 7, maxUnits: 6, roster: customRoster || ["guanyu", "zhaoyun", "pangtong", "machao", "liubei", "zhuge", "huangzhong", "zhangfei", "lubu", "weiyan"], spotsUse: spots };
+      cfg = { label: "👑 專業玩家（本國滿配羈絆＋客卿・動態便當）", metaAtk: 5, metaSpd: 0.24, metaCrit: 0.14, metaElem: 0.22, metaShield: 0.28, metaBoss: 0.25, hasBarracks: true, bentoPct: 0.20, useDemon: true, maxLv: 7, maxUnits: 8, roster: customRoster || ["guanyu", "zhaoyun", "pangtong", "machao", "liubei", "zhuge", "huangzhong", "zhangfei", "lubu", "weiyan"], spotsUse: spots };
     } else if (persona === "breaker_support_only") {
       cfg = { label: "🤪 非常理A（全場純輔助主公/華佗・0輸出硬磨）", metaAtk: 5, metaSpd: 0.20, metaCrit: 0.10, metaElem: 0, metaShield: 0, metaBoss: 0, hasBarracks: true, bentoPct: 0.20, useDemon: false, maxLv: 6, maxUnits: 6, roster: ["liubei", "caocao", "sunquan", "huatuo"], spotsUse: spots };
     } else if (persona === "breaker_melee_archer") {

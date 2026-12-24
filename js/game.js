@@ -41,7 +41,7 @@
       lastAdminCmdId: 0,
       cloudPin: "",
       squads: { shu: [...D.DEFAULT_SQUADS.shu], wei: [...D.DEFAULT_SQUADS.wei], wu: [...D.DEFAULT_SQUADS.wu] },
-      res: { wood: 85, meat: 85, iron: 45, fur: 4, medals: 0, forgeTickets: 1 },
+      res: { wood: 95, meat: 90, iron: 45, fur: 4, snacks: 8, medals: 0, forgeTickets: 1 },
       stageIdx: 0,
       clearedStages: {},
       landTier: 0,
@@ -57,17 +57,18 @@
         { uid: "eq_init_2", tplId: "trk_chicken", name: "尖叫橡膠雞", slot: "trinket", ico: "🐔", rarity: "common", star: 1, fixed: { crit: 0.06 }, random: [{ key: "atk", val: 1 }] }
       ],
       lifeXp: { smith: 0, scholar: 0, cook: 0, drill: 0, govern: 0 },
+      // 初始犬村精簡起步：僅帶「主公府」與「鮮肉烤坊」，其餘工坊、宿舍、溫泉、市集、馬路與樹林都由主公親手蓋成模擬城市！
       buildings: [
-        { uid: "b_hall",    id: "hall",    x: 14, y: 12, lv: 1, pending: 4 },
-        { uid: "b_forge",   id: "forge",   x: 11, y: 13, lv: 1, pending: 4 },
-        { uid: "b_academy", id: "academy", x: 18, y: 13, lv: 1, pending: 3 },
-        { uid: "b_bbq",     id: "bbq",     x: 11, y: 17, lv: 1, pending: 6 }
+        { uid: "b_hall", id: "hall", x: 14, y: 12, lv: 1, pending: 4, workerId: "liubei",   workerState: "working", slackGrace: 90, slackReason: "" },
+        { uid: "b_bbq",  id: "bbq",  x: 11, y: 16, lv: 1, pending: 6, workerId: "zhangfei", workerState: "working", slackGrace: 90, slackReason: "" }
       ],
+      villageTiles: { "15,15": "path", "15,16": "path", "15,17": "path", "14,16": "path", "16,16": "path" },
+      villageProps: { "12,12": "peach", "18,12": "pine", "14,15": "lantern", "16,15": "lantern" },
       dogsVillage: ["guanyu","zhangfei","zhaoyun","machao","huangzhong","zhuge","liubei","caocao","simayi","zhouyu","sunquan","lubu"].map((hid, i) => ({
         heroId: hid, x: 10.8 + (i % 6) * 1.75, y: 15.2 + Math.floor(i / 6) * 1.8, vx: (i % 2 ? 0.55 : -0.55),
         fightTimer: 0, demonAfterglow: 0
       })),
-      villageLogs: ["歡迎來到《真•犬國無雙》v0.3.5！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
+      villageLogs: ["歡迎來到《真•犬國無雙》v0.3.6！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
       daySec: 70,
       talents: {}
     };
@@ -93,6 +94,8 @@
   let lastElemSig = "";
   let lastBondSig = "";
   let placeMode = null;
+  let brushMode = null;
+  let buildDrawerTab = "core";
   let heroMgrFilter = "全部";
   let heroMgrElem = "全部";
   let heroMgrId = D.heroes[0].id;
@@ -126,6 +129,16 @@
         if (!Array.isArray(merged.redeemedGifts)) merged.redeemedGifts = [];
         if (!merged.lastAdminCmdId) merged.lastAdminCmdId = 0;
         if (merged.cloudPin == null) merged.cloudPin = "";
+        if (merged.res.snacks == null) merged.res.snacks = 8;
+        if (!merged.villageTiles || typeof merged.villageTiles !== "object") merged.villageTiles = { "15,15": "path", "15,16": "path", "15,17": "path", "14,16": "path", "16,16": "path" };
+        if (!merged.villageProps || typeof merged.villageProps !== "object") merged.villageProps = { "12,12": "peach", "18,12": "pine", "14,15": "lantern", "16,15": "lantern" };
+        const defWorkers = { hall: "liubei", bbq: "zhangfei", forge: "guanyu", academy: "zhuge", barracks: "zhaoyun", kennel: "huatuo", dorm: "lubu", onsen: "zhouyu", market: "sunquan" };
+        merged.buildings.forEach((b, idx) => {
+          if (!b.uid) b.uid = "b_" + b.id + "_" + idx;
+          if (b.workerId === undefined && defWorkers[b.id]) b.workerId = defWorkers[b.id];
+          if (!b.workerState) b.workerState = "working";
+          if (b.slackGrace == null) b.slackGrace = 60;
+        });
         if (!merged.squads) merged.squads = { shu: [...D.DEFAULT_SQUADS.shu], wei: [...D.DEFAULT_SQUADS.wei], wu: [...D.DEFAULT_SQUADS.wu] };
         ['shu','wei','wu'].forEach(f => { if (!Array.isArray(merged.squads[f]) || !merged.squads[f].length) merged.squads[f] = [...D.DEFAULT_SQUADS[f]]; });
         const hadStaleDev = Object.prototype.hasOwnProperty.call(parsed, "devUnlocked");
@@ -226,7 +239,7 @@
   }
   function maxDeployCap() {
     const hall = save.buildings.find(b => b.id === "hall");
-    return (hall && (hall.lv || 1) >= 3) ? 7 : 6;
+    return (hall && (hall.lv || 1) >= 3) ? 10 : 8;
   }
   function getActiveSquadIds() {
     const f = save.faction || "shu";
@@ -456,6 +469,7 @@
     AUD.unlock();
     screen = targetScreen;
     placeMode = null;
+    brushMode = null;
     document.getElementById("placeBanner").classList.add("hidden");
     document.getElementById("buildDrawer").classList.add("hidden");
     if (targetBattleMode) setBattleMode(targetBattleMode, true);
@@ -506,6 +520,39 @@
     document.getElementById("vsModeTag").textContent = mode === "pvp" ? "🔥 雙人PK對決" : "🤝 雙人協力防線";
     if (mode !== "solo") partnerBoard = makeBoard(activeStage());
     if (!silent) UI.toast(mode === "solo" ? "單人出征" : (mode === "coop" ? "進入雙人合作" : "進入雙人 PK"));
+  }
+
+
+  // ==================== 📜 劇情回顧館（史記卷軸・隨時重看序章與各章劇情） ====================
+  function openStoryArchiveModal() {
+    const html = `
+      <div class="cardPanel" style="border-color:#ffe084">
+        <b>📜 犬國史記・劇情回顧館</b><br>
+        <small style="color:#c8bca4">忘了剛剛發生什麼事？隨時免費重看已解鎖的章節護村劇情（不影響關卡進度）！</small>
+      </div>
+      ${D.stages.filter(st => st.introStory).map((st, idx) => {
+        const seen = !!save.seenStories[st.id + "_intro"] || !!save.clearedStages[st.id] || idx === 0 || devUnlocked;
+        return `<div class="cardPanel ${seen ? "" : "stageLocked"}">
+          <div class="cardRow">
+            <div>
+              <b>${st.introStory.title}</b><br>
+              <small style="color:#b8ae99">${st.name}（共 ${st.introStory.lines.length} 段對話）</small>
+            </div>
+            ${seen
+              ? `<button class="mBtn jade" data-replay-st="${st.id}" type="button">▶ 重看劇情</button>`
+              : `<button class="mBtn poor" type="button" disabled>🔒 通關前章解鎖</button>`}
+          </div>
+        </div>`;
+      }).join("")}
+    `;
+    UI.openModal("📜 劇情回顧館・史記卷軸", html, (body) => {
+      body.querySelectorAll("[data-replay-st]").forEach(btn => UI.onTap(btn, () => {
+        const st = D.stages.find(x => x.id === btn.dataset.replaySt);
+        if (!st || !st.introStory) return;
+        UI.closeModal();
+        UI.playStory(st.introStory, () => { UI.toast(`📜 重溫完畢：${st.introStory.title}`); });
+      }));
+    });
   }
 
   function openChapterSelectModal() {
@@ -569,7 +616,7 @@
         `).join("")}
       </div>
 
-      <div style="font-weight:900;color:#ffe084;margin:8px 0 4px;font-size:14px">🗺️ 第三步：選擇戰役關卡（逐章通關解鎖）</div>
+      <div class="cardRow" style="margin:8px 0 4px"><span style="font-weight:900;color:#ffe084;font-size:14px">🗺️ 第三步：選擇戰役關卡（逐章通關解鎖）</span><button id="btnOpenStoryArc" class="mBtn amber" type="button">📜 劇情回顧</button></div>
       ${D.stages.map((st, idx) => {
         const cleared = !!save.clearedStages[st.id];
         const unlocked = idx === 0 || !!save.clearedStages[D.stages[idx - 1].id] || devUnlocked;
@@ -598,6 +645,8 @@
       </div>
     `;
     UI.openModal("⚔️ 選國・選難度・選擇出征關卡", html, (body) => {
+      const stArc = body.querySelector("#btnOpenStoryArc");
+      if (stArc) UI.onTap(stArc, openStoryArchiveModal);
       const resBtn = body.querySelector("#btnResumeMarch");
       if (resBtn) UI.onTap(resBtn, () => { UI.closeModal(); enterView("march", "solo", false); });
 
@@ -626,7 +675,7 @@
           if (arr.length <= 3) { UI.toast("至少需帶 3 位武將出征！"); return; }
           arr = arr.filter(x => x !== hid);
         } else {
-          if (arr.length >= cap) { UI.toast(`精銳席位已滿 ${cap} 位（主公府 Lv.3 可擴至 7 位）！`); return; }
+          if (arr.length >= cap) { UI.toast(`精銳席位已滿 ${cap} 位（主公府 Lv.3 可擴至 10 位）！`); return; }
           arr.push(hid);
         }
         save.squads[f] = arr; persist();
@@ -718,7 +767,7 @@
     const distinctElems = new Set(playerBoard.units.filter(u => !u.isSupport && D.heroes.find(x => x.id === u.heroId).elem !== "light").map(u => D.heroes.find(x => x.id === u.heroId).elem)).size;
     const hudSig = screen === "march"
       ? `M|${st.id}|${playerBoard.wave}|${playerBoard.units.length}|${playerBoard.hp}|${Math.floor(playerBoard.gold)}|${playerBoard.running}|${playerBoard.enemies.length + playerBoard.spawnLeft}|${save.autoWave}|${playerBoard.activeBentoElem}|${save.bentoPendingPct}|${partnerBoard.hp}|${distinctElems}`
-      : `V|${ph.label}|${Math.floor(save.res.wood)}|${Math.floor(save.res.meat)}|${Math.floor(save.res.iron)}|${Math.floor(save.res.medals)}`;
+      : `V|${ph.label}|${Math.floor(save.res.wood)}|${Math.floor(save.res.meat)}|${Math.floor(save.res.iron)}|${Math.floor(save.res.snacks || 0)}|${save.buildings.length}|${Object.keys(save.villageProps || {}).length}`;
 
     if (force || hudSig !== lastHudSig) {
       lastHudSig = hudSig;
@@ -750,11 +799,13 @@
         document.getElementById("partnerBadgeStat").textContent = `❤️${partnerBoard.hp} · ${partnerBoard.units.length}將`;
         renderElemStrip(st);
       } else {
+        const pros = computeVillageProsperity();
         topInfo.innerHTML = `
+          <span class="statPill buff">🏙️${pros.tier.name}(${pros.score})</span>
           <span class="statPill">🪵${Math.floor(save.res.wood)}</span>
           <span class="statPill">🍖${Math.floor(save.res.meat)}</span>
           <span class="statPill">🔩${Math.floor(save.res.iron)}</span>
-          <span class="statPill gold">🎖️${Math.floor(save.res.medals)}</span>
+          <span class="statPill gold">🦴${Math.floor(save.res.snacks || 0)}</span>
         `;
       }
       refreshLiveAffordance();
@@ -808,7 +859,18 @@
     const ok = playerBoard.gold >= upCost;
     const cbs = (playerBoard.unitComboMap && playerBoard.unitComboMap.get(existing.uid)) || [];
     const bm = (playerBoard.unitBondMap && playerBoard.unitBondMap.get(existing.uid)) || { names: [] };
+    const supUnits = playerBoard.units.filter(x => x.isSupport);
+    const supPct = supUnits.reduce((acc, s) => acc + 12 + ((s.lv || 1) - 1) * 4, 0);
+    const supNames = [...new Set(supUnits.map(s => (D.heroes.find(x => x.id === s.heroId) || {}).name || "輔助"))].join("/");
+    const supTagHtml = (!h.isSupport && !existing.demon && supPct > 0)
+      ? [`<span class="bondChip tiger">👑${supNames}光環 +${supPct}%攻</span>`]
+      : [];
+    const bentoTagHtml = (!h.isSupport && (existing.buffTimer || 0) > 0)
+      ? [`<span class="bondChip combo">🍱${existing.buffSource || "輔助激勵"} +20%速/+10%暴 (${existing.buffTimer.toFixed(1)}s)</span>`]
+      : [];
     const extraTags = [
+      ...supTagHtml,
+      ...bentoTagHtml,
       ...(isNearDrum(playerBoard, existing.c, existing.r) ? [`<span class="bondChip tiger">🥁戰鼓+30%速/+15%攻</span>`] : []),
       ...bm.names.map(n => `<span class="bondChip">${n}</span>`),
       ...cbs.map(c => `<span class="bondChip combo">${c.ico}${c.name}</span>`)
@@ -936,11 +998,10 @@
       <div class="popHeroGrid">
         ${list.map(h => {
           const cnt = countMap[h.id] || 0;
-          const capped = !!(h.maxOnBoard && cnt >= h.maxOnBoard);
-          const ok = !capped && playerBoard.gold >= h.cost;
+          const ok = playerBoard.gold >= h.cost;
           const el = D.ELEMENTS[h.elem];
           const full = getHeroFullStats(h.id, 1);
-          const atkStr = capped ? "已達上限" : (h.isSupport ? "輔助" : `攻${full.totalAtk}`);
+          const atkStr = h.isSupport ? "輔助" : `攻${full.totalAtk}`;
           return `<button class="popHeroBtn bg-${h.elem} ${ok ? "canAfford" : "poor"} ${h.isBossHero ? "isBossHero" : ""}" data-sum="${h.id}" data-cost="${h.cost}" type="button">
             <div class="popPortraitBg" style="background:radial-gradient(circle at 50% 35%, ${h.color}aa, #181512)">
               ${makeFallbackPortraitSvg(h)}
@@ -948,6 +1009,7 @@
             </div>
             <div class="popCardGrad"></div>
             <span class="popCornerElem">${el.ico}</span>
+            <span class="popRoleTag r-${h.role}">${h.role}</span>
             ${cnt > 0 ? `<span class="popCountCircle">${cnt}</span>` : ""}
             <div class="popCardFoot">
               <div class="popCardRow1"><b>${h.name}</b><em>${rangeBadgeText(h)}</em></div>
@@ -970,8 +1032,7 @@
       pop.querySelectorAll("[data-sum]").forEach(btn => {
         UI.onTap(btn, () => {
           const h = D.heroes.find(x => x.id === btn.dataset.sum);
-          const curCnt = playerBoard.units.filter(u => u.heroId === h.id).length;
-          if (h.maxOnBoard && curCnt >= h.maxOnBoard) { UI.toast(`👑 ${h.name} 為傳說鬼神，全場限請 ${h.maxOnBoard} 尊！`); return; }
+
           if (playerBoard.units.length >= maxDeployCap()) { UI.toast(`👥 已達上陣上限 ${maxDeployCap()} 席，請先升等或撤退！`); return; }
           if (playerBoard.gold < h.cost) { UI.toast("銅錢不足"); return; }
           playerBoard.gold -= h.cost; AUD.playSfx("coin");
@@ -1171,13 +1232,13 @@
               const tgt = nearAllies[0] || board.units.find(a => !a.isSupport);
               if (tgt) {
                 tgt.rage = Math.min(100, (tgt.rage || 0) + Math.round(18 * lvScale));
-                tgt.buffTimer = 4.5; tgt.healFlash = 0.35;
+                tgt.buffTimer = 6.0; tgt.buffSource = u.heroId === "huatuo" ? "華佗急救" : "劉備便當"; tgt.healFlash = 0.35;
                 board.vfx.push({ kind: "toss", c1: sc, r1: sr, c2: tgt.c, r2: tgt.r, ico: "🍱", life: 0.42, maxLife: 0.42 });
                 board.fxTexts.push({ cx: tgt.c, cy: tgt.r, ox: 0, oy: -18, text: "🍱+魔速", color: "#68ffb4", big: false, isCrit: false, life: 0.65 });
               }
             } else if (u.heroId === "caocao") {
               // 曹操督戰犬：揮旗鼓舞附近武將＋給路過敵人掛 20% 易傷！
-              board.units.forEach(a => { if (!a.isSupport && Math.hypot(a.c - sc, a.r - sr) <= 3.2) a.buffTimer = 4.5; });
+              board.units.forEach(a => { if (!a.isSupport && Math.hypot(a.c - sc, a.r - sr) <= 3.2) { a.buffTimer = 6.0; a.buffSource = "曹操督戰"; } });
               board.enemies.forEach(e => { if (Math.abs(e.pathIdx - s.pathIdx) <= 2.4) e.vulnT = 4.0; });
               board.vfx.push({ kind: "earth", c2: sc, r2: sr, color: "#7ba7ff", life: 0.28, maxLife: 0.28 });
             } else if (u.heroId === "sunquan") {
@@ -1460,6 +1521,7 @@
           board.claimedMilestones[msKey] = true;
           const rw = stage.rewards[msKey];
           save.res.wood += rw.wood; save.res.meat += rw.meat; save.res.iron += rw.iron;
+          save.res.snacks = (save.res.snacks || 0) + (board.wave >= 15 ? 2 : 1);
           board.runLoot.wood += rw.wood; board.runLoot.meat += rw.meat; board.runLoot.iron += rw.iron;
 
           const pool = (rw.bpPool || []).filter(id => !save.blueprints.includes(id));
@@ -1643,16 +1705,188 @@
     });
   }
 
-  // ==================== 犬村：自由選位＋搬家＋製作圖鍛造＋武將培養 ====================
+  // ==================== 犬村模擬城市：繁榮度・武將進駐・偷懶摸魚・零食叫工・鋪路種樹 ====================
+  const SLACK_REASONS = ["偷溜出去追蝴蝶", "躲在樹下打瞌睡", "跑去偷聞烤肉串", "溜出來閒晃曬太陽", "偷偷跑去散步放風"];
+
+  function computeVillageProsperity() {
+    let score = 0;
+    for (const b of save.buildings) {
+      const def = D.buildings.find(x => x.id === b.id);
+      if (def) score += (def.prosperity || 20) * (1 + ((b.lv || 1) - 1) * 0.45);
+    }
+    for (const val of Object.values(save.villageTiles || {})) {
+      const br = D.VILLAGE_BRUSHES.find(x => x.kind === "tile" && x.val === val);
+      if (br) score += br.pros || 0;
+    }
+    for (const val of Object.values(save.villageProps || {})) {
+      const br = D.VILLAGE_BRUSHES.find(x => x.kind === "prop" && x.val === val);
+      if (br) score += br.pros || 0;
+    }
+    score = Math.round(score);
+    let tier = D.PROSPERITY_TIERS[0];
+    for (const t of D.PROSPERITY_TIERS) if (score >= t.min) tier = t;
+    return { score, tier };
+  }
+
+  function ensureDogInVillage(heroId, bx, by) {
+    let d = save.dogsVillage.find(x => x.heroId === heroId);
+    if (!d) {
+      d = { heroId, x: bx + 0.6, y: by + 1.2, vx: Math.random() < 0.5 ? 0.55 : -0.55, fightTimer: 0, demonAfterglow: 0 };
+      save.dogsVillage.push(d);
+    } else {
+      d.x = bx + 0.6; d.y = by + 1.2;
+    }
+    return d;
+  }
+
+  function recallWorkerWithSnack(bObj, onReopen) {
+    if (!bObj || !bObj.workerId) return;
+    const h = D.heroes.find(x => x.id === bObj.workerId);
+    const def = D.buildings.find(x => x.id === bObj.id);
+    if ((save.res.snacks || 0) < 1) {
+      UI.toast("🦴 零食不足！可去【🏮犬村市集】或【🏠豪華狗窩】兌換，或打關卡里程碑獲得！");
+      return;
+    }
+    save.res.snacks--;
+    bObj.workerState = "working";
+    bObj.slackGrace = 150;
+    bObj.slackReason = "";
+    AUD.playSfx("coin");
+    if (VIL.triggerUpgradeFx && def) VIL.triggerUpgradeFx(bObj.x, bObj.y, def.w, def.h, false);
+    persist(); renderHudAndDocks(true);
+    const msg = `🦴 聞到肉乾香！【${h ? h.name : "武將"}】秒速衝回【${def ? def.name : "工坊"}】乖乖開工！`;
+    pushLog(msg);
+    UI.toast(msg, 4600);
+    if (typeof onReopen === "function") onReopen();
+  }
+
+  function triggerRandomSlackTest() {
+    const cands = save.buildings.filter(b => {
+      const def = D.buildings.find(x => x.id === b.id);
+      return def && def.canGarrison && b.workerId && b.workerState !== "slacking";
+    });
+    if (!cands.length) { UI.toast("目前沒有正在開工的駐守武將可摸魚！"); return; }
+    const b = cands[Math.floor(Math.random() * cands.length)];
+    const def = D.buildings.find(x => x.id === b.id);
+    const h = D.heroes.find(x => x.id === b.workerId);
+    b.workerState = "slacking";
+    b.slackGrace = 0;
+    b.slackReason = SLACK_REASONS[Math.floor(Math.random() * SLACK_REASONS.length)];
+    ensureDogInVillage(b.workerId, b.x, b.y);
+    persist(); renderHudAndDocks(true);
+    const msg = `🐟 抓包！【${h ? h.name : "武將"}】從【${def ? def.name : "工坊"}】${b.slackReason}去了！快餵🦴零食叫回來！`;
+    pushLog(msg);
+    UI.toast(msg, 5200);
+  }
+
+  function makeGarrisonBarHtml(bObj) {
+    if (!bObj) return "";
+    const def = D.buildings.find(x => x.id === bObj.id);
+    if (!def || !def.canGarrison) return "";
+    const h = bObj.workerId ? D.heroes.find(x => x.id === bObj.workerId) : null;
+    const isSlacking = !!(h && bObj.workerState === "slacking");
+    const isFav = !!(h && h.favBuilding === bObj.id);
+    const busySet = new Set(save.buildings.filter(x => x.uid !== bObj.uid && x.workerId).map(x => x.workerId));
+    const options = D.heroes.map(x => {
+      const busy = busySet.has(x.id);
+      const favMark = x.favBuilding === bObj.id ? "★擅長 " : "";
+      return `<option value="${x.id}" ${x.id === bObj.workerId ? "selected" : ""} ${busy ? "disabled" : ""}>${favMark}${x.fullName}${busy ? " (值班中)" : ""}</option>`;
+    }).join("");
+
+    return `
+      <div class="garrisonBar ${isSlacking ? "slacking" : ""}">
+        <div class="cardRow">
+          <div>
+            <b>👷 駐守武將：${h ? `${h.fullName}` : "（未指派）"}</b>
+            ${isFav ? `<span class="equippedTag">★擅長+30%</span>` : ""}
+            <div style="font-size:11.5px;margin-top:2px;color:${isSlacking ? "#ffbab0" : "#8effc7"}">
+              ${!h ? "⚠️ 尚未指派駐守武將，請從下方挑選一位進駐開工！" : (isSlacking ? `🐟 偷懶中（${bObj.slackReason || "溜出去閒晃"}）！設施暫停營業！` : "🟢 乖乖開工中，設施可正常使用")}
+            </div>
+          </div>
+          ${isSlacking ? `<button id="btnSnackRecall" class="mBtn amber" type="button">🦴 餵零食叫回 (🦴${Math.floor(save.res.snacks || 0)})</button>` : ""}
+        </div>
+        <div style="display:flex;gap:6px;margin-top:7px;align-items:center">
+          <select id="selGarrisonHero" class="devSelectFull" style="padding:6px 8px;font-size:12px">
+            <option value="">— 取消駐守 —</option>
+            ${options}
+          </select>
+          <button id="btnSetGarrison" class="mBtn jade" style="flex:none" type="button">🔄 指派</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindGarrisonBar(body, bObj, onReopen) {
+    if (!bObj) return;
+    const recallBtn = body.querySelector("#btnSnackRecall");
+    if (recallBtn) UI.onTap(recallBtn, () => recallWorkerWithSnack(bObj, onReopen));
+    const setBtn = body.querySelector("#btnSetGarrison");
+    if (setBtn) UI.onTap(setBtn, () => {
+      const sel = body.querySelector("#selGarrisonHero");
+      const nextId = sel ? sel.value : "";
+      if (nextId && save.buildings.some(x => x.uid !== bObj.uid && x.workerId === nextId)) {
+        UI.toast("這位武將正在別棟建築值班中！"); return;
+      }
+      bObj.workerId = nextId || null;
+      bObj.workerState = "working";
+      bObj.slackGrace = 90;
+      bObj.slackReason = "";
+      AUD.playSfx("coin"); persist(); renderHudAndDocks(true);
+      const nh = nextId ? D.heroes.find(x => x.id === nextId) : null;
+      UI.toast(nh ? `👷 已指派【${nh.fullName}】進駐開工！` : "已取消此建築駐守");
+      if (typeof onReopen === "function") onReopen();
+    });
+  }
+
+  function isFacilityBlocked(bObj) {
+    if (!bObj) return false;
+    const def = D.buildings.find(x => x.id === bObj.id);
+    if (!def || !def.canGarrison) return false;
+    if (!bObj.workerId) {
+      UI.toast(`⚠️ 【${def.name}】沒有駐守武將！請先在上方指派一位武將進駐開工！`);
+      return true;
+    }
+    if (bObj.workerState === "slacking") {
+      const h = D.heroes.find(x => x.id === bObj.workerId);
+      UI.toast(`🐟 【${h ? h.name : "駐守武將"}】偷跑出去摸魚了！設施暫停，快按上方「🦴 餵零食叫回」開工！`, 4800);
+      return true;
+    }
+    return false;
+  }
+
   function stepVillage(dt) {
     save.daySec += dt;
     const cookMul = 1 + (getLifeSkillInfo("cook").lv - 1) * 0.22;
     const govMul = 1 + (getLifeSkillInfo("govern").lv - 1) * 0.12;
+    const prosMul = 1 + computeVillageProsperity().tier.bonus;
+    const dormCnt = save.buildings.filter(b => b.id === "dorm").length;
+    const slackRate = Math.max(0.0018, 0.0055 - dormCnt * 0.0012);
+
     for (const b of save.buildings) {
       const def = D.buildings.find(x => x.id === b.id);
       if (!def) continue;
-      b.pending += (def.rate * b.lv * (b.id === "bbq" ? cookMul : 1) * govMul / 60) * dt;
+      if (b.slackGrace > 0) b.slackGrace = Math.max(0, b.slackGrace - dt);
+      const working = !def.canGarrison || (b.workerId && b.workerState === "working");
+      if (working) {
+        const wh = b.workerId ? D.heroes.find(x => x.id === b.workerId) : null;
+        const favMul = (wh && wh.favBuilding === b.id) ? 1.30 : 1.0;
+        b.pending += (def.rate * b.lv * (b.id === "bbq" ? cookMul : 1) * govMul * prosMul * favMul / 60) * dt;
+      }
+      // 在犬村畫面時，駐守武將偶爾會偷溜出去摸魚（保留主公府不摸魚避免無法拓荒，其餘工坊會偷懶！）
+      if (screen === "village" && def.canGarrison && b.id !== "hall" && b.id !== "market" && b.workerId && b.workerState === "working" && (b.slackGrace || 0) <= 0) {
+        const curSlacking = save.buildings.filter(x => x.workerState === "slacking").length;
+        if (curSlacking < 2 && Math.random() < dt * slackRate) {
+          b.workerState = "slacking";
+          b.slackReason = SLACK_REASONS[Math.floor(Math.random() * SLACK_REASONS.length)];
+          ensureDogInVillage(b.workerId, b.x, b.y);
+          const wh = D.heroes.find(x => x.id === b.workerId);
+          const msg = `🐟 摸魚警報！【${wh ? wh.name : "武將"}】從【${def.name}】${b.slackReason}去了！餵🦴零食叫回開工！`;
+          pushLog(msg);
+          UI.toast(msg, 4800);
+        }
+      }
     }
+
     const tier = D.LAND_TIERS[Math.min(D.LAND_TIERS.length - 1, save.landTier || 0)];
     for (let i = 0; i < save.dogsVillage.length; i++) {
       const a = save.dogsVillage[i];
@@ -1663,7 +1897,7 @@
       for (let j = i + 1; j < save.dogsVillage.length; j++) {
         const b = save.dogsVillage[j];
         const ha = D.heroes.find(x => x.id === a.heroId), hb = D.heroes.find(x => x.id === b.heroId);
-        if ((ha.rival === hb.id || hb.rival === ha.id || a.demonAfterglow > 0) && Math.hypot(a.x - b.x, a.y - b.y) < 0.7 && Math.random() < dt * 0.08) {
+        if (ha && hb && (ha.rival === hb.id || hb.rival === ha.id || a.demonAfterglow > 0) && Math.hypot(a.x - b.x, a.y - b.y) < 0.7 && Math.random() < dt * 0.08) {
           a.fightTimer = b.fightTimer = 4.2; save.res.fur += 2;
           pushLog(`💥 ${ha.name} 與 ${hb.name} 狹路開打，掉出 🐾+2 毛球！`);
         }
@@ -1672,6 +1906,7 @@
   }
 
   function startPlaceBuilding(bId, moveUid, costW, costM) {
+    brushMode = null;
     const def = D.buildings.find(x => x.id === bId);
     const tier = D.LAND_TIERS[Math.min(D.LAND_TIERS.length - 1, save.landTier || 0)];
     const ex = moveUid ? save.buildings.find(b => b.uid === moveUid) : null;
@@ -1682,7 +1917,24 @@
     UI.closeModal();
   }
 
+  function startBrushPaint(brushId) {
+    placeMode = null;
+    const br = D.VILLAGE_BRUSHES.find(x => x.id === brushId);
+    if (!br) return;
+    brushMode = br;
+    document.getElementById("buildDrawer").classList.add("hidden");
+    document.getElementById("placeBannerTxt").textContent = `🖌️ 連續點塗【${br.ico}${br.name}】(🪵${br.wood}/格)：直接點空地鋪設，按✕結束`;
+    document.getElementById("placeBanner").classList.remove("hidden");
+    UI.toast(`🖌️ 已切換筆刷：${br.ico}${br.name}，直接點選地圖格子即可連續鋪設！`);
+  }
+
   function confirmPlaceBuilding() {
+    if (brushMode) {
+      brushMode = null;
+      document.getElementById("placeBanner").classList.add("hidden");
+      UI.toast("✅ 結束鋪路／種樹模式");
+      return;
+    }
     if (!placeMode) return;
     const def = D.buildings.find(x => x.id === placeMode.bId);
     if (!VIL.canPlaceBuilding(save, def, placeMode.gx, placeMode.gy, placeMode.moveUid)) { UI.toast("🚫 空間不足或重疊！"); return; }
@@ -1693,8 +1945,17 @@
     } else {
       if (save.res.wood < placeMode.costW || save.res.meat < placeMode.costM) { UI.toast("資源不足"); return; }
       save.res.wood -= placeMode.costW; save.res.meat -= placeMode.costM;
-      save.buildings.push({ uid: "b_" + Date.now(), id: def.id, x: placeMode.gx, y: placeMode.gy, lv: 1, pending: 0 });
-      UI.toast(`🏗️ 蓋好【${def.name}】！${def.id === "barracks" ? "出征路面犬兵已解鎖！" : ""}`);
+      // 自動指派一位尚未值班且最擅長該建築的武將進駐開工！
+      const busySet = new Set(save.buildings.map(x => x.workerId).filter(Boolean));
+      const freeHero = def.canGarrison
+        ? (D.heroes.find(h => h.favBuilding === def.id && !busySet.has(h.id)) || D.heroes.find(h => !busySet.has(h.id)))
+        : null;
+      save.buildings.push({
+        uid: "b_" + Date.now() + "_" + Math.floor(Math.random() * 99),
+        id: def.id, x: placeMode.gx, y: placeMode.gy, lv: 1, pending: 0,
+        workerId: freeHero ? freeHero.id : null, workerState: "working", slackGrace: 100, slackReason: ""
+      });
+      UI.toast(`🏗️ 蓋好【${def.name}】！${freeHero ? `👷 ${freeHero.name} 已自動進駐開工！` : ""}`);
     }
     AUD.playSfx("coin"); placeMode = null;
     document.getElementById("placeBanner").classList.add("hidden");
@@ -1703,20 +1964,46 @@
 
   function renderBuildDrawer() {
     const el = document.getElementById("buildDrawer");
-    el.innerHTML = D.buildings.map(def => {
-      const ex = save.buildings.find(b => b.id === def.id);
-      const cw = ex ? def.wood * ex.lv : def.wood, cm = ex ? def.meat * ex.lv : def.meat;
-      const ok = save.res.wood >= cw && save.res.meat >= cm;
-      return `<button class="bShopCard ${ok ? "canAfford" : "poor"}" data-bid="${def.id}" data-bw="${cw}" data-bm="${cm}" type="button">
-        <b>${def.ico} ${def.name} ${ex ? `Lv.${ex.lv}→${ex.lv + 1}` : `(${def.w}×${def.h} 自由選位)`}</b>
-        <small>${def.desc}</small>
-        <small style="color:#ffe084">🪵${cw} 🍖${cm}</small>
-      </button>`;
-    }).join("");
+    const tabsHtml = `
+      <div class="buildDrawerTabs">
+        <button class="buildTabBtn ${buildDrawerTab === "core" ? "active" : ""}" data-btab="core" type="button">🏛️ 軍政核心</button>
+        <button class="buildTabBtn ${buildDrawerTab === "civic" ? "active" : ""}" data-btab="civic" type="button">🛏️ 民生社區</button>
+        <button class="buildTabBtn ${buildDrawerTab === "brush" ? "active" : ""}" data-btab="brush" type="button">🛣️ 鋪路種樹</button>
+      </div>
+    `;
+
+    let bodyHtml = "";
+    if (buildDrawerTab === "brush") {
+      bodyHtml = `<div class="brushGrid">${D.VILLAGE_BRUSHES.map(br => `
+        <button class="brushBtn ${brushMode && brushMode.id === br.id ? "active" : ""}" data-brush="${br.id}" type="button">
+          <span style="font-size:18px">${br.ico}</span>
+          <span>${br.name}</span>
+          <small style="color:#ffe084">${br.wood ? `🪵${br.wood}` : "免費"}${br.pros ? ` · 🏙️+${br.pros}` : ""}</small>
+        </button>
+      `).join("")}</div>`;
+    } else {
+      const list = D.buildings.filter(d => d.cat === buildDrawerTab);
+      bodyHtml = list.map(def => {
+        const ex = !def.multi ? save.buildings.find(b => b.id === def.id) : null;
+        const builtCnt = save.buildings.filter(b => b.id === def.id).length;
+        const cw = ex ? def.wood * ex.lv : def.wood, cm = ex ? def.meat * ex.lv : def.meat;
+        const ok = save.res.wood >= cw && save.res.meat >= cm;
+        const badge = def.multi ? `(已蓋${builtCnt}棟 · ${def.w}×${def.h})` : (ex ? `Lv.${ex.lv}→${ex.lv + 1}` : `(${def.w}×${def.h} 自由選位)`);
+        return `<button class="bShopCard ${ok ? "canAfford" : "poor"}" data-bid="${def.id}" type="button">
+          <b>${def.ico} ${def.name} ${badge}</b>
+          <small>${def.desc}</small>
+          <small style="color:#ffe084">🪵${cw} 🍖${cm} · 🏙️繁榮+${def.prosperity}</small>
+        </button>`;
+      }).join("");
+    }
+
+    el.innerHTML = tabsHtml + bodyHtml;
+    el.querySelectorAll("[data-btab]").forEach(btn => UI.onTap(btn, () => { buildDrawerTab = btn.dataset.btab; renderBuildDrawer(); }));
+    el.querySelectorAll("[data-brush]").forEach(btn => UI.onTap(btn, () => startBrushPaint(btn.dataset.brush)));
     el.querySelectorAll("[data-bid]").forEach(btn => {
       UI.onTap(btn, () => {
         const def = D.buildings.find(x => x.id === btn.dataset.bid);
-        const ex = save.buildings.find(b => b.id === def.id);
+        const ex = !def.multi ? save.buildings.find(b => b.id === def.id) : null;
         const cw = ex ? def.wood * ex.lv : def.wood, cm = ex ? def.meat * ex.lv : def.meat;
         if (save.res.wood < cw || save.res.meat < cm) { UI.toast("木材或鮮肉不足！"); return; }
         if (ex) {
@@ -1730,16 +2017,15 @@
     });
   }
 
-
   function buildingUpgradeCost(bObj) {
     const def = D.buildings.find(x => x.id === bObj.id);
     return { def, w: def.wood * bObj.lv, m: def.meat * bObj.lv };
   }
   function makeBuildingUpgradeBtnHtml(bObj) {
     if (!bObj) return "";
-    const { w, m } = buildingUpgradeCost(bObj);
+    const { def, w, m } = buildingUpgradeCost(bObj);
     const ok = save.res.wood >= w && save.res.meat >= m;
-    const evolveHint = bObj.lv === 2 ? "✨進階外觀" : "";
+    const evolveHint = (!def.multi && bObj.lv === 2) ? "✨進階外觀" : "";
     return `<button id="btnUpBldg" class="mBtn jade ${ok ? "" : "poor"}" type="button">⬆️ 升Lv.${bObj.lv + 1}${evolveHint} (🪵${w} 🍖${m})</button>`;
   }
   function bindBuildingUpgradeBtn(body, bObj, onReopen) {
@@ -1749,11 +2035,94 @@
       const { def, w, m } = buildingUpgradeCost(bObj);
       if (save.res.wood < w || save.res.meat < m) { UI.toast(`需要 🪵${w} 木材 ＋ 🍖${m} 鮮肉！`); return; }
       save.res.wood -= w; save.res.meat -= m; bObj.lv++; AUD.playSfx("coin");
-      const evolved = bObj.lv === 3;
+      const evolved = !def.multi && bObj.lv === 3;
       if (VIL.triggerUpgradeFx) VIL.triggerUpgradeFx(bObj.x, bObj.y, def.w, def.h, evolved);
       persist(); renderHudAndDocks(true);
       UI.toast(evolved ? `✨ 【${def.name}】升至 Lv.3！解鎖終極豪華外觀！` : `⬆️ 【${def.name}】升至 Lv.${bObj.lv}！`);
       if (typeof onReopen === "function") onReopen();
+    });
+  }
+
+  // 新民生建築專屬視窗（宿舍／溫泉／市集／茶亭：可駐守、可買零食、可拆除都更！）
+  function openCivicBuildingModal(bObj) {
+    const def = D.buildings.find(x => x.id === bObj.id);
+    if (!def) return;
+    const pros = computeVillageProsperity();
+    const refundW = Math.round(def.wood * 0.6);
+    let extraActionHtml = "";
+    if (bObj.id === "market") {
+      extraActionHtml = `
+        <div class="cardPanel" style="border-color:#ffe084">
+          <b>🏮 犬村市集・零食與商貿補給（現有 🦴${Math.floor(save.res.snacks || 0)} 份零食）</b>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+            <button id="btnBuySnackMeat" class="mBtn amber" type="button">🦴 買 3 份零食 (🍖15)</button>
+            <button id="btnBuySnackWood" class="mBtn jade" type="button">🦴 買 3 份零食 (🪵18)</button>
+          </div>
+        </div>
+      `;
+    } else if (bObj.id === "onsen") {
+      extraActionHtml = `
+        <div class="cardPanel" style="border-color:#78f0d8">
+          <div class="cardRow">
+            <div><b>♨️ 溫泉點心台</b><br><small>泡湯附贈免費 🦴零食＋撫平全村暴躁情緒</small></div>
+            <button id="btnOnsenSnack" class="mBtn jade" type="button">♨️ 泡湯領零食 (🐾2)</button>
+          </div>
+        </div>
+      `;
+    } else if (bObj.id === "dorm") {
+      const dormCnt = save.buildings.filter(x => x.id === "dorm").length;
+      extraActionHtml = `
+        <div class="cardPanel" style="border-color:#ffd88c">
+          <b>🛏️ 宿舍加成：目前共 ${dormCnt} 棟宿舍</b><br>
+          <small style="color:#d6cab4">每蓋 1 棟武將宿舍大幅降低全村武將偷懶摸魚機率，並提升城市繁榮度！</small>
+        </div>
+      `;
+    }
+
+    const html = `
+      ${makeGarrisonBarHtml(bObj)}
+      <div class="cardPanel">
+        <div class="cardRow">
+          <div><b>${def.ico} ${def.name} Lv.${bObj.lv}</b><br><small>目前城鎮：${pros.tier.name}（繁榮 ${pros.score} · 全村產量+${Math.round(pros.tier.bonus * 100)}%）</small></div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
+            ${makeBuildingUpgradeBtnHtml(bObj)}
+            <button id="btnMoveB" class="mBtn" type="button">📦 搬家</button>
+            <button id="btnDemolishB" class="mBtn danger" type="button">🔨 拆除(+🪵${refundW})</button>
+          </div>
+        </div>
+      </div>
+      ${extraActionHtml}
+    `;
+    UI.openModal(`${def.ico} ${def.name}・模擬犬村建設`, html, (body) => {
+      bindGarrisonBar(body, bObj, () => openCivicBuildingModal(bObj));
+      bindBuildingUpgradeBtn(body, bObj, () => openCivicBuildingModal(bObj));
+      UI.onTap(body.querySelector("#btnMoveB"), () => startPlaceBuilding(bObj.id, bObj.uid));
+      UI.onTap(body.querySelector("#btnDemolishB"), () => {
+        if (!confirm(`確定拆除【${def.name}】並回收 🪵+${refundW} 木材嗎？`)) return;
+        save.buildings = save.buildings.filter(x => x.uid !== bObj.uid);
+        save.res.wood += refundW;
+        AUD.playSfx("coin"); persist(); UI.closeModal(); renderHudAndDocks(true);
+        UI.toast(`🔨 已拆除【${def.name}】，回收 🪵+${refundW}`);
+      });
+      const bsm = body.querySelector("#btnBuySnackMeat");
+      if (bsm) UI.onTap(bsm, () => {
+        if (save.res.meat < 15) { UI.toast("鮮肉不足 🍖15"); return; }
+        save.res.meat -= 15; save.res.snacks = (save.res.snacks || 0) + 3; AUD.playSfx("coin");
+        persist(); renderHudAndDocks(true); UI.toast("🦴 購得 3 份叫工零食！"); openCivicBuildingModal(bObj);
+      });
+      const bsw = body.querySelector("#btnBuySnackWood");
+      if (bsw) UI.onTap(bsw, () => {
+        if (save.res.wood < 18) { UI.toast("木材不足 🪵18"); return; }
+        save.res.wood -= 18; save.res.snacks = (save.res.snacks || 0) + 3; AUD.playSfx("coin");
+        persist(); renderHudAndDocks(true); UI.toast("🦴 購得 3 份叫工零食！"); openCivicBuildingModal(bObj);
+      });
+      const osn = body.querySelector("#btnOnsenSnack");
+      if (osn) UI.onTap(osn, () => {
+        if (isFacilityBlocked(bObj)) return;
+        if (save.res.fur < 2) { UI.toast("毛球不足 🐾2"); return; }
+        save.res.fur -= 2; save.res.snacks = (save.res.snacks || 0) + 2; AUD.playSfx("coin");
+        persist(); renderHudAndDocks(true); UI.toast("♨️ 泡湯舒暢！領取 🦴+2 零食！"); openCivicBuildingModal(bObj);
+      });
     });
   }
 
@@ -1894,6 +2263,7 @@
     }
 
     const html = `
+      ${makeGarrisonBarHtml(bObj)}
       <div class="cardPanel">
         <div class="cardRow">
           <div>
@@ -1915,7 +2285,9 @@
     `;
     UI.openModal("⚒️ 百煉鍛造坊・製作圖煉神兵", html, (body) => {
       body.querySelectorAll("[data-ftab]").forEach(b => UI.onTap(b, () => openForgeModal(bObj, b.dataset.ftab)));
+      bindGarrisonBar(body, bObj, () => openForgeModal(bObj, fTab));
       const doForge = (useTicket) => {
+        if (isFacilityBlocked(bObj)) return;
         if (useTicket) { if (save.res.forgeTickets <= 0) return; save.res.forgeTickets--; }
         else {
           if (save.res.iron < 12 || save.res.wood < 8) { UI.toast("需要 🔩12 玄鐵 ＋ 🪵8 木材！"); return; }
@@ -2042,6 +2414,7 @@
     }
 
     const html = `
+      ${makeGarrisonBarHtml(bObj)}
       <div class="cardRow" style="margin-bottom:6px">
         <div class="subTabs" style="margin:0">
           <button class="subTabBtn ${heroMgrTab === "stats" ? "active" : ""}" data-htab="stats" type="button">📊 屬性＆裝備</button>
@@ -2061,11 +2434,13 @@
       body.querySelectorAll("[data-hrole]").forEach(b => UI.onTap(b, () => { heroMgrFilter = b.dataset.hrole; openHeroCultivateModal(bObj); }));
       body.querySelectorAll("[data-helem]").forEach(b => UI.onTap(b, () => { heroMgrElem = b.dataset.helem; openHeroCultivateModal(bObj); }));
       body.querySelectorAll("[data-hid]").forEach(b => UI.onTap(b, () => { heroMgrId = b.dataset.hid; openHeroCultivateModal(bObj); }));
+      bindGarrisonBar(body, bObj, () => openHeroCultivateModal(bObj));
       bindBuildingUpgradeBtn(body, bObj, () => openHeroCultivateModal(bObj));
       const mv = body.querySelector("#btnMoveAcad"); if (mv && bObj) UI.onTap(mv, () => startPlaceBuilding(bObj.id, bObj.uid));
 
       const tr = body.querySelector("#btnTrainLv");
       if (tr) UI.onTap(tr, () => {
+        if (isFacilityBlocked(bObj)) return;
         if (save.res.meat < lvCost) { UI.toast(`鮮肉不足 🍖${lvCost}`); return; }
         save.res.meat -= lvCost; save.heroLv[h.id] = st.metaLv + 1; addLifeXp("scholar", 28); AUD.playSfx("coin");
         persist(); renderHudAndDocks(true); UI.toast(`🥋 ${h.name} 升至 Lv.${st.metaLv + 1}！`); openHeroCultivateModal(bObj);
@@ -2158,6 +2533,7 @@
     const nxtT = D.LAND_TIERS[(save.landTier || 0) + 1];
     const lockedBps = D.EQUIP_TEMPLATES.filter(t => !save.blueprints.includes(t.id));
     const html = `
+      ${makeGarrisonBarHtml(bObj)}
       <div class="cardPanel">
         <div class="cardRow">
           <div><b>🏯 內政統御：【${sk.title} (Lv.${sk.lv})】</b><br><small>目前封地：${curT.label}｜主公府 Lv.${bObj ? bObj.lv : 1}</small></div>
@@ -2178,6 +2554,7 @@
       </div>
     `;
     UI.openModal("🏯 主公府・拓荒＆軍功兌換", html, (body) => {
+      bindGarrisonBar(body, bObj, () => openHallModal(bObj));
       bindBuildingUpgradeBtn(body, bObj, () => openHallModal(bObj));
       const mv = body.querySelector("#btnMoveB"); if (mv && bObj) UI.onTap(mv, () => startPlaceBuilding(bObj.id, bObj.uid));
       const ex = body.querySelector("#btnExpand");
@@ -2211,6 +2588,7 @@
     const sk = getLifeSkillInfo("cook");
     const pct = 20 + (sk.lv - 1) * 6;
     const html = `
+      ${makeGarrisonBarHtml(bObj)}
       <div class="cardPanel">
         <div class="cardRow">
           <div><b>🍖 炭火廚藝：【${sk.title} (Lv.${sk.lv})】</b><br><small>鮮肉烤坊 Lv.${bObj ? bObj.lv : 1}｜升至 Lv.3 進階和牛大酒樓！</small></div>
@@ -2229,9 +2607,11 @@
       </div>
     `;
     UI.openModal("🍖 鮮肉烤坊・動態剋屬便當", html, (body) => {
+      bindGarrisonBar(body, bObj, () => openBbqModal(bObj));
       bindBuildingUpgradeBtn(body, bObj, () => openBbqModal(bObj));
       const mv = body.querySelector("#btnMoveB"); if (mv && bObj) UI.onTap(mv, () => startPlaceBuilding(bObj.id, bObj.uid));
       UI.onTap(body.querySelector("#btnOrderBento"), () => {
+        if (isFacilityBlocked(bObj)) return;
         if (save.res.meat < 25) { UI.toast("鮮肉不足 🍖25"); return; }
         save.res.meat -= 25; save.bentoPendingPct = pct / 100; addLifeXp("cook", 35); AUD.playSfx("coin");
         persist(); renderHudAndDocks(true);
@@ -2244,6 +2624,7 @@
   function openBarracksModal(bObj) {
     const sk = getLifeSkillInfo("drill");
     const html = `
+      ${makeGarrisonBarHtml(bObj)}
       <div class="cardPanel">
         <div class="cardRow">
           <div><b>⛺ 護國兵營 Lv.${bObj ? bObj.lv : 1}（${sk.title}）</b><br><small>升至 Lv.3 進階石砌要塞兵營！上班延時 +${(sk.lv - 1) * 2}s</small></div>
@@ -2258,9 +2639,11 @@
       </div>
     `;
     UI.openModal("⛺ 護國兵營・路面犬兵", html, (body) => {
+      bindGarrisonBar(body, bObj, () => openBarracksModal(bObj));
       bindBuildingUpgradeBtn(body, bObj, () => openBarracksModal(bObj));
       const mv = body.querySelector("#btnMoveB"); if (mv && bObj) UI.onTap(mv, () => startPlaceBuilding(bObj.id, bObj.uid));
       UI.onTap(body.querySelector("#btnDrill"), () => {
+        if (isFacilityBlocked(bObj)) return;
         if (save.res.meat < 20) { UI.toast("鮮肉不足 🍖20"); return; }
         save.res.meat -= 20; addLifeXp("drill", 40); AUD.playSfx("coin");
         persist(); renderHudAndDocks(true); UI.toast("⛺ 全營特訓完畢！"); openBarracksModal(bObj);
@@ -2270,11 +2653,13 @@
 
   function openKennelModal(bObj) {
     const html = `
+      ${makeGarrisonBarHtml(bObj)}
       <div class="cardPanel">
         <div class="cardRow">
-          <div><b>🐾 毛球兌換（現有 🐾${Math.floor(save.res.fur)}）</b><br><small>每 4 顆毛球換 🍖20 鮮肉 ＋ 🔩12 玄鐵</small></div>
-          <div style="display:flex;gap:5px">
-            <button id="btnSwapFur" class="mBtn amber" type="button">兌換 (🐾4)</button>
+          <div><b>🐾 毛球兌換（現有 🐾${Math.floor(save.res.fur)}｜🦴零食 ${Math.floor(save.res.snacks || 0)}）</b><br><small>毛球換資源，或換【🦴叫工零食】專治摸魚武將！</small></div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
+            <button id="btnSwapFur" class="mBtn amber" type="button">換肉鐵 (🐾4)</button>
+            <button id="btnSwapSnack" class="mBtn jade" type="button">🦴換3零食 (🐾2)</button>
             ${makeBuildingUpgradeBtnHtml(bObj)}
             ${bObj ? `<button id="btnMoveB" class="mBtn" type="button">📦 搬家</button>` : ""}
           </div>
@@ -2282,7 +2667,14 @@
       </div>
     `;
     UI.openModal("🏠 豪華狗窩・毛球兌換", html, (body) => {
+      bindGarrisonBar(body, bObj, () => openKennelModal(bObj));
       bindBuildingUpgradeBtn(body, bObj, () => openKennelModal(bObj));
+      const snkBtn = body.querySelector("#btnSwapSnack");
+      if (snkBtn) UI.onTap(snkBtn, () => {
+        if (save.res.fur < 2) { UI.toast("毛球不足 2 顆"); return; }
+        save.res.fur -= 2; save.res.snacks = (save.res.snacks || 0) + 3; AUD.playSfx("coin");
+        persist(); renderHudAndDocks(true); UI.toast("🦴 兌換成功！獲得 3 份叫工零食！"); openKennelModal(bObj);
+      });
       const mv = body.querySelector("#btnMoveB"); if (mv && bObj) UI.onTap(mv, () => startPlaceBuilding(bObj.id, bObj.uid));
       UI.onTap(body.querySelector("#btnSwapFur"), () => {
         if (save.res.fur < 4) { UI.toast("毛球不足 4 顆"); return; }
@@ -2445,6 +2837,10 @@
           </div>
         ` : ""}
         <div class="setRow">
+          <span>📜 劇情回顧館（重看序章與各章劇情）</span>
+          <button id="btnSetStoryArc" class="mBtn amber" type="button">📜 重看劇情</button>
+        </div>
+        <div class="setRow">
           <span>👤 主公名號：<b>${save.playerName || "未命名"}</b></span>
           <div style="display:flex;gap:5px">
             <button id="btnOpenGiftRedeem" class="mBtn amber" type="button">🎁 賜寶碼</button>
@@ -2606,6 +3002,7 @@
                 <button id="devEvKakashi" class="devTileBtn purple" type="button"><b>🍥 卡卡西通靈</b><small>預覽白髮忍者亂入</small></button>
                 <button id="devEvGroom" class="devTileBtn" type="button"><b>🚐 行動美容車</b><small>預覽爆炸頭貴賓</small></button>
                 <button id="devEvBell" class="devTileBtn" type="button"><b>🔔 神秘門鈴</b><small>預覽全村狂吠嚇賊</small></button>
+                <button id="devTestSlack" class="devTileBtn amber" type="button"><b>🐟 測試武將摸魚</b><small>讓1位駐守武將偷溜去玩</small></button>
                 <button id="devPrevVic" class="devTileBtn jade" type="button"><b>🏆 勝利大字報</b><small>預覽 MVP 結算</small></button>
                 <button id="devPrevDef" class="devTileBtn danger" type="button"><b>😭 戰敗結算頁</b><small>預覽柴犬慰問診斷</small></button>
                 <button id="devLock" class="devTileBtn danger" type="button"><b>🔒 鎖定開發者</b><small>立即登出 888 權限</small></button>
@@ -2662,6 +3059,7 @@
       bind("#btnSetHome", () => { UI.closeModal(); enterView("title"); });
       bind("#btnSetVillage", () => { UI.closeModal(); enterView("village"); });
       bind("#btnSetChapter", () => { UI.closeModal(); openChapterSelectModal(); });
+      bind("#btnSetStoryArc", () => { UI.closeModal(); openStoryArchiveModal(); });
       bind("#btnOpenGiftRedeem", () => { UI.closeModal(); redeemGiftCodePrompt(); });
       bind("#btnRenameLord", () => { save.playerName = ""; UI.closeModal(); checkFirstRunOnboarding(); });
       bind("#btnTogBgm", () => { AUD.setPrefs({ bgmOn: !ap.bgmOn }); openSettingsModal("sys"); });
@@ -2825,7 +3223,7 @@
           UI.shareInvite("《真•犬國無雙》專屬賜寶碼", `🎁 送給主公【${lord || "好友"}】的專屬神兵賜寶碼（進 ⚙️設定 → 🎁賜寶碼 領取）：\n${code}`, "", false);
         });
         bind("#devGold", () => { playerBoard.gold += 2000; renderHudAndDocks(true); UI.toast("💰+2000 銅錢"); });
-        bind("#devRes", () => { save.res.wood += 400; save.res.meat += 400; save.res.iron += 250; save.res.fur += 30; save.res.medals += 15; save.res.forgeTickets += 3; persist(); renderHudAndDocks(true); UI.toast("📦 全村資源＆軍功已補滿！"); });
+        bind("#devRes", () => { save.res.wood += 400; save.res.meat += 400; save.res.iron += 250; save.res.fur += 30; save.res.snacks = (save.res.snacks || 0) + 20; save.res.medals += 15; save.res.forgeTickets += 3; persist(); renderHudAndDocks(true); UI.toast("📦 全村資源＆軍功已補滿！"); });
         bind("#devAllBp", () => { save.blueprints = D.EQUIP_TEMPLATES.map(t => t.id); persist(); UI.toast(`📜 已解鎖全部 ${save.blueprints.length} 張神兵製作圖！`); });
         bind("#devMaxLife", () => { Object.keys(D.LIFE_SKILLS).forEach(k => save.lifeXp[k] = 500); persist(); UI.toast("✨ 全生活技能升至神匠／宗師！"); });
         bind("#devMaxLand", () => { save.landTier = D.LAND_TIERS.length - 1; persist(); UI.toast("🌲 已解鎖 32×32 全地圖！"); });
@@ -2841,6 +3239,7 @@
         bind("#devEvKakashi", () => { UI.closeModal(); openFunnyEventModal("kakashi"); });
         bind("#devEvGroom", () => { UI.closeModal(); openFunnyEventModal("grooming"); });
         bind("#devEvBell", () => { UI.closeModal(); openFunnyEventModal("doorbell"); });
+        bind("#devTestSlack", () => { UI.closeModal(); enterView("village"); triggerRandomSlackTest(); });
         bind("#devPrevVic", () => { UI.closeModal(); openVictoryResultModal(activeStage(), 19, { wood: 144, meat: 118, iron: 67, blueprints: ["🐉青龍真焰偃月刀"] }); });
         bind("#devPrevDef", () => { UI.closeModal(); openDefeatResultModal(activeStage(), 12, 9, "ice", { wood: 48, meat: 40, iron: 23, blueprints: ["🔱龍膽亮銀槍"] }); });
         bind("#btnRunAutoTest", () => {
@@ -3121,7 +3520,33 @@ ${url}`); UI.toast("🔗 已複製邀請文字與連結！"); }
     UI.toast(battleMode === "pvp" ? `📣 嘲諷：「${txt}」` : `📣 訊號：「${txt}」`);
   });
 
-  VIL.bindInteractions(document.getElementById("villageCanvas"), (gx, gy) => {
+  VIL.bindInteractions(document.getElementById("villageCanvas"), (gx, gy, fx, fy) => {
+    const tier = D.LAND_TIERS[Math.min(D.LAND_TIERS.length - 1, save.landTier || 0)];
+    if (brushMode) {
+      if (gx < tier.min || gx >= tier.max || gy < tier.min || gy >= tier.max) {
+        UI.toast("🌲 這裡還沒拓荒！請先去主公府拓荒再鋪設。"); return;
+      }
+      const key = `${gx},${gy}`;
+      if (brushMode.kind === "tile") {
+        if (brushMode.wood > 0 && save.res.wood < brushMode.wood) { UI.toast(`木材不足 🪵${brushMode.wood}`); return; }
+        if (brushMode.wood > 0) save.res.wood -= brushMode.wood;
+        if (brushMode.val === "grass") delete save.villageTiles[key];
+        else save.villageTiles[key] = brushMode.val;
+      } else {
+        const hitB = save.buildings.some(b => { const d = D.buildings.find(x => x.id === b.id); return d && gx >= b.x && gx < b.x + d.w && gy >= b.y && gy < b.y + d.h; });
+        if (hitB) { UI.toast("🚫 建築物底下不能種樹喔！"); return; }
+        if (brushMode.val === "") {
+          delete save.villageProps[key];
+        } else {
+          if (brushMode.wood > 0 && save.res.wood < brushMode.wood) { UI.toast(`木材不足 🪵${brushMode.wood}`); return; }
+          if (brushMode.wood > 0) save.res.wood -= brushMode.wood;
+          save.villageProps[key] = brushMode.val;
+        }
+      }
+      AUD.playSfx("coin"); persist(); renderHudAndDocks(true);
+      return;
+    }
+
     if (placeMode) {
       placeMode.gx = gx; placeMode.gy = gy;
       const def = D.buildings.find(x => x.id === placeMode.bId);
@@ -3129,6 +3554,17 @@ ${url}`); UI.toast("🔗 已複製邀請文字與連結！"); }
       document.getElementById("placeBannerTxt").textContent = ok ? `✅ 可放於 (${gx},${gy})，按右側確認！` : `🚫 (${gx},${gy}) 空間不足或重疊`;
       return;
     }
+
+    // 優先檢查是否點到了正在外面偷懶摸魚的武將（直接餵零食叫回開工！）
+    for (const b of save.buildings) {
+      if (!b.workerId || b.workerState !== "slacking") continue;
+      const dog = save.dogsVillage.find(d => d.heroId === b.workerId);
+      if (dog && Math.hypot((fx != null ? fx : gx) - (dog.x + 0.5), (fy != null ? fy : gy) - (dog.y + 0.5)) <= 0.95) {
+        recallWorkerWithSnack(b);
+        return;
+      }
+    }
+
     for (const b of save.buildings) {
       const def = D.buildings.find(x => x.id === b.id);
       if (def && gx >= b.x && gx < b.x + def.w && gy >= b.y && gy < b.y + def.h) {
@@ -3138,12 +3574,16 @@ ${url}`); UI.toast("🔗 已複製邀請文字與連結！"); }
         else if (b.id === "bbq") openBbqModal(b);
         else if (b.id === "barracks") openBarracksModal(b);
         else if (b.id === "kennel") openKennelModal(b);
+        else openCivicBuildingModal(b);
         return;
       }
     }
   });
   UI.onTap(document.getElementById("btnConfirmPlace"), confirmPlaceBuilding);
-  UI.onTap(document.getElementById("btnCancelPlace"), () => { placeMode = null; document.getElementById("placeBanner").classList.add("hidden"); });
+  UI.onTap(document.getElementById("btnCancelPlace"), () => { placeMode = null; brushMode = null; document.getElementById("placeBanner").classList.add("hidden"); });
+  UI.onTap(document.getElementById("btnVilZoomIn"), () => UI.toast(`🔍 犬村縮放 ${Math.round(VIL.zoomBy(0.2) * 100)}%`));
+  UI.onTap(document.getElementById("btnVilZoomOut"), () => UI.toast(`🔍 犬村縮放 ${Math.round(VIL.zoomBy(-0.2) * 100)}%`));
+  UI.onTap(document.getElementById("btnVilZoomReset"), () => UI.toast(`🎯 視角已置中 (${Math.round(VIL.resetCam() * 100)}%)`));
   UI.onTap(document.getElementById("btnToggleBuild"), () => {
     const dr = document.getElementById("buildDrawer");
     dr.classList.toggle("hidden");
@@ -3155,7 +3595,7 @@ ${url}`); UI.toast("🔗 已複製邀請文字與連結！"); }
     for (const b of save.buildings) {
       const def = D.buildings.find(x => x.id === b.id);
       const amt = Math.floor(b.pending);
-      if (amt > 0) { save.res[def.resKey] = (save.res[def.resKey] || 0) + amt; b.pending -= amt; tot += amt; }
+      if (amt > 0) { save.res[def.resKey] = (save.res[def.resKey] || 0) + amt; if (b.id === "bbq" && amt >= 4) save.res.snacks = (save.res.snacks || 0) + 1; b.pending -= amt; tot += amt; }
     }
     persist(); renderHudAndDocks(true); UI.toast(tot ? `🧺 收成 ${tot} 份封地資源！` : "資源還在累積中");
   });
@@ -3209,7 +3649,7 @@ ${url}`); UI.toast("🔗 已複製邀請文字與連結！"); }
       if (battleMode !== "solo") GFX.renderBoard(document.getElementById("partnerCanvas"), partnerBoard, st, timeSec, { isPartner: true, isPvpEnemy: battleMode === "pvp", powerSaver: save.powerSaver });
       renderHudAndDocks(false);
     } else if (screen === "village") {
-      VIL.render(document.getElementById("villageCanvas"), save, timeSec, { powerSaver: save.powerSaver, placeMode });
+      VIL.render(document.getElementById("villageCanvas"), save, timeSec, { powerSaver: save.powerSaver, placeMode, brushMode });
       renderHudAndDocks(false);
     }
   }

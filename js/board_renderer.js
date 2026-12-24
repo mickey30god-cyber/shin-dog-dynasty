@@ -526,8 +526,10 @@ window.SHIN_BOARD_GFX = (function () {
       drawHpBar3D(ctx, pos.x - rad * 1.15, pos.y - rad * 1.42 - bob * 0.3, rad * 2.3, e.hp, e.maxHp, e.ghostHp, 0, e.shield, e.maxShield);
     }
 
-    // 8. 高台全體犬武將（含劉備／曹操／孫權輔助主公！帶群體羈絆金圈＋魔氣條＋等級）
+    // 8. 高台全體犬武將（含劉備／曹操／孫權／華佗輔助光環可視化＋便當激勵標示！）
     const bondedSet = board.bondedUids || new Set();
+    const activeSupUnits = board.units.filter(x => x.isSupport);
+    const globalSupPct = activeSupUnits.reduce((acc, s) => acc + 12 + ((s.lv || 1) - 1) * 4, 0);
     for (const u of board.units) {
       const h = D.heroes.find(x => x.id === u.heroId);
       if (!h) continue;
@@ -568,9 +570,16 @@ window.SHIN_BOARD_GFX = (function () {
           }
         }
       }
+      const hasSupAura = !u.isSupport && !u.demon && globalSupPct > 0;
+      if (hasSupAura) {
+        const spP = 1 + Math.sin(timeSec * 4 + u.c + u.r) * 0.05;
+        ctx.strokeStyle = "rgba(255, 224, 118, 0.52)"; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.ellipse(ux, uy + rad * 0.68, rad * 1.16 * spP, rad * 0.50 * spP, 0, 0, Math.PI * 2); ctx.stroke();
+      }
       if (u.buffTimer > 0 || isBuffedByDrum(u.c, u.r)) {
-        ctx.strokeStyle = isBuffedByDrum(u.c, u.r) ? "rgba(255, 220, 96, 0.85)" : "rgba(110, 255, 175, 0.8)"; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(ux, uy, rad * 1.08, 0, Math.PI * 2); ctx.stroke();
+        const bCol = u.buffTimer > 0 ? "rgba(104, 255, 180, 0.92)" : "rgba(255, 220, 96, 0.85)";
+        ctx.strokeStyle = bCol; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(ux, uy, rad * 1.12, 0, Math.PI * 2); ctx.stroke();
       }
 
       ctx.fillStyle = "rgba(0,0,0,0.52)";
@@ -599,6 +608,18 @@ window.SHIN_BOARD_GFX = (function () {
       ctx.strokeStyle = elDef.color; ctx.lineWidth = 1.6; ctx.stroke();
       ctx.font = `${Math.max(12, Math.round(lay.cell * 0.24))}px sans-serif`; ctx.textAlign = "center";
       ctx.fillText(u.isSupport ? "👑" : elDef.ico, ux + rad * 0.92, uy - rad * 0.78 + 4.5);
+
+      // 左上角顯示輔助加成狀態（吃到劉備／主公光環或便當激勵一眼看得見！）
+      if (!u.isSupport && !u.demon && (u.buffTimer > 0 || globalSupPct > 0)) {
+        const bxL = ux - rad * 0.98, byL = uy - rad * 0.88;
+        const txtL = u.buffTimer > 0 ? "🍱加速" : `👑+${globalSupPct}%`;
+        ctx.fillStyle = u.buffTimer > 0 ? "rgba(14, 72, 46, 0.92)" : "rgba(74, 52, 12, 0.90)";
+        rrect(ctx, bxL - 18, byL - 7, 36, 13, 6); ctx.fill();
+        ctx.strokeStyle = u.buffTimer > 0 ? "#6effb8" : "#ffe078"; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = u.buffTimer > 0 ? "#9effcf" : "#fff1b3";
+        ctx.font = "900 8.5px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(txtL, bxL, byL + 2.5);
+      }
 
       // 底部等級牌 ＋ 魔氣條
       ctx.fillStyle = "rgba(14, 12, 10, 0.92)";

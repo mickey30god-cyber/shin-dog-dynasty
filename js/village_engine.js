@@ -2,9 +2,15 @@ window.SHIN_VILLAGE = (function () {
   const MAP_N = 32;
   const DAY_SEC = 360;
   const cam = { x: 0, y: 0, zoom: 1.0, dragging: false, moved: false, lx: 0, ly: 0 };
+  const pointers = new Map();
+  let pinchDist0 = 0;
+  let pinchZoom0 = 1.0;
   let lastRenderMeta = null;
   const upgradeFx = [];
-  function triggerUpgradeFx(gx, gy, w, h, isEvolve) { upgradeFx.push({ gx, gy, w, h, life: 1.0, maxLife: 1.0, isEvolve: !!isEvolve }); }
+
+  function triggerUpgradeFx(gx, gy, w, h, isEvolve) {
+    upgradeFx.push({ gx, gy, w, h, life: 1.0, maxLife: 1.0, isEvolve: !!isEvolve });
+  }
 
   function getDayPhase(daySec) {
     const p = (daySec % DAY_SEC) / DAY_SEC;
@@ -13,6 +19,23 @@ window.SHIN_VILLAGE = (function () {
     if (p < 0.58) return { dayNum, label: `☀️白天 D${dayNum}`, tint: "rgba(0,0,0,0)", isNight: false };
     if (p < 0.75) return { dayNum, label: `🌇開飯 D${dayNum}`, tint: "rgba(255,118,52,0.18)", isNight: false };
     return { dayNum, label: `🌙深夜 D${dayNum}`, tint: "rgba(12,22,58,0.42)", isNight: true };
+  }
+
+  function clampZoom(z) { return Math.max(0.50, Math.min(2.05, Number(z.toFixed(2)))); }
+  function clampCam() {
+    const lim = Math.round(580 * Math.max(0.7, cam.zoom));
+    cam.x = Math.max(-lim, Math.min(lim, cam.x));
+    cam.y = Math.max(-lim, Math.min(lim, cam.y));
+  }
+
+  function setZoom(z) { cam.zoom = clampZoom(z); clampCam(); return cam.zoom; }
+  function zoomBy(delta) { return setZoom(cam.zoom + delta); }
+  function getZoom() { return cam.zoom; }
+  function resetCam() { cam.x = 0; cam.y = 0; cam.zoom = 1.0; return cam.zoom; }
+  function cycleZoom() {
+    cam.zoom = cam.zoom < 0.85 ? 1.0 : (cam.zoom < 1.3 ? 1.45 : 0.65);
+    clampCam();
+    return cam.zoom;
   }
 
   function canPlaceBuilding(save, bDef, gx, gy, ignoreUid) {
@@ -30,33 +53,56 @@ window.SHIN_VILLAGE = (function () {
   }
 
   function bindInteractions(canvas, onTapTile) {
+    canvas.style.touchAction = "none";
     canvas.addEventListener("pointerdown", (e) => {
-      cam.dragging = true; cam.moved = false; cam.lx = e.clientX; cam.ly = e.clientY;
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 1) {
+        cam.dragging = true; cam.moved = false; cam.lx = e.clientX; cam.ly = e.clientY;
+      } else if (pointers.size === 2) {
+        cam.dragging = false; cam.moved = true;
+        const pts = [...pointers.values()];
+        pinchDist0 = Math.max(10, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+        pinchZoom0 = cam.zoom;
+      }
     });
-    window.addEventListener("pointermove", (e) => {
-      if (!cam.dragging) return;
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 2 && pinchDist0 > 0) {
+        const pts = [...pointers.values()];
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        setZoom(pinchZoom0 * (dist / pinchDist0));
+        return;
+      }
+      if (!cam.dragging || pointers.size !== 1) return;
       const dx = e.clientX - cam.lx, dy = e.clientY - cam.ly;
       if (Math.hypot(dx, dy) > 6) cam.moved = true;
-      cam.x = Math.max(-560, Math.min(560, cam.x + dx));
-      cam.y = Math.max(-560, Math.min(560, cam.y + dy));
+      cam.x += dx; cam.y += dy;
+      clampCam();
       cam.lx = e.clientX; cam.ly = e.clientY;
     });
-    window.addEventListener("pointerup", (e) => {
-      const wasClick = cam.dragging && !cam.moved;
-      cam.dragging = false;
+
+    const endPtr = (e) => {
+      const wasClick = cam.dragging && !cam.moved && pointers.size === 1;
+      pointers.delete(e.pointerId);
+      if (pointers.size === 0) cam.dragging = false;
       if (wasClick && lastRenderMeta && onTapTile) {
         const rect = canvas.getBoundingClientRect();
         const mx = e.clientX - rect.left, my = e.clientY - rect.top;
-        const gx = Math.floor((mx - lastRenderMeta.ox) / lastRenderMeta.tile);
-        const gy = Math.floor((my - lastRenderMeta.oy) / lastRenderMeta.tile);
-        onTapTile(gx, gy);
+        const fx = (mx - lastRenderMeta.ox) / lastRenderMeta.tile;
+        const fy = (my - lastRenderMeta.oy) / lastRenderMeta.tile;
+        onTapTile(Math.floor(fx), Math.floor(fy), fx, fy);
       }
-    });
-  }
+    };
+    canvas.addEventListener("pointerup", endPtr);
+    canvas.addEventListener("pointercancel", endPtr);
 
-  function cycleZoom() {
-    cam.zoom = cam.zoom < 1.15 ? 1.35 : (cam.zoom < 1.5 ? 0.72 : 1.0);
-    return cam.zoom;
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      zoomBy(e.deltaY < 0 ? 0.14 : -0.14);
+    }, { passive: false });
   }
 
   function render(canvas, state, timeSec, opts) {
@@ -73,7 +119,7 @@ window.SHIN_VILLAGE = (function () {
     ctx.save(); ctx.scale(dpr, dpr);
     ctx.fillStyle = "#101812"; ctx.fillRect(0, 0, cw, ch);
 
-    const tile = Math.max(24, Math.round(Math.min(cw, ch) / 11.5 * cam.zoom));
+    const tile = Math.max(18, Math.round(Math.min(cw, ch) / 11.2 * cam.zoom));
     const mapPx = tile * MAP_N;
     const ox = Math.floor((cw - mapPx) / 2 + cam.x);
     const oy = Math.floor((ch - mapPx) / 2 + cam.y);
@@ -87,18 +133,27 @@ window.SHIN_VILLAGE = (function () {
     const minY = Math.max(0, Math.floor(-oy / tile) - 1);
     const maxY = Math.min(MAP_N - 1, Math.ceil((ch - oy) / tile) + 1);
 
-    const vGrass = GFX.getImg("assets/village/tiles/tile_village_grass.jpg");
-    const vPath = GFX.getImg("assets/village/tiles/tile_village_path.jpg");
-    const vForest = GFX.getImg("assets/village/tiles/prop_fog_forest.png");
-    const vPeach = GFX.getImg("assets/village/tiles/prop_peach_tree.png");
-    const vLantern = GFX.getImg("assets/village/tiles/prop_stone_lantern.png");
-    const vPlaza = GFX.getImg("assets/village/tiles/tile_village_plaza.jpg");
-    const vPond = GFX.getImg("assets/village/tiles/tile_village_pond.jpg");
-    const vPetal = GFX.getImg("assets/village/tiles/tile_village_petal.jpg");
-    const vWood = GFX.getImg("assets/village/tiles/tile_village_wood.jpg");
-    const vCobble = GFX.getImg("assets/village/tiles/tile_village_cobble.jpg");
+    const tileImgs = {
+      grass:  GFX.getImg("assets/village/tiles/tile_village_grass.jpg"),
+      path:   GFX.getImg("assets/village/tiles/tile_village_path.jpg"),
+      plaza:  GFX.getImg("assets/village/tiles/tile_village_plaza.jpg"),
+      pond:   GFX.getImg("assets/village/tiles/tile_village_pond.jpg"),
+      petal:  GFX.getImg("assets/village/tiles/tile_village_petal.jpg"),
+      wood:   GFX.getImg("assets/village/tiles/tile_village_wood.jpg"),
+      cobble: GFX.getImg("assets/village/tiles/tile_village_cobble.jpg")
+    };
+    const propImgs = {
+      forest:  GFX.getImg("assets/village/tiles/prop_fog_forest.png"),
+      peach:   GFX.getImg("assets/village/tiles/prop_peach_tree.png"),
+      bamboo:  GFX.getImg("assets/village/tiles/prop_bamboo.png"),
+      pine:    GFX.getImg("assets/village/tiles/prop_pine_tree.png"),
+      lantern: GFX.getImg("assets/village/tiles/prop_stone_lantern.png")
+    };
 
-    // 建立已佔用建築格查詢表，讓桃花樹與石燈籠只長在沒被蓋房的空草地上
+    const customTiles = state.villageTiles || {};
+    const customProps = state.villageProps || {};
+
+    // 建立已佔用建築格查詢表
     const occSet = new Set();
     for (const b of state.buildings) {
       const def = D.buildings.find(d => d.id === b.id);
@@ -111,10 +166,10 @@ window.SHIN_VILLAGE = (function () {
       for (let x = minX; x <= maxX; x++) {
         const px = ox + x * tile, py = oy + y * tile;
         const unlocked = x >= tier.min && x < tier.max && y >= tier.min && y < tier.max;
-        const isRoad = unlocked && (x === 15 || y === 16);
+        const key = `${x},${y}`;
         if (!unlocked) {
-          if (vGrass) {
-            ctx.drawImage(vGrass, px, py, tile + 0.5, tile + 0.5);
+          if (tileImgs.grass) {
+            ctx.drawImage(tileImgs.grass, px, py, tile + 0.5, tile + 0.5);
             ctx.fillStyle = (x + y) % 2 === 0 ? "rgba(10, 20, 14, 0.72)" : "rgba(14, 24, 18, 0.66)";
             ctx.fillRect(px, py, tile + 0.5, tile + 0.5);
           } else {
@@ -122,91 +177,99 @@ window.SHIN_VILLAGE = (function () {
             ctx.fillRect(px, py, tile, tile);
           }
           if ((x * 7 + y * 13) % 4 === 0) forestSpots.push([px, py]);
-        } else if (isRoad) {
-          const rTile = ((x === 15 && y >= 13 && y <= 15) && vPlaza) ? vPlaza : ((x === 18 && y === 16 && vWood) ? vWood : ((x + y) % 3 === 0 && vCobble ? vCobble : vPath));
-          if (rTile) {
-            ctx.drawImage(rTile, px, py, tile + 0.5, tile + 0.5);
-            ctx.fillStyle = "rgba(20, 18, 14, 0.12)";
-            ctx.fillRect(px, py, tile + 0.5, tile + 0.5);
-          } else {
-            ctx.fillStyle = (x + y) % 2 === 0 ? "#4d4539" : "#554d40";
-            ctx.fillRect(px, py, tile, tile);
-          }
         } else {
-          const isPondSpot = (x >= 18 && x <= 19 && y >= 18 && y <= 19);
-          const isPlazaSpot = (x >= 13 && x <= 17 && y >= 11 && y <= 15);
-          const gTile = (isPondSpot && vPond) ? vPond : ((isPlazaSpot && vPlaza) ? vPlaza : (((x * 3 + y * 5) % 4 === 0 && vPetal) ? vPetal : vGrass));
-          if (gTile) {
-            ctx.drawImage(gTile, px, py, tile + 0.5, tile + 0.5);
-            ctx.fillStyle = isPondSpot ? "rgba(12, 34, 38, 0.12)" : ((x + y) % 2 === 0 ? "rgba(16, 30, 18, 0.18)" : "rgba(16, 30, 18, 0.10)");
+          const customT = customTiles[key];
+          let tType = customT;
+          if (!tType) {
+            if (x === 15 && y >= 14 && y <= 17) tType = "path";
+            else if (y === 16 && x >= 13 && x <= 17) tType = "path";
+            else tType = ((x * 3 + y * 5) % 5 === 0) ? "petal" : "grass";
+          }
+          const gImg = tileImgs[tType] || tileImgs.grass;
+          if (gImg) {
+            ctx.drawImage(gImg, px, py, tile + 0.5, tile + 0.5);
+            const shade = tType === "pond" ? "rgba(10, 32, 36, 0.10)"
+              : (tType === "path" || tType === "plaza" || tType === "wood" ? "rgba(20, 16, 12, 0.08)"
+              : ((x + y) % 2 === 0 ? "rgba(16, 30, 18, 0.16)" : "rgba(16, 30, 18, 0.08)"));
+            ctx.fillStyle = shade;
             ctx.fillRect(px, py, tile + 0.5, tile + 0.5);
           } else {
             ctx.fillStyle = (x + y) % 2 === 0 ? "#345239" : "#3b5b41";
             ctx.fillRect(px, py, tile, tile);
           }
-          if (opts && opts.placeMode) {
-            ctx.strokeStyle = "rgba(180,255,210,0.22)";
+          if (opts && (opts.placeMode || opts.brushMode)) {
+            ctx.strokeStyle = opts.brushMode ? "rgba(255, 224, 118, 0.28)" : "rgba(180,255,210,0.22)";
+            ctx.lineWidth = 1;
             ctx.strokeRect(px, py, tile, tile);
           }
         }
       }
     }
 
-    // 未拓荒迷霧松竹林（覆蓋在未開墾邊緣，充滿山林層次）
+    // 未拓荒迷霧松竹林
     for (const [fx, fy] of forestSpots) {
-      if (vForest) {
+      if (propImgs.forest) {
         const fSz = tile * 1.65;
-        ctx.drawImage(vForest, fx - tile * 0.32, fy - tile * 0.55, fSz, fSz);
+        ctx.drawImage(propImgs.forest, fx - tile * 0.32, fy - tile * 0.55, fSz, fSz);
       } else {
         ctx.fillStyle = "rgba(56, 110, 72, 0.34)";
         ctx.beginPath(); ctx.arc(fx + tile * 0.5, fy + tile * 0.5, tile * 0.32, 0, Math.PI * 2); ctx.fill();
       }
     }
 
-    // 已開墾封地造景：古風桃花樹與苔蘚石燈籠（遇到建築自動讓位絕不重疊）
-    const decorSpots = [
-      { x: 10, y: 11, kind: "peach" }, { x: 20, y: 11, kind: "peach" },
-      { x: 10, y: 20, kind: "peach" }, { x: 20, y: 19, kind: "peach" },
-      { x: 8,  y: 14, kind: "peach" }, { x: 23, y: 15, kind: "peach" },
-      { x: 14, y: 15, kind: "lantern" }, { x: 16, y: 15, kind: "lantern" },
-      { x: 14, y: 17, kind: "lantern" }, { x: 16, y: 17, kind: "lantern" }
-    ];
-    for (const dp of decorSpots) {
-      if (dp.x < tier.min || dp.x >= tier.max || dp.y < tier.min || dp.y >= tier.max) continue;
+    // 封地金框邊界
+    ctx.strokeStyle = "rgba(234, 185, 85, 0.52)"; ctx.lineWidth = 2;
+    ctx.strokeRect(ox + tier.min * tile, oy + tier.min * tile, tier.size * tile, tier.size * tile);
+
+    // 玩家種植的樹木與燈籠造景（遇到建築自動避讓，按 Y 排序自然透視）
+    const propEntries = Object.entries(customProps).map(([k, kind]) => {
+      const [x, y] = k.split(",").map(Number);
+      return { x, y, kind };
+    }).sort((a, b) => a.y - b.y);
+    for (const dp of propEntries) {
+      if (!dp.kind || dp.x < tier.min || dp.x >= tier.max || dp.y < tier.min || dp.y >= tier.max) continue;
       if (occSet.has(`${dp.x},${dp.y}`)) continue;
       const dpx = ox + dp.x * tile, dpy = oy + dp.y * tile;
       if (dpx + tile * 2 < 0 || dpy + tile * 2 < 0 || dpx - tile > cw || dpy - tile > ch) continue;
-      if (dp.kind === "peach" && vPeach) {
-        ctx.drawImage(vPeach, dpx - tile * 0.35, dpy - tile * 0.65, tile * 1.7, tile * 1.7);
-      } else if (dp.kind === "lantern" && vLantern) {
-        ctx.drawImage(vLantern, dpx + tile * 0.05, dpy - tile * 0.35, tile * 0.9, tile * 1.2);
+      const pImg = propImgs[dp.kind];
+      if (!pImg) continue;
+      if (dp.kind === "lantern") {
+        ctx.drawImage(pImg, dpx + tile * 0.06, dpy - tile * 0.35, tile * 0.88, tile * 1.18);
+      } else {
+        ctx.drawImage(pImg, dpx - tile * 0.34, dpy - tile * 0.66, tile * 1.68, tile * 1.68);
       }
     }
 
-    ctx.strokeStyle = "rgba(234, 185, 85, 0.5)"; ctx.lineWidth = 2;
-    ctx.strokeRect(ox + tier.min * tile, oy + tier.min * tile, tier.size * tile, tier.size * tile);
+    // 建築物按 Y 軸排序（後排先畫、前排屋頂自然遮擋，立體感拉滿！）
+    const sortedBldgs = [...state.buildings].sort((a, b) => {
+      const da = D.buildings.find(x => x.id === a.id), db = D.buildings.find(x => x.id === b.id);
+      return (a.y + (da ? da.h : 2)) - (b.y + (db ? db.h : 2));
+    });
 
-    // 建築物
-    for (const b of state.buildings) {
+    for (const b of sortedBldgs) {
       const def = D.buildings.find(x => x.id === b.id);
       if (!def) continue;
       const isMovingThis = opts && opts.placeMode && opts.placeMode.moveUid === b.uid;
       const bx = ox + b.x * tile + 2, by = oy + b.y * tile + 2;
       const bw = def.w * tile - 4, bh = def.h * tile - 4;
-      if (bx + bw < 0 || by + bh < 0 || bx > cw || by > ch) continue;
+      if (bx + bw < -20 || by + bh < -20 || bx > cw + 20 || by > ch + 20) continue;
 
       ctx.save();
       if (isMovingThis) ctx.globalAlpha = 0.38;
       const lv = b.lv || 1;
-      // 去黑底立體化：移除死板黑方塊，改用柔邊落地橢圓陰影＋Lv.2/3 貼地金光呼吸環！
+      const isSlacking = b.workerId && b.workerState === "slacking";
+
+      // 柔邊落地影＋進階呼吸環
       ctx.fillStyle = "rgba(0, 0, 0, 0.36)";
       ctx.beginPath();
       ctx.ellipse(bx + bw * 0.5, by + bh * 0.86, bw * 0.48, bh * 0.22, 0, 0, Math.PI * 2);
       ctx.fill();
-      if (lv >= 2) {
-        const glowA = 0.28 + Math.sin(timeSec * 3.2 + b.x) * 0.10;
-        ctx.strokeStyle = lv >= 3 ? `rgba(255, 218, 92, ${glowA})` : `rgba(110, 245, 180, ${glowA})`;
-        ctx.lineWidth = lv >= 3 ? 3 : 2;
+      if (lv >= 2 || isSlacking) {
+        const glowA = 0.32 + Math.sin(timeSec * (isSlacking ? 7 : 3.2) + b.x) * 0.14;
+        ctx.strokeStyle = isSlacking
+          ? `rgba(255, 102, 72, ${glowA + 0.25})`
+          : (lv >= 3 ? `rgba(255, 218, 92, ${glowA})` : `rgba(110, 245, 180, ${glowA})`);
+        ctx.lineWidth = lv >= 3 || isSlacking ? 2.8 : 2;
         ctx.beginPath();
         ctx.ellipse(bx + bw * 0.5, by + bh * 0.84, bw * 0.5, bh * 0.23, 0, 0, Math.PI * 2);
         ctx.stroke();
@@ -214,7 +277,6 @@ window.SHIN_VILLAGE = (function () {
 
       const bImg = (lv >= 3 && def.imgLv3 ? GFX.getImg(def.imgLv3) : null) || GFX.getImg(def.img);
       if (bImg) {
-        // 建築物立繪略高於基台呈現2.5D屋脊立體層次（絕不超出格線寬度擠到鄰居）
         const imgPad = lv >= 3 ? 8 : 5;
         ctx.drawImage(bImg, bx - imgPad, by - imgPad * 2.1, bw + imgPad * 2, bh + imgPad * 2.1);
       } else {
@@ -223,22 +285,58 @@ window.SHIN_VILLAGE = (function () {
         ctx.fillText(def.ico, bx + bw / 2, by + bh * 0.58);
       }
 
+      // 底部建築名牌
       const lvTag = lv >= 3 ? `👑Lv.${lv}` : (lv === 2 ? `★Lv.${lv}` : `Lv.${lv}`);
-      ctx.fillStyle = lv >= 3 ? "rgba(42, 28, 10, 0.92)" : "rgba(14, 12, 10, 0.88)";
-      ctx.fillRect(bx + 2, by + bh - 16, bw - 4, 14);
-      ctx.fillStyle = lv >= 3 ? "#ffe57f" : "#fff2cc"; ctx.font = "900 9.5px sans-serif"; ctx.textAlign = "center";
-      ctx.fillText(`${def.name} ${lvTag}`, bx + bw / 2, by + bh - 5.5);
+      ctx.fillStyle = isSlacking ? "rgba(92, 22, 16, 0.92)" : (lv >= 3 ? "rgba(42, 28, 10, 0.92)" : "rgba(14, 12, 10, 0.88)");
+      ctx.fillRect(bx + 2, by + bh - 15, bw - 4, 14);
+      ctx.fillStyle = isSlacking ? "#ffb4a2" : (lv >= 3 ? "#ffe57f" : "#fff2cc");
+      ctx.font = `900 ${Math.max(8.5, Math.min(11, Math.round(tile * 0.30)))}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillText(`${def.name} ${lvTag}`, bx + bw / 2, by + bh - 4.5);
+
+      // 👷 進駐武將頭像圓徽章（一眼看出誰在裡面開工，或是誰溜出去摸魚！）
+      if (def.canGarrison && b.workerId) {
+        const wh = D.heroes.find(x => x.id === b.workerId);
+        if (wh) {
+          const avR = Math.max(11, Math.min(16, tile * 0.40));
+          const ax = bx + avR + 2, ay = by + avR + 2;
+          ctx.save();
+          ctx.fillStyle = isSlacking ? "rgba(120, 24, 18, 0.92)" : "rgba(18, 52, 34, 0.92)";
+          ctx.beginPath(); ctx.arc(ax, ay, avR, 0, Math.PI * 2); ctx.fill();
+          const wImg = GFX.getImg(wh.imgCasual) || GFX.getImg(wh.imgBattle);
+          if (wImg) {
+            ctx.save();
+            ctx.beginPath(); ctx.arc(ax, ay, avR - 1.5, 0, Math.PI * 2); ctx.clip();
+            if (isSlacking) ctx.globalAlpha = 0.42;
+            ctx.drawImage(wImg, ax - avR, ay - avR * 0.92, avR * 2, avR * 2);
+            ctx.restore();
+          }
+          ctx.strokeStyle = isSlacking ? "#ff6b57" : "#6effb8";
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(ax, ay, avR, 0, Math.PI * 2); ctx.stroke();
+
+          // 右側小狀態標籤（🟢關羽 / ⚠️摸魚!）
+          const tagTxt = isSlacking ? "⚠️摸魚!" : `🟢${wh.name}`;
+          const tw = Math.max(36, tagTxt.length * 8.5);
+          ctx.fillStyle = isSlacking ? "rgba(145, 28, 18, 0.94)" : "rgba(14, 34, 24, 0.90)";
+          ctx.fillRect(ax + avR - 2, ay - 7, tw, 14);
+          ctx.fillStyle = isSlacking ? "#ffe07d" : "#a8ffd4";
+          ctx.font = "900 9px sans-serif"; ctx.textAlign = "left";
+          ctx.fillText(tagTxt, ax + avR + 1, ay + 3);
+          ctx.restore();
+        }
+      }
 
       if (b.pending >= 2) {
         const bob = Math.sin(timeSec * 4) * 2.5;
         ctx.fillStyle = "#ffe07d"; ctx.beginPath(); ctx.arc(bx + bw - 9, by + 9 + bob, 8.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#261605"; ctx.font = "900 8.5px sans-serif";
+        ctx.fillStyle = "#261605"; ctx.font = "900 8.5px sans-serif"; ctx.textAlign = "center";
         ctx.fillText("+" + Math.floor(b.pending), bx + bw - 9, by + 12 + bob);
       }
       ctx.restore();
     }
 
-    // 自由建設／搬家預覽框（綠色合法 / 紅色重疊或未拓荒）
+    // 自由建設／搬家預覽框
     if (opts && opts.placeMode && opts.placeMode.gx != null) {
       const pm = opts.placeMode;
       const def = D.buildings.find(x => x.id === pm.bId);
@@ -256,16 +354,27 @@ window.SHIN_VILLAGE = (function () {
       }
     }
 
-    // 犬村武將（自動讀取便服或戰甲真立繪＋走路彈跳＋左右轉向＋揚塵＋漫畫打架火星！）
+    // 查哪些武將正在屋內乖乖開工（開工中的留在屋裡頭像框，只有「沒被指派」或「偷溜出來摸魚」的武將才會在外面閒晃！）
+    const workingInside = new Set();
+    const slackingMap = new Map();
+    for (const b of state.buildings) {
+      if (!b.workerId) continue;
+      if (b.workerState === "slacking") slackingMap.set(b.workerId, b);
+      else workingInside.add(b.workerId);
+    }
+
+    // 犬村散步武將（名牌移至腳底下絕不擋頭！偷懶中的武將頭頂飄「🐟摸魚中」氣泡，點他直接餵零食叫回開工！）
     for (const dog of state.dogsVillage) {
+      if (workingInside.has(dog.heroId)) continue;
       const h = D.heroes.find(x => x.id === dog.heroId);
       if (!h) continue;
       const dx = ox + dog.x * tile + tile * 0.5, dy = oy + dog.y * tile + tile * 0.5;
-      if (dx < -48 || dy < -48 || dx > cw + 48 || dy > ch + 48) continue;
+      if (dx < -54 || dy < -54 || dx > cw + 54 || dy > ch + 54) continue;
       const walkStep = Math.sin(timeSec * 8 + dog.x * 2.5);
       const bob = Math.abs(walkStep) * 3.8;
+      const slackB = slackingMap.get(dog.heroId);
+
       if (dog.fightTimer > 0) {
-        // 告別兩個圓圈互撞：改用金色十字劍氣閃＋動感水墨煙塵雲
         ctx.save();
         ctx.translate(dx, dy - bob * 0.5);
         const sR = tile * (0.58 + Math.sin(timeSec * 28) * 0.12);
@@ -281,7 +390,14 @@ window.SHIN_VILLAGE = (function () {
           ctx.beginPath(); ctx.arc(dx - (dog.vx >= 0 ? 6 : -6), dy + tile * 0.28, 3, 0, Math.PI * 2); ctx.fill();
         }
         ctx.fillStyle = "rgba(0,0,0,0.42)";
-        ctx.beginPath(); ctx.ellipse(dx, dy + tile * 0.3, tile * 0.32, tile * 0.13, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(dx, dy + tile * 0.3, tile * 0.34, tile * 0.13, 0, 0, Math.PI * 2); ctx.fill();
+
+        // 偷懶中角色腳下加一圈閃爍警示光環，方便一眼找到點他餵零食
+        if (slackB) {
+          ctx.strokeStyle = "rgba(255, 130, 72, 0.88)"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(dx, dy + tile * 0.3, tile * 0.44, tile * 0.18, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+
         const cImg = GFX.getImg(h.imgCasual) || GFX.getImg(h.imgBattle);
         if (cImg) {
           ctx.save();
@@ -295,10 +411,29 @@ window.SHIN_VILLAGE = (function () {
           ctx.beginPath(); ctx.arc(dx, dy - bob, tile * 0.26, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = "#fff5dc"; ctx.lineWidth = 1.4; ctx.stroke();
         }
-        ctx.fillStyle = "#fff"; ctx.font = "900 9.5px sans-serif"; ctx.textAlign = "center";
-        ctx.strokeStyle = "rgba(0,0,0,0.88)"; ctx.lineWidth = 2.5;
-        const lbl = phase.isNight && !dog.demonAfterglow ? `${h.name} Zzz` : h.name;
-        ctx.strokeText(lbl, dx, dy - tile * 0.62 - bob); ctx.fillText(lbl, dx, dy - tile * 0.62 - bob);
+
+        // 名牌移至「腳底正下方」黑金膠囊，100% 不遮臉不擋頭盔！
+        const lbl = h.name;
+        const pillW = Math.max(28, lbl.length * 10 + 10);
+        const pyLbl = dy + tile * 0.38;
+        ctx.fillStyle = slackB ? "rgba(135, 32, 18, 0.90)" : "rgba(12, 10, 8, 0.84)";
+        ctx.fillRect(dx - pillW / 2, pyLbl, pillW, 13);
+        ctx.fillStyle = slackB ? "#ffe07d" : "#fff6de";
+        ctx.font = "900 9.5px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(lbl, dx, pyLbl + 10);
+
+        // 偷懶中或深夜睡覺小狀態浮在右上側（高於頭頂不擋臉）
+        if (slackB) {
+          const floatY = dy - tile * 0.88 - Math.sin(timeSec * 5) * 2.5;
+          ctx.fillStyle = "rgba(150, 34, 18, 0.94)";
+          ctx.fillRect(dx - 28, floatY - 11, 56, 14);
+          ctx.strokeStyle = "#ffd866"; ctx.lineWidth = 1; ctx.strokeRect(dx - 28, floatY - 11, 56, 14);
+          ctx.fillStyle = "#fff4cc"; ctx.font = "900 9px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("🐟摸魚中!", dx, floatY - 1);
+        } else if (phase.isNight && !dog.demonAfterglow) {
+          ctx.fillStyle = "#b8e4ff"; ctx.font = "900 10px sans-serif"; ctx.textAlign = "left";
+          ctx.fillText("💤", dx + tile * 0.32, dy - tile * 0.56 - bob);
+        }
       }
     }
 
@@ -319,10 +454,11 @@ window.SHIN_VILLAGE = (function () {
       ctx.fillText(fx.isEvolve ? "✨ 建築進階！" : "⬆️ 升等完成！", cx, cy - tile * 0.6 - p * 24);
       ctx.restore();
     }
+
     if (phase.tint !== "rgba(0,0,0,0)") { ctx.fillStyle = phase.tint; ctx.fillRect(0, 0, cw, ch); }
     ctx.restore();
     return phase;
   }
 
-  return { render, getDayPhase, canPlaceBuilding, bindInteractions, cycleZoom, triggerUpgradeFx };
+  return { render, getDayPhase, canPlaceBuilding, bindInteractions, cycleZoom, zoomBy, setZoom, getZoom, resetCam, triggerUpgradeFx };
 })();
