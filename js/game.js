@@ -68,7 +68,7 @@
         heroId: hid, x: 10.8 + (i % 6) * 1.75, y: 15.2 + Math.floor(i / 6) * 1.8, vx: (i % 2 ? 0.55 : -0.55),
         fightTimer: 0, demonAfterglow: 0
       })),
-      villageLogs: ["歡迎來到《真•犬國無雙》v0.3.8！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
+      villageLogs: ["歡迎來到《真•犬國無雙》v0.4.0！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
       daySec: 70,
       talents: {}
     };
@@ -100,6 +100,7 @@
   let heroMgrElem = "全部";
   let heroMgrId = D.heroes[0].id;
   let heroMgrTab = "stats";
+  let heroMgrSkin = "battle";
   let tabHidden = false;
   let lastTs = performance.now();
   let lastFramePaint = 0;
@@ -2354,15 +2355,28 @@
 
     let bodySection = "";
     if (heroMgrTab === "stats") {
+      const hasCasualArt = ["guanyu", "zhaoyun", "zhuge", "lubu"].includes(h.id);
+      if (heroMgrSkin === "casual" && !hasCasualArt) heroMgrSkin = "battle";
+      const showSrc = heroMgrSkin === "demon" ? h.imgDemon : (heroMgrSkin === "casual" ? h.imgCasual : h.imgBattle);
       bodySection = `
-        <div class="cardPanel">
-          <div class="cardRow">
-            <div>
-              <b>${h.fullName}</b> ${D.elemBadgeHtml(h.elem)} <span class="equippedTag">${h.role}・${rangeBadgeText(h)}</span><br>
-              <small style="color:#b6aa92">${h.dmgType === "magic" ? "🔮魔法傷害(破物防)" : (h.isSupport ? "👑全圖光環輔助" : (h.isRangedPhys ? "🏹遠距物理(越遠越痛)" : "⚔️物理傷害"))}｜生活技能：${lifeSk.name}｜培養 Lv.${st.metaLv}</small>
-            </div>
-            <button id="btnTrainLv" class="mBtn jade ${save.res.meat < lvCost ? "poor" : ""}" type="button">🍖 特訓升等 (🍖${lvCost})</button>
+        <div class="heroShowcaseWrap">
+          <div class="heroShowcaseFrame ${heroMgrSkin === "demon" ? "isDemon" : ""}">
+            <img src="${showSrc}" alt="${h.fullName}" onerror="this.src='${h.imgBattle}'">
           </div>
+          <div>
+            <div style="font-size:15px;font-weight:900;color:#ffe699">${h.fullName} ${D.elemBadgeHtml(h.elem)}</div>
+            <div style="font-size:12px;color:#e4d6bb;margin-top:3px">${h.role}・${rangeBadgeText(h)}｜培養 Lv.${st.metaLv}｜${lifeSk.name}</div>
+            <div class="skinPillRow">
+              <button class="skinPillBtn ${heroMgrSkin === "battle" ? "active" : ""}" data-hskin="battle" type="button">⚔️ 戰甲</button>
+              <button class="skinPillBtn demonBtn ${heroMgrSkin === "demon" ? "active" : ""}" data-hskin="demon" type="button">🩸 魔化形態</button>
+              ${hasCasualArt ? `<button class="skinPillBtn ${heroMgrSkin === "casual" ? "active" : ""}" data-hskin="casual" type="button">🏡 犬村便服</button>` : ""}
+            </div>
+            <div style="margin-top:7px">
+              <button id="btnTrainLv" class="mBtn jade ${save.res.meat < lvCost ? "poor" : ""}" type="button">🍖 特訓升等 (🍖${lvCost})</button>
+            </div>
+          </div>
+        </div>
+        <div class="cardPanel">
           <div class="statGrid">
             <div class="statCell"><small>總攻擊力 (基礎+裝+天賦)</small><b>${st.totalAtk} (${st.baseAtk}+${st.eqAtk}+${st.talAtk})</b></div>
             <div class="statCell"><small>攻擊間隔 / 攻速</small><b>${st.realCd.toFixed(2)}s (+${Math.round(st.spdPct * 100)}%)</b></div>
@@ -2432,6 +2446,7 @@
     `;
     UI.openModal(`🥋 武將培養・觀星演武院 (${sk.title})`, html, (body) => {
       body.querySelectorAll("[data-htab]").forEach(b => UI.onTap(b, () => { heroMgrTab = b.dataset.htab; openHeroCultivateModal(bObj); }));
+      body.querySelectorAll("[data-hskin]").forEach(b => UI.onTap(b, () => { heroMgrSkin = b.dataset.hskin; openHeroCultivateModal(bObj); }));
       body.querySelectorAll("[data-hfac]").forEach(b => UI.onTap(b, () => { heroMgrFaction = b.dataset.hfac; openHeroCultivateModal(bObj); }));
       body.querySelectorAll("[data-hrole]").forEach(b => UI.onTap(b, () => { heroMgrFilter = b.dataset.hrole; openHeroCultivateModal(bObj); }));
       body.querySelectorAll("[data-helem]").forEach(b => UI.onTap(b, () => { heroMgrElem = b.dataset.helem; openHeroCultivateModal(bObj); }));

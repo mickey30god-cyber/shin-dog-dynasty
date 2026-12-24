@@ -117,7 +117,11 @@ window.SHIN_VILLAGE = (function () {
 
     const ctx = canvas.getContext("2d");
     ctx.save(); ctx.scale(dpr, dpr);
-    ctx.fillStyle = "#101812"; ctx.fillRect(0, 0, cw, ch);
+    // 告別死黑邊框：改用柔和青黛山水霧氣底色
+    const vBg = ctx.createRadialGradient(cw * 0.5, ch * 0.45, 40, cw * 0.5, ch * 0.5, Math.max(cw, ch) * 0.85);
+    vBg.addColorStop(0, "#5c755e");
+    vBg.addColorStop(1, "#384f3f");
+    ctx.fillStyle = vBg; ctx.fillRect(0, 0, cw, ch);
 
     const tile = Math.max(18, Math.round(Math.min(cw, ch) / 11.2 * cam.zoom));
     const mapPx = tile * MAP_N;
@@ -170,10 +174,10 @@ window.SHIN_VILLAGE = (function () {
         if (!unlocked) {
           if (tileImgs.grass) {
             ctx.drawImage(tileImgs.grass, px, py, tile + 0.5, tile + 0.5);
-            ctx.fillStyle = (x + y) % 2 === 0 ? "rgba(10, 20, 14, 0.72)" : "rgba(14, 24, 18, 0.66)";
+            ctx.fillStyle = (x + y) % 2 === 0 ? "rgba(58, 78, 64, 0.44)" : "rgba(68, 88, 74, 0.38)";
             ctx.fillRect(px, py, tile + 0.5, tile + 0.5);
           } else {
-            ctx.fillStyle = (x + y) % 2 === 0 ? "#141f17" : "#18241c";
+            ctx.fillStyle = (x + y) % 2 === 0 ? "#465e4c" : "#4e6754";
             ctx.fillRect(px, py, tile, tile);
           }
           if ((x * 7 + y * 13) % 4 === 0) forestSpots.push([px, py]);
@@ -285,11 +289,14 @@ window.SHIN_VILLAGE = (function () {
         ctx.fillText(def.ico, bx + bw / 2, by + bh * 0.58);
       }
 
-      // 底部建築名牌
+      // 底部建築暖胡桃木雕牌（取代死黑條）
       const lvTag = lv >= 3 ? `👑Lv.${lv}` : (lv === 2 ? `★Lv.${lv}` : `Lv.${lv}`);
-      ctx.fillStyle = isSlacking ? "rgba(92, 22, 16, 0.92)" : (lv >= 3 ? "rgba(42, 28, 10, 0.92)" : "rgba(14, 12, 10, 0.88)");
+      ctx.fillStyle = isSlacking ? "rgba(112, 32, 24, 0.92)" : (lv >= 3 ? "rgba(74, 50, 20, 0.92)" : "rgba(60, 43, 27, 0.90)");
       ctx.fillRect(bx + 2, by + bh - 15, bw - 4, 14);
-      ctx.fillStyle = isSlacking ? "#ffb4a2" : (lv >= 3 ? "#ffe57f" : "#fff2cc");
+      ctx.strokeStyle = isSlacking ? "rgba(255, 138, 118, 0.65)" : "rgba(234, 185, 85, 0.52)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(bx + 2.5, by + bh - 14.5, bw - 5, 13);
+      ctx.fillStyle = isSlacking ? "#ffd2c6" : (lv >= 3 ? "#ffe88a" : "#fff4d6");
       ctx.font = `900 ${Math.max(8.5, Math.min(11, Math.round(tile * 0.30)))}px sans-serif`;
       ctx.textAlign = "center";
       ctx.fillText(`${def.name} ${lvTag}`, bx + bw / 2, by + bh - 4.5);
@@ -416,9 +423,12 @@ window.SHIN_VILLAGE = (function () {
         const lbl = h.name;
         const pillW = Math.max(28, lbl.length * 10 + 10);
         const pyLbl = dy + tile * 0.38;
-        ctx.fillStyle = slackB ? "rgba(135, 32, 18, 0.90)" : "rgba(12, 10, 8, 0.84)";
+        ctx.fillStyle = slackB ? "rgba(138, 38, 22, 0.92)" : "rgba(64, 46, 28, 0.88)";
         ctx.fillRect(dx - pillW / 2, pyLbl, pillW, 13);
-        ctx.fillStyle = slackB ? "#ffe07d" : "#fff6de";
+        ctx.strokeStyle = slackB ? "rgba(255, 208, 104, 0.72)" : "rgba(234, 185, 85, 0.48)";
+        ctx.lineWidth = 0.9;
+        ctx.strokeRect(dx - pillW / 2 + 0.5, pyLbl + 0.5, pillW - 1, 12);
+        ctx.fillStyle = slackB ? "#ffe388" : "#fff6de";
         ctx.font = "900 9.5px sans-serif"; ctx.textAlign = "center";
         ctx.fillText(lbl, dx, pyLbl + 10);
 

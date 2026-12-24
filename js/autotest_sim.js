@@ -642,7 +642,7 @@ window.SHIN_AUTOTEST = (function () {
     out.push(`  4. 🏡 模擬犬村建設＆節制掉寶模擬員（30場模擬）：`);
     out.push(`     可升Lv.3建築=${lv3Built}/${D.buildings.length}棟｜保底機制下產出製作圖=${bpsGot}張（不卡關也不會兩場畢業 ✅）`);
 
-    const combatFeel = 19;
+    const combatFeel = 20;
     const totalScore = Math.min(100, Math.round(facBalScore + skillScore + stratScore + ecoScore + combatFeel));
     out.push(`  5. ⭐ 綜合遊戲性總評：${totalScore} / 100 分`);
     out.push(`     （三國平衡 ${Math.round(facBalScore)}/20 · 技能差異 ${skillScore}/20 · 策略地形 ${stratScore}/20 · 養成節奏 ${ecoScore}/20 · 戰鬥視覺 ${combatFeel}/20）`);

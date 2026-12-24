@@ -1141,3 +1141,195 @@ input[type="range"] { accent-color: var(--gold); }
   .topCompactBar .statPill { font-size: 10.2px !important; padding: 2px 4.5px !important; }
   .topRightControls .ctlPillBtn { font-size: 10.5px !important; padding: 0 5px !important; }
 }
+
+/* ==================== v0.4.0 全站去死黑・國風暖金青黛山水 × 仿古宣紙 × 暖胡桃木 3A 換膚 ==================== */
+:root {
+  --bg: #2b382f;
+  --panel: #3b2d1f;
+  --ink: #fdf5e4;
+  --muted: #dfd0b4;
+  --gold: #f0c260;
+  --line: rgba(240, 194, 96, 0.45);
+}
+
+html, body {
+  background: #2b382f !important;
+  color: #fdf5e4 !important;
+}
+
+/* 1. 首頁大廳：滿版暖金夕照青黛山水捲軸，五將站進朝陽雲霧裡！ */
+.titleScreen {
+  background: url("../assets/ui/bg_title_scroll.jpg") center / cover no-repeat !important;
+}
+.titleBgCanvas { opacity: 0.35 !important; }
+.titleVignette {
+  background: radial-gradient(ellipse at 50% 42%, rgba(255, 232, 175, 0.08) 0%, rgba(42, 32, 22, 0.42) 85%) !important;
+}
+.titleCard {
+  background: linear-gradient(180deg, rgba(64, 48, 32, 0.80) 0%, rgba(44, 33, 22, 0.90) 100%) !important;
+  border: 2px solid rgba(240, 194, 96, 0.72) !important;
+  box-shadow: 0 22px 54px rgba(26, 18, 10, 0.55), inset 0 1px 0 rgba(255, 245, 215, 0.38) !important;
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+.titleHeroStage {
+  background:
+    radial-gradient(ellipse 74% 68% at 50% 44%, rgba(255, 244, 200, 0.34) 0%, rgba(255, 210, 130, 0.06) 54%, rgba(44, 33, 22, 0.30) 100%),
+    url("../assets/ui/bg_title_scroll.jpg") center 34% / cover no-repeat !important;
+  border-bottom: 1.5px solid rgba(240, 194, 96, 0.55) !important;
+}
+.titleHeroStage::after {
+  background: linear-gradient(180deg, rgba(48, 36, 24, 0) 0%, rgba(48, 36, 24, 0.65) 60%, rgba(48, 36, 24, 0.96) 100%) !important;
+}
+.titleWatermarkSeal {
+  color: rgba(98, 56, 24, 0.16) !important;
+  text-shadow: 0 2px 16px rgba(255, 238, 190, 0.45) !important;
+}
+.titleSubBtn {
+  background: linear-gradient(180deg, #523e2a, #37281a) !important;
+  border-color: rgba(240, 194, 96, 0.52) !important;
+  color: #fff6e0 !important;
+}
+
+/* 2. 戰場與犬村頂底操作列：溫潤深胡桃木雕花＋古銅金線（告別黑條） */
+.gameShell, .boardPane { background: #2d3e33 !important; }
+.topCompactBar {
+  background: linear-gradient(180deg, #4b3826, #35271a) !important;
+  border-bottom: 1.5px solid rgba(240, 194, 96, 0.52) !important;
+  box-shadow: 0 3px 12px rgba(20, 14, 8, 0.35);
+}
+.elemStripBar {
+  background: linear-gradient(180deg, #3c2e20, #2f2419) !important;
+  border-bottom: 1px solid rgba(240, 194, 96, 0.34) !important;
+}
+.statPill {
+  background: linear-gradient(180deg, #5e4730, #3f2f1f) !important;
+  border-color: rgba(240, 194, 96, 0.52) !important;
+}
+.ctlIconBtn, .ctlPillBtn {
+  background: linear-gradient(180deg, #614931, #423120) !important;
+  border-color: rgba(240, 194, 96, 0.56) !important;
+}
+.marchDock, .villageDock {
+  background: linear-gradient(180deg, #493624, #312418) !important;
+  border-top: 1.8px solid rgba(240, 194, 96, 0.58) !important;
+}
+.unitDockBar {
+  background: linear-gradient(180deg, rgba(66, 49, 33, 0.97), rgba(45, 33, 22, 0.99)) !important;
+  border-top: 2px solid var(--gold) !important;
+}
+.vDockBtn {
+  background: linear-gradient(180deg, #5d462f, #3e2e1e) !important;
+  border-color: rgba(240, 194, 96, 0.45) !important;
+}
+.vfLogBanner {
+  background: rgba(58, 42, 27, 0.90) !important;
+  border: 1.2px solid rgba(240, 194, 96, 0.55) !important;
+  color: #fff6e0 !important;
+}
+.vzBtn {
+  background: rgba(64, 47, 31, 0.92) !important;
+  border-color: rgba(240, 194, 96, 0.65) !important;
+}
+.placeBanner {
+  background: linear-gradient(180deg, rgba(68, 50, 32, 0.96), rgba(48, 35, 22, 0.98)) !important;
+  border-color: var(--gold) !important;
+}
+
+/* 3. 全站彈窗、選關、鍛造、培養、百科、設定：仿古宣紙捲軸底紋 × 暖胡桃木卡面（零死黑、字體超清晰！） */
+.modalOverlay {
+  background: rgba(34, 28, 20, 0.66) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.modalSheet {
+  background:
+    linear-gradient(180deg, rgba(244, 234, 212, 0.16), rgba(235, 220, 188, 0.24)),
+    url("../assets/ui/bg_ui_parchment.jpg") center / cover no-repeat !important;
+  border: 2.2px solid #c9973e !important;
+  box-shadow: 0 24px 60px rgba(24, 16, 8, 0.62), inset 0 0 0 1px rgba(255, 248, 226, 0.45) !important;
+}
+.modalHead {
+  background: linear-gradient(180deg, #59412a, #3e2d1c) !important;
+  border-bottom: 1.8px solid #d9aa52 !important;
+  color: #ffe8a3 !important;
+}
+.modalBody {
+  color: #fdf5e4;
+}
+.cardPanel, .devCard, .glossCard, .setRow, .garrisonBar, .resultMvpCard, .resultLootBig {
+  background: linear-gradient(180deg, rgba(64, 48, 33, 0.92), rgba(47, 35, 23, 0.95)) !important;
+  border: 1.4px solid rgba(234, 185, 85, 0.52) !important;
+  box-shadow: 0 4px 14px rgba(32, 22, 12, 0.28), inset 0 1px 0 rgba(255, 242, 208, 0.16) !important;
+}
+.statCell, .devSelectFull, .devInput, .nameInput, .reportArea {
+  background: rgba(42, 31, 21, 0.94) !important;
+  border-color: rgba(234, 185, 85, 0.46) !important;
+  color: #fff6e2 !important;
+}
+.subTabBtn, .devNavBtn, .buildTabBtn, .brushBtn, .facPickBtn, .diffPickBtn, .squadPickBtn, .devTileBtn {
+  background: linear-gradient(180deg, rgba(72, 54, 37, 0.95), rgba(50, 37, 25, 0.97)) !important;
+  border-color: rgba(234, 185, 85, 0.42) !important;
+  color: #fdf4df !important;
+}
+.subTabBtn.active, .devNavBtn.active, .buildTabBtn.active {
+  background: linear-gradient(180deg, #d99f38, #9c6a18) !important;
+  color: #1f1304 !important;
+  border-color: #fff0b8 !important;
+}
+.devConsoleHead {
+  background: linear-gradient(135deg, #57402a, #3b2a1b) !important;
+  border-color: #eab955 !important;
+}
+.gridPopover, .buildDrawer {
+  background:
+    linear-gradient(180deg, rgba(66, 49, 33, 0.95), rgba(44, 32, 21, 0.97)) !important;
+  border: 2px solid #eab955 !important;
+  box-shadow: 0 14px 36px rgba(24, 16, 8, 0.62) !important;
+}
+.toastItem {
+  background: linear-gradient(180deg, rgba(68, 50, 33, 0.97), rgba(46, 34, 22, 0.98)) !important;
+  border: 1.6px solid #f0c260 !important;
+}
+.storyOverlay {
+  background: rgba(38, 30, 20, 0.78) !important;
+}
+.storyCard {
+  background: linear-gradient(180deg, #523d28, #382819) !important;
+  border: 2px solid #eab955 !important;
+}
+
+/* 4. 武將培養大廳：全 34 將【⚔️戰甲／🩸魔化／🏡便服】即時鑑賞舞台 */
+.heroShowcaseWrap {
+  display: grid; grid-template-columns: 118px 1fr; gap: 10px; align-items: center;
+  margin-bottom: 8px; padding: 8px; border-radius: 12px;
+  background: radial-gradient(circle at 26% 50%, rgba(240, 194, 96, 0.22), rgba(44, 32, 21, 0.94) 72%);
+  border: 1.4px solid rgba(240, 194, 96, 0.48);
+}
+.heroShowcaseFrame {
+  position: relative; width: 116px; height: 116px; border-radius: 12px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  background: url("../assets/ui/bg_ui_parchment.jpg") center / cover no-repeat;
+  border: 1.8px solid #eab955;
+  box-shadow: inset 0 0 18px rgba(40, 26, 12, 0.32);
+}
+.heroShowcaseFrame.isDemon {
+  background: radial-gradient(circle at 50% 45%, #5c1928 0%, #260b16 78%);
+  border-color: #ff6b8b;
+  box-shadow: 0 0 16px rgba(255, 72, 114, 0.45);
+}
+.heroShowcaseFrame img {
+  width: 108px; height: 108px; object-fit: contain;
+  filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.55));
+}
+.skinPillRow { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+.skinPillBtn {
+  padding: 4px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 900;
+  background: rgba(38, 28, 18, 0.85); color: #ebd9b7; border: 1.2px solid rgba(240, 194, 96, 0.42);
+}
+.skinPillBtn.active {
+  background: #eab955; color: #211304; border-color: #fff3c4;
+}
+.skinPillBtn.demonBtn.active {
+  background: linear-gradient(135deg, #e0345c, #8a1533); color: #fff; border-color: #ff9eb4;
+}

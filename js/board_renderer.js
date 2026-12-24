@@ -172,10 +172,10 @@ window.SHIN_BOARD_GFX = (function () {
     ctx.save();
     ctx.scale(lay.dpr, lay.dpr);
 
-    // 1. 無邊框青石地景延展
-    const bgG = ctx.createRadialGradient(lay.cw * 0.5, lay.ch * 0.45, 30, lay.cw * 0.5, lay.ch * 0.5, Math.max(lay.cw, lay.ch) * 0.82);
-    bgG.addColorStop(0, opts && opts.isPvpEnemy ? "#2b1c1c" : "#223427");
-    bgG.addColorStop(1, opts && opts.isPvpEnemy ? "#130b0b" : "#101913");
+    // 1. 國風青黛霧氣地景延展（告別死黑邊框）
+    const bgG = ctx.createRadialGradient(lay.cw * 0.5, lay.ch * 0.45, 30, lay.cw * 0.5, lay.ch * 0.5, Math.max(lay.cw, lay.ch) * 0.85);
+    bgG.addColorStop(0, opts && opts.isPvpEnemy ? "#4d2c25" : "#3a5241");
+    bgG.addColorStop(1, opts && opts.isPvpEnemy ? "#2e1a16" : "#25362c");
     ctx.fillStyle = bgG; ctx.fillRect(0, 0, lay.cw, lay.ch);
 
     ctx.strokeStyle = "rgba(180, 230, 195, 0.045)"; ctx.lineWidth = 1;
@@ -636,9 +636,10 @@ window.SHIN_BOARD_GFX = (function () {
         ctx.fillText(txtL, bxS + bwS / 2, byS + 8.5);
       }
 
-      // 底部等級牌 ＋ 魔氣條
-      ctx.fillStyle = "rgba(14, 12, 10, 0.92)";
+      // 底部暖胡桃木等級牌 ＋ 魔氣條
+      ctx.fillStyle = "rgba(56, 40, 24, 0.92)";
       rrect(ctx, ux - rad, uy + rad * 0.40, rad * 2, 12, 5); ctx.fill();
+      ctx.strokeStyle = "rgba(234, 185, 85, 0.48)"; ctx.lineWidth = 0.9; ctx.stroke();
       ctx.fillStyle = u.demon ? "#ff9fb2" : ((u.rage || 0) >= 100 ? "#ffdf70" : "#ffe699");
       ctx.font = "900 9px sans-serif"; ctx.textAlign = "center";
       ctx.fillText((u.demon ? "🩸" : ((u.rage || 0) >= 100 ? "⚡" : "")) + "Lv." + (u.lv || 1), ux, uy + rad * 0.40 + 9.2);
