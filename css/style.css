@@ -1053,3 +1053,55 @@ input[type="range"] { accent-color: var(--gold); }
   background: linear-gradient(180deg, #10c857, #068f3b) !important;
   border-color: #80ffae !important; color: #fff !important;
 }
+
+/* ==================== v0.3.6 召喚特性標 ＋ 模擬城市犬村 ＋ 駐守摸魚系統 ==================== */
+/* 召喚卡片左上／右上高對比特性標籤（破甲／碎盾／群攻／對空／控場／法師／輔助） */
+.popRoleTag {
+  position: absolute; top: 4px; right: 4px; z-index: 6;
+  padding: 2px 6px; border-radius: 6px; font-size: 11px; font-weight: 900; line-height: 1.15;
+  color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.9);
+  border: 1px solid rgba(255,255,255,0.45); box-shadow: 0 2px 6px rgba(0,0,0,0.75);
+}
+.popRoleTag.r-破甲 { background: linear-gradient(135deg, #c93b22, #7a1c0d); border-color: #ff9c82; }
+.popRoleTag.r-碎盾 { background: linear-gradient(135deg, #168ab5, #0a465e); border-color: #82eaff; }
+.popRoleTag.r-群攻 { background: linear-gradient(135deg, #1d8a55, #0e4a2d); border-color: #80ffc2; }
+.popRoleTag.r-對空 { background: linear-gradient(135deg, #b87e14, #664207); border-color: #ffe285; }
+.popRoleTag.r-控場 { background: linear-gradient(135deg, #325ec2, #183069); border-color: #9ec0ff; }
+.popRoleTag.r-法師 { background: linear-gradient(135deg, #7434bd, #3b1766); border-color: #d6a8ff; }
+.popRoleTag.r-輔助 { background: linear-gradient(135deg, #b88b1e, #664a0a); border-color: #fff0a3; }
+.popCountCircle { top: 26px !important; right: 4px !important; }
+
+/* 犬村右側懸浮縮放微調列 */
+.vilZoomCluster {
+  position: absolute; right: 8px; top: 52px; z-index: 22;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.vzBtn {
+  width: 36px; height: 36px; border-radius: 11px; font-size: 16px; font-weight: 900;
+  background: rgba(20, 17, 13, 0.88); color: #ffe599;
+  border: 1.5px solid rgba(234, 185, 85, 0.55);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.65);
+}
+.vzBtn:active { transform: scale(0.93); }
+
+/* 模擬城市建造抽屜 3 分頁＋筆刷格 */
+.buildDrawerTabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 7px; }
+.buildTabBtn {
+  padding: 6px 4px; border-radius: 9px; font-size: 12px; font-weight: 900; text-align: center;
+  background: #1b1814; color: #c4b8a0; border: 1.2px solid rgba(255,255,255,0.14);
+}
+.buildTabBtn.active { background: #eab955; color: #1a1205; border-color: #fff2bd; }
+.brushGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.brushBtn {
+  padding: 7px 5px; border-radius: 10px; text-align: center; color: #f6eedc;
+  background: #1e1a15; border: 1.3px solid rgba(234,185,85,0.30);
+  display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11.5px; font-weight: 800;
+}
+.brushBtn.active { background: linear-gradient(150deg, #27523a, #132b1e); border-color: #74f2b8; box-shadow: 0 0 10px rgba(110,242,180,0.35); }
+.garrisonBar {
+  background: linear-gradient(135deg, #252018, #151310); border: 1.4px solid rgba(234,185,85,0.45);
+  border-radius: 11px; padding: 9px; margin-bottom: 8px;
+}
+.garrisonBar.slacking {
+  border-color: #ff735e; background: linear-gradient(135deg, rgba(145,28,18,0.35), rgba(35,14,12,0.92));
+}
