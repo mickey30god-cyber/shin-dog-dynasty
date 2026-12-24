@@ -154,8 +154,8 @@ window.SHIN_BOARD_GFX = (function () {
     return getImg("assets/heroes/soldiers/soldier_shield.png");
   }
 
-  function getEnemyImg(e) {
-    if (e.isBoss) return getImg("assets/enemies/enemy_boss_bull.png");
+  function getEnemyImg(e, stage) {
+    if (e.isBoss) return getImg((stage && stage.bossImg) || "assets/enemies/enemy_boss_bull.png");
     if (e.flying) return getImg("assets/enemies/enemy_crow_fly.png");
     if ((e.maxShield || 0) > 0 && (e.shield > 0 || ((e.armor || 0) < 0.35 && (e.mdef || 0) < 0.35))) {
       return getImg("assets/enemies/enemy_turtle_shield.png");
@@ -480,7 +480,7 @@ window.SHIN_BOARD_GFX = (function () {
       ctx.lineWidth = e.isBoss ? 2.4 : 1.5;
       ctx.beginPath(); ctx.ellipse(pos.x, pos.y + rad * 0.65, rad * 0.92, rad * 0.38, 0, 0, Math.PI * 2); ctx.stroke();
 
-      const eImg = getEnemyImg(e);
+      const eImg = getEnemyImg(e, stage);
       if (eImg) {
         const sz = lay.cell * (e.isBoss ? 1.38 : (e.isElite ? 1.05 : 0.88));
         ctx.save();

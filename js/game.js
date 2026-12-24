@@ -12,7 +12,7 @@
     const stUse = stageForDrums || (D.stages && D.stages[0]);
     const drums = (D.rollRandomDrums && stUse) ? D.rollRandomDrums(stUse) : [];
     return {
-      hp: 20, gold: 185, wave: 0, running: false, spawnLeft: 0, spawnTimer: 0,
+      hp: 20, gold: 210, wave: 0, running: false, spawnLeft: 0, spawnTimer: 0,
       autoNextTimer: 0, curWaveDef: null, lastLeakElem: null, lastLeakWave: 0,
       drumTiles: drums,
       units: [], enemies: [], vfx: [], fxTexts: [],
@@ -68,7 +68,7 @@
         heroId: hid, x: 10.8 + (i % 6) * 1.75, y: 15.2 + Math.floor(i / 6) * 1.8, vx: (i % 2 ? 0.55 : -0.55),
         fightTimer: 0, demonAfterglow: 0
       })),
-      villageLogs: ["歡迎來到《真•犬國無雙》v0.4.0！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
+      villageLogs: ["歡迎來到《真•犬國無雙》v0.4.1！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
       daySec: 70,
       talents: {}
     };
@@ -141,7 +141,7 @@
           if (b.slackGrace == null) b.slackGrace = 60;
         });
         if (!merged.squads) merged.squads = { shu: [...D.DEFAULT_SQUADS.shu], wei: [...D.DEFAULT_SQUADS.wei], wu: [...D.DEFAULT_SQUADS.wu] };
-        ['shu','wei','wu'].forEach(f => { if (!Array.isArray(merged.squads[f]) || !merged.squads[f].length) merged.squads[f] = [...D.DEFAULT_SQUADS[f]]; });
+        ['shu','wei','wu'].forEach(f => { if (!Array.isArray(merged.squads[f]) || merged.squads[f].length < 9) merged.squads[f] = [...D.DEFAULT_SQUADS[f]]; });
         const hadStaleDev = Object.prototype.hasOwnProperty.call(parsed, "devUnlocked");
         delete merged.devUnlocked;
         merged.buildings.forEach((b, idx) => { if (!b.uid) b.uid = "b_" + b.id + "_" + idx; });
@@ -240,7 +240,7 @@
   }
   function maxDeployCap() {
     const hall = save.buildings.find(b => b.id === "hall");
-    return (hall && (hall.lv || 1) >= 3) ? 10 : 8;
+    return (hall && (hall.lv || 1) >= 3) ? 15 : 12;
   }
   function getActiveSquadIds() {
     const f = save.faction || "shu";
@@ -676,7 +676,7 @@
           if (arr.length <= 3) { UI.toast("至少需帶 3 位武將出征！"); return; }
           arr = arr.filter(x => x !== hid);
         } else {
-          if (arr.length >= cap) { UI.toast(`精銳席位已滿 ${cap} 位（主公府 Lv.3 可擴至 10 位）！`); return; }
+          if (arr.length >= cap) { UI.toast(`精銳席位已滿 ${cap} 位（主公府 Lv.3 可擴至 15 位）！`); return; }
           arr.push(hid);
         }
         save.squads[f] = arr; persist();
@@ -939,13 +939,48 @@
   }
 
   // ==================== 頭像填滿式點將卡片（含已召喚小數字圈、⚔️1/2/3、絕不被下波關閉！） ====================
-  function makeFallbackPortraitSvg(h) {
-    return `<svg class="popPortraitSvg" viewBox="0 0 80 80" aria-hidden="true">
-      <circle cx="20" cy="24" r="14" fill="${h.color}" stroke="#ffe6a8" stroke-width="2.5"/>
-      <circle cx="60" cy="24" r="14" fill="${h.color}" stroke="#ffe6a8" stroke-width="2.5"/>
-      <circle cx="40" cy="44" r="24" fill="${h.color}" stroke="#ffe6a8" stroke-width="2.5"/>
-      <circle cx="32" cy="40" r="3.4" fill="#18120e"/><circle cx="48" cy="40" r="3.4" fill="#18120e"/>
-      <ellipse cx="40" cy="48" rx="5" ry="3.5" fill="#18120e"/>
+  function makeElemCardBackdrop(elem) {
+    if (elem === "fire") {
+      return `<svg class="popElemArtSvg" viewBox="0 0 120 128" preserveAspectRatio="none" aria-hidden="true">
+        <defs><radialGradient id="efG" cx="50%" cy="38%" r="55%"><stop offset="0%" stop-color="#ffd580" stop-opacity="0.34"/><stop offset="100%" stop-color="#ff4d1a" stop-opacity="0"/></radialGradient></defs>
+        <circle cx="60" cy="48" r="46" fill="url(#efG)"/>
+        <path d="M10 112 Q35 66 60 76 T112 24" fill="none" stroke="#ff9a52" stroke-opacity="0.32" stroke-width="3"/>
+        <path d="M8 94 Q42 42 74 56 T116 14" fill="none" stroke="#ffe08a" stroke-opacity="0.22" stroke-width="1.6"/>
+        <circle cx="24" cy="28" r="2.2" fill="#ffe499" fill-opacity="0.65"/><circle cx="96" cy="42" r="2" fill="#ff9e66" fill-opacity="0.7"/>
+      </svg>`;
+    }
+    if (elem === "ice") {
+      return `<svg class="popElemArtSvg" viewBox="0 0 120 128" preserveAspectRatio="none" aria-hidden="true">
+        <polygon points="60,12 96,34 96,76 60,98 24,76 24,34" fill="none" stroke="#9ef2ff" stroke-opacity="0.26" stroke-width="1.8"/>
+        <polygon points="60,24 84,39 84,71 60,86 36,71 36,39" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.2"/>
+        <path d="M60 6 L60 104 M16 55 L104 55 M28 24 L92 86 M92 24 L28 86" stroke="#80ebff" stroke-opacity="0.16" stroke-width="1.2"/>
+      </svg>`;
+    }
+    if (elem === "wind") {
+      return `<svg class="popElemArtSvg" viewBox="0 0 120 128" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M12 72 C32 28 88 28 108 62" fill="none" stroke="#8affcb" stroke-opacity="0.30" stroke-width="2.4"/>
+        <path d="M6 90 C36 44 86 44 114 78" fill="none" stroke="#d8ffec" stroke-opacity="0.22" stroke-width="1.6"/>
+        <circle cx="60" cy="54" r="36" fill="none" stroke="#6ef2b4" stroke-opacity="0.20" stroke-width="1.5" stroke-dasharray="10 6"/>
+      </svg>`;
+    }
+    if (elem === "earth") {
+      return `<svg class="popElemArtSvg" viewBox="0 0 120 128" preserveAspectRatio="none" aria-hidden="true">
+        <polygon points="60,14 102,54 60,94 18,54" fill="none" stroke="#ffd87a" stroke-opacity="0.26" stroke-width="2"/>
+        <polygon points="60,26 88,54 60,82 32,54" fill="none" stroke="#ffeab3" stroke-opacity="0.18" stroke-width="1.2"/>
+        <path d="M8 96 L42 64 L66 84 L96 52 L114 74" fill="none" stroke="#f2c66d" stroke-opacity="0.24" stroke-width="2"/>
+      </svg>`;
+    }
+    if (elem === "thunder") {
+      return `<svg class="popElemArtSvg" viewBox="0 0 120 128" preserveAspectRatio="none" aria-hidden="true">
+        <circle cx="60" cy="52" r="40" fill="none" stroke="#df9eff" stroke-opacity="0.24" stroke-width="1.6"/>
+        <polyline points="22,12 44,44 34,48 56,88" fill="none" stroke="#e9bdff" stroke-opacity="0.36" stroke-width="2.2"/>
+        <polyline points="98,16 78,46 88,50 68,86" fill="none" stroke="#ffe580" stroke-opacity="0.28" stroke-width="1.8"/>
+      </svg>`;
+    }
+    return `<svg class="popElemArtSvg" viewBox="0 0 120 128" preserveAspectRatio="none" aria-hidden="true">
+      <circle cx="60" cy="50" r="38" fill="none" stroke="#fff0a6" stroke-opacity="0.34" stroke-width="2"/>
+      <circle cx="60" cy="50" r="26" fill="none" stroke="#ffe078" stroke-opacity="0.24" stroke-width="1.4" stroke-dasharray="5 5"/>
+      <path d="M60 6 L60 94 M16 50 L104 50 M28 18 L92 82 M92 18 L28 82" stroke="#fff4c4" stroke-opacity="0.18" stroke-width="1.4"/>
     </svg>`;
   }
 
@@ -1006,9 +1041,9 @@
           const full = getHeroFullStats(h.id, 1);
           const atkStr = h.isSupport ? "輔助" : `攻${full.totalAtk}`;
           return `<button class="popHeroBtn bg-${h.elem} ${ok ? "canAfford" : "poor"} ${h.isBossHero ? "isBossHero" : ""}" data-sum="${h.id}" data-cost="${h.cost}" type="button">
-            <div class="popPortraitBg" style="background:radial-gradient(circle at 50% 35%, ${h.color}aa, #181512)">
-              ${makeFallbackPortraitSvg(h)}
-              <img class="popPortraitImg" src="${h.imgBattle}" alt="${h.name}" style="position:absolute;inset:0" onerror="this.style.display='none'">
+            <div class="popPortraitBg">
+              ${makeElemCardBackdrop(h.elem)}
+              <img class="popPortraitImg" src="${h.imgBattle}" alt="${h.name}" onerror="this.style.display='none'">
             </div>
             <div class="popCardGrad"></div>
             <span class="popCornerElem">${el.ico}</span>
@@ -2214,6 +2249,15 @@
     });
   }
 
+  function renderEquipThumbHtml(itemOrTpl, isSmall) {
+    const tpl = (itemOrTpl && itemOrTpl.img)
+      ? itemOrTpl
+      : (D.EQUIP_TEMPLATES.find(t => t.id === (itemOrTpl && (itemOrTpl.tplId || itemOrTpl.id))) || itemOrTpl);
+    const ico = (tpl && tpl.ico) || (itemOrTpl && itemOrTpl.ico) || "🗡️";
+    const img = tpl && tpl.img;
+    return `<span class="eqIconThumb${isSmall ? " sm" : ""}">${img ? `<img src="${img}" alt="${(tpl && tpl.name) || ""}" onerror="this.parentNode.textContent='${ico}'">` : ico}</span>`;
+  }
+
   function openForgeModal(bObj, fTab) {
     fTab = fTab || "bag";
     const sk = getLifeSkillInfo("smith");
@@ -2235,9 +2279,12 @@
           const slotCfg = D.EQUIP_SLOTS[it.slot] || { name: "裝備" };
           return `<div class="cardPanel rar-${it.rarity}" style="${holder ? "opacity:0.76" : ""}">
             <div class="cardRow">
-              <div>
-                <b>${it.ico} ${it.name} ★${it.star}</b> <small>[${slotCfg.name}]</small> ${holder ? `<span class="equippedTag">已裝備：${holder.name}</span>` : ""}<br>
-                <div style="font-size:11px;margin-top:2px">${renderAffixHtml(it)}</div>
+              <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">
+                ${renderEquipThumbHtml(it, false)}
+                <div style="min-width:0">
+                  <b>${it.name} ★${it.star}</b> <small>[${slotCfg.name}]</small> ${holder ? `<span class="equippedTag">已裝備：${holder.name}</span>` : ""}<br>
+                  <div style="font-size:11px;margin-top:2px">${renderAffixHtml(it)}</div>
+                </div>
               </div>
               <div style="display:flex;gap:5px">
                 <button class="mBtn" data-up-eq="${it.uid}" type="button">升★ (🔩${8 * it.star})</button>
@@ -2254,10 +2301,13 @@
           const has = save.blueprints.includes(tpl.id);
           return `<div class="cardPanel rar-${tpl.rarity} ${has ? "" : "bpLocked"}">
             <div class="cardRow">
-              <div>
-                <b>${tpl.ico} ${tpl.name}</b> <small>[${D.EQUIP_SLOTS[tpl.slot].name}]</small>
-                ${has ? `<span class="equippedTag">✅已解鎖可打造</span>` : `<span class="recBadge">🔒 掉落：${tpl.dropHint}</span>`}<br>
-                <small style="color:#b6aa92">${tpl.desc}</small>
+              <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">
+                ${renderEquipThumbHtml(tpl, false)}
+                <div style="min-width:0">
+                  <b>${tpl.name}</b> <small>[${D.EQUIP_SLOTS[tpl.slot].name}]</small>
+                  ${has ? `<span class="equippedTag">✅已解鎖可打造</span>` : `<span class="recBadge">🔒 掉落：${tpl.dropHint}</span>`}<br>
+                  <small style="color:#d2c6ae">${tpl.desc}</small>
+                </div>
               </div>
             </div>
           </div>`;

@@ -1,5 +1,5 @@
 window.SHIN_DATA = (function () {
-  const version = "v0.4.0";
+  const version = "v0.4.1";
   const storageKey = "shinDog_v1_save";
 
   const ELEMENTS = {
@@ -177,32 +177,34 @@ window.SHIN_DATA = (function () {
 
   // starter: true 為開局預設已擁有製作圖；其餘須在關卡里程碑/大王打到製作圖才會開放鍛造！
   const EQUIP_TEMPLATES = [
-    // 武器
-    { id: "wpn_wood_stick", name: "啃一半木棍",     slot: "weapon",  ico: "🪵", rarity: "common", starter: true,  dropHint: "初始圖紙", fixed: { atk: 1 }, prefRoles: ["群攻","控場"], desc: "剛進村撿到的入門兵器" },
-    { id: "wpn_iron_dao",   name: "玄鐵斬馬刀",     slot: "weapon",  ico: "🗡️", rarity: "common", starter: false, dropHint: "第1章 W5+", fixed: { atk: 2 }, prefRoles: ["群攻","破甲"], desc: "鍛造坊制式兵刃，紮實耐砍" },
-    { id: "wpn_silver_sp",  name: "龍膽亮銀槍",     slot: "weapon",  ico: "🔱", rarity: "rare",   starter: false, dropHint: "第1章 W10+", fixed: { atk: 3, shieldBonus: 0.25 }, prefRoles: ["碎盾"], prefElem: "thunder", desc: "專捅水藍護盾，破盾爽感滿分" },
-    { id: "wpn_frost_sp",   name: "霜狼寒鐵槍",     slot: "weapon",  ico: "❄️", rarity: "rare",   starter: false, dropHint: "第1章 W10+", fixed: { atk: 3, bossBonus: 0.22 }, prefRoles: ["破甲"], prefElem: "ice", desc: "西涼寒鐵所鑄，專克重甲頭目" },
-    { id: "wpn_bagua_fan",  name: "臥龍七星羽扇",   slot: "weapon",  ico: "🪭", rarity: "epic",   starter: false, dropHint: "第1章 W15+", fixed: { atk: 4, elemBonus: 0.24 }, prefRoles: ["法師","群攻"], prefElem: "thunder", desc: "法術增幅，羽扇輕搖天雷滾滾" },
-    { id: "wpn_flame_fan",  name: "赤壁業火扇",     slot: "weapon",  ico: "🔥", rarity: "epic",   starter: false, dropHint: "第2章 W10+", fixed: { atk: 4, elemBonus: 0.26 }, prefRoles: ["群攻","法師"], prefElem: "fire", desc: "周瑜最愛，火燒連營專用" },
-    { id: "wpn_guandao",    name: "青龍真焰偃月刀", slot: "weapon",  ico: "🐉", rarity: "legend", starter: false, dropHint: "第1章 W20王", fixed: { atk: 6, crit: 0.10 }, prefRoles: ["群攻"], prefElem: "wind", desc: "神匠極品！一刀青龍掃群敵" },
-    { id: "wpn_halberd",    name: "方天無雙畫戟",   slot: "weapon",  ico: "👹", rarity: "legend", starter: false, dropHint: "第2章 W20王", fixed: { atk: 7, crit: 0.12 }, prefRoles: ["破甲"], prefElem: "fire", desc: "傳說鬼神兵器，貼地衝鋒無雙" },
-    // 護甲
-    { id: "arm_collar",     name: "真皮鉚釘項圈",   slot: "armor",   ico: "📿", rarity: "common", starter: true,  dropHint: "初始圖紙", fixed: { spd: 0.06 }, prefRoles: ["碎盾","控場"], desc: "戴上去走路有風" },
-    { id: "arm_cone",       name: "防舔恥辱頭套",   slot: "armor",   ico: "📡", rarity: "rare",   starter: false, dropHint: "第1章 W5+", fixed: { atk: 1, solLife: 3 }, prefRoles: ["控場","輔助"], isFunny: true, desc: "【搞笑】雖丟臉但超專心，小兵加班+3秒" },
-    { id: "arm_frisbee",    name: "鈦合金飛盤盾",   slot: "armor",   ico: "🥏", rarity: "epic",   starter: false, dropHint: "第1章 W15+", fixed: { atk: 2, shieldBonus: 0.22 }, prefRoles: ["碎盾","群攻"], isFunny: true, desc: "【搞笑】平常拿來接，上戰場直接砸爆藍盾" },
-    { id: "arm_dragonmail", name: "黃金鎖子龍鱗甲", slot: "armor",   ico: "🛡️", rarity: "legend", starter: false, dropHint: "第2章 W15+", fixed: { atk: 3, critDmg: 0.25 }, prefRoles: ["群攻","破甲"], desc: "傳說重甲，威壓全場" },
-    // 坐騎
-    { id: "mnt_corgi_cart", name: "防滑小滑板車",   slot: "mount",   ico: "🛹", rarity: "common", starter: true,  dropHint: "初始圖紙", fixed: { spd: 0.08 }, prefRoles: ["碎盾","破甲"], isFunny: true, desc: "【搞笑】短腿福音，攻速手感立刻變輕快" },
-    { id: "mnt_roomba",     name: "暴走掃地機器人", slot: "mount",   ico: "🤖", rarity: "rare",   starter: false, dropHint: "第1章 W10+", fixed: { spd: 0.14, atk: 1 }, prefRoles: ["群攻","法師"], isFunny: true, desc: "【搞笑】踩著轉圈清怪，柯基呂布唯一天敵" },
-    { id: "mnt_rockhorse",  name: "赤兔搖搖木馬",   slot: "mount",   ico: "🎠", rarity: "epic",   starter: false, dropHint: "第2章 W10+", fixed: { spd: 0.16, crit: 0.08 }, prefRoles: ["破甲","碎盾"], isFunny: true, desc: "【搞笑】別笑，搖起來照樣日行千里" },
-    { id: "mnt_chitu",      name: "烈焰神駒・赤兔", slot: "mount",   ico: "🐎", rarity: "legend", starter: false, dropHint: "第2章 W20王", fixed: { spd: 0.22, atk: 2, crit: 0.08 }, prefRoles: ["群攻","破甲"], prefElem: "fire", desc: "人中呂布、馬中赤兔，頂級戰騎" },
-    // 搞笑飾品
-    { id: "trk_chicken",    name: "尖叫橡膠雞",     slot: "trinket", ico: "🐔", rarity: "common", starter: true,  dropHint: "初始圖紙", fixed: { crit: 0.06 }, prefRoles: ["控場","群攻"], isFunny: true, desc: "【搞笑】每次暴擊都在敵人耳邊慘叫" },
-    { id: "trk_bone",       name: "超大潔牙骨",     slot: "trinket", ico: "🦴", rarity: "common", starter: false, dropHint: "第1章 W5+", fixed: { atk: 1 }, prefRoles: ["控場","破甲"], isFunny: true, desc: "【搞笑】牙口好攻擊自然高" },
-    { id: "trk_wagyu",      name: "A5和牛抱枕",     slot: "trinket", ico: "🥩", rarity: "rare",   starter: false, dropHint: "第1章 W10+", fixed: { atk: 1, elemBonus: 0.16 }, prefRoles: ["群攻","法師"], isFunny: true, desc: "【搞笑】抱著睡夢裡都在烤肉，元素增傷" },
-    { id: "trk_leash",      name: "防爆衝金牽繩",   slot: "trinket", ico: "⛓️", rarity: "rare",   starter: false, dropHint: "第1章 W15+", fixed: { solLife: 4, spd: 0.06 }, prefRoles: ["輔助","控場"], isFunny: true, desc: "【搞笑】拉住哈士奇的聖物，小兵上班+4秒" },
-    { id: "trk_dryer",      name: "超強寵物吹水機", slot: "trinket", ico: "💨", rarity: "epic",   starter: false, dropHint: "第2章 W15+", fixed: { spd: 0.14, elemBonus: 0.18 }, prefRoles: ["法師","群攻"], prefElem: "wind", isFunny: true, desc: "【搞笑】吹澎捲毛兼吹飛敵軍" },
-    { id: "trk_jadeseal",   name: "傳國玉璽肉印",   slot: "trinket", ico: "💮", rarity: "legend", starter: false, dropHint: "第1章 W20王", fixed: { atk: 2, crit: 0.10, critDmg: 0.20 }, prefRoles: ["輔助","法師","群攻"], desc: "蓋下去全軍士氣大振的傳國至寶" }
+    // 武器（10件全水墨真圖）
+    { id: "wpn_wood_stick", name: "啃一半木棍",     slot: "weapon",  ico: "🪵", img: "assets/items/eq_wpn_stick.png",     rarity: "common", starter: true,  dropHint: "初始圖紙", fixed: { atk: 1 }, prefRoles: ["群攻","控場"], desc: "剛進村撿到的入門兵器" },
+    { id: "wpn_iron_dao",   name: "玄鐵斬馬刀",     slot: "weapon",  ico: "🗡️", img: "assets/items/eq_wpn_iron_dao.png",  rarity: "common", starter: false, dropHint: "第1章 W5+", fixed: { atk: 2 }, prefRoles: ["群攻","破甲"], desc: "鍛造坊制式兵刃，紮實耐砍" },
+    { id: "wpn_crossbow",   name: "諸葛連發勁弩",   slot: "weapon",  ico: "🏹", img: "assets/items/eq_wpn_crossbow.png",  rarity: "rare",   starter: false, dropHint: "第1章 W5+", fixed: { atk: 3, spd: 0.10 }, prefRoles: ["對空","碎盾"], desc: "精工連發勁弩，遠距射手最愛" },
+    { id: "wpn_silver_sp",  name: "龍膽亮銀槍",     slot: "weapon",  ico: "🔱", img: "assets/items/eq_wpn_silver_sp.png", rarity: "rare",   starter: false, dropHint: "第1章 W10+", fixed: { atk: 3, shieldBonus: 0.25 }, prefRoles: ["碎盾"], prefElem: "thunder", desc: "專捅水藍護盾，破盾爽感滿分" },
+    { id: "wpn_frost_sp",   name: "霜狼寒鐵槍",     slot: "weapon",  ico: "❄️", img: "assets/items/eq_wpn_frost_sp.png",  rarity: "rare",   starter: false, dropHint: "第1章 W10+", fixed: { atk: 3, bossBonus: 0.22 }, prefRoles: ["破甲"], prefElem: "ice", desc: "西涼寒鐵所鑄，專克重甲頭目" },
+    { id: "wpn_bagua_fan",  name: "臥龍七星羽扇",   slot: "weapon",  ico: "🪭", img: "assets/items/eq_wpn_bagua_fan.png", rarity: "epic",   starter: false, dropHint: "第1章 W15+", fixed: { atk: 4, elemBonus: 0.24 }, prefRoles: ["法師","群攻"], prefElem: "thunder", desc: "法術增幅，羽扇輕搖天雷滾滾" },
+    { id: "wpn_flame_fan",  name: "赤壁業火扇",     slot: "weapon",  ico: "🔥", img: "assets/items/eq_wpn_flame_fan.png", rarity: "epic",   starter: false, dropHint: "第2章 W10+", fixed: { atk: 4, elemBonus: 0.26 }, prefRoles: ["群攻","法師"], prefElem: "fire", desc: "周瑜最愛，火燒連營專用" },
+    { id: "wpn_sunbow",     name: "落日穿雲神弓",   slot: "weapon",  ico: "🎯", img: "assets/items/eq_wpn_sunbow.png",    rarity: "epic",   starter: false, dropHint: "第2章 W15+", fixed: { atk: 5, crit: 0.10 }, prefRoles: ["對空","破甲"], prefElem: "fire", desc: "金龍梢神弓，遠距穿雲一箭貫日" },
+    { id: "wpn_guandao",    name: "青龍真焰偃月刀", slot: "weapon",  ico: "🐉", img: "assets/items/eq_wpn_guandao.png",   rarity: "legend", starter: false, dropHint: "第1章 W20王", fixed: { atk: 6, crit: 0.10 }, prefRoles: ["群攻"], prefElem: "wind", desc: "神匠極品！一刀青龍掃群敵" },
+    { id: "wpn_halberd",    name: "方天無雙畫戟",   slot: "weapon",  ico: "👹", img: "assets/items/eq_wpn_halberd.png",   rarity: "legend", starter: false, dropHint: "第2章 W20王", fixed: { atk: 7, crit: 0.12 }, prefRoles: ["破甲"], prefElem: "fire", desc: "傳說鬼神兵器，貼地衝鋒無雙" },
+    // 護甲（4件全水墨真圖）
+    { id: "arm_collar",     name: "真皮鉚釘項圈",   slot: "armor",   ico: "📿", img: "assets/items/eq_arm_collar.png",    rarity: "common", starter: true,  dropHint: "初始圖紙", fixed: { spd: 0.06 }, prefRoles: ["碎盾","控場"], desc: "戴上去走路有風" },
+    { id: "arm_cone",       name: "防舔恥辱頭套",   slot: "armor",   ico: "📡", img: "assets/items/eq_arm_cone.png",      rarity: "rare",   starter: false, dropHint: "第1章 W5+", fixed: { atk: 1, solLife: 3 }, prefRoles: ["控場","輔助"], isFunny: true, desc: "【搞笑】雖丟臉但超專心，小兵加班+3秒" },
+    { id: "arm_frisbee",    name: "鈦合金飛盤盾",   slot: "armor",   ico: "🥏", img: "assets/items/eq_arm_frisbee.png",   rarity: "epic",   starter: false, dropHint: "第1章 W15+", fixed: { atk: 2, shieldBonus: 0.22 }, prefRoles: ["碎盾","群攻"], isFunny: true, desc: "【搞笑】平常拿來接，上戰場直接砸爆藍盾" },
+    { id: "arm_dragonmail", name: "黃金鎖子龍鱗甲", slot: "armor",   ico: "🛡️", img: "assets/items/eq_arm_dragonmail.png",rarity: "legend", starter: false, dropHint: "第2章 W15+", fixed: { atk: 3, critDmg: 0.25 }, prefRoles: ["群攻","破甲"], desc: "傳說重甲，威壓全場" },
+    // 坐騎（4件全水墨真圖）
+    { id: "mnt_corgi_cart", name: "防滑小滑板車",   slot: "mount",   ico: "🛹", img: "assets/items/eq_mnt_scooter.png",   rarity: "common", starter: true,  dropHint: "初始圖紙", fixed: { spd: 0.08 }, prefRoles: ["碎盾","破甲"], isFunny: true, desc: "【搞笑】短腿福音，攻速手感立刻變輕快" },
+    { id: "mnt_roomba",     name: "暴走掃地機器人", slot: "mount",   ico: "🤖", img: "assets/items/eq_mnt_roomba.png",    rarity: "rare",   starter: false, dropHint: "第1章 W10+", fixed: { spd: 0.14, atk: 1 }, prefRoles: ["群攻","法師"], isFunny: true, desc: "【搞笑】踩著轉圈清怪，柯基呂布唯一天敵" },
+    { id: "mnt_rockhorse",  name: "赤兔搖搖木馬",   slot: "mount",   ico: "🎠", img: "assets/items/eq_mnt_rockhorse.png", rarity: "epic",   starter: false, dropHint: "第2章 W10+", fixed: { spd: 0.16, crit: 0.08 }, prefRoles: ["破甲","碎盾"], isFunny: true, desc: "【搞笑】別笑，搖起來照樣日行千里" },
+    { id: "mnt_chitu",      name: "烈焰神駒・赤兔", slot: "mount",   ico: "🐎", img: "assets/items/eq_mnt_chitu.png",     rarity: "legend", starter: false, dropHint: "第2章 W20王", fixed: { spd: 0.22, atk: 2, crit: 0.08 }, prefRoles: ["群攻","破甲"], prefElem: "fire", desc: "人中呂布、馬中赤兔，頂級戰騎" },
+    // 搞笑飾品（6件全水墨真圖）
+    { id: "trk_chicken",    name: "尖叫橡膠雞",     slot: "trinket", ico: "🐔", img: "assets/items/eq_trk_chicken.png",   rarity: "common", starter: true,  dropHint: "初始圖紙", fixed: { crit: 0.06 }, prefRoles: ["控場","群攻"], isFunny: true, desc: "【搞笑】每次暴擊都在敵人耳邊慘叫" },
+    { id: "trk_bone",       name: "超大潔牙骨",     slot: "trinket", ico: "🦴", img: "assets/items/eq_trk_bone.png",      rarity: "common", starter: false, dropHint: "第1章 W5+", fixed: { atk: 1 }, prefRoles: ["控場","破甲"], isFunny: true, desc: "【搞笑】牙口好攻擊自然高" },
+    { id: "trk_wagyu",      name: "A5和牛抱枕",     slot: "trinket", ico: "🥩", img: "assets/items/eq_trk_wagyu.png",     rarity: "rare",   starter: false, dropHint: "第1章 W10+", fixed: { atk: 1, elemBonus: 0.16 }, prefRoles: ["群攻","法師"], isFunny: true, desc: "【搞笑】抱著睡夢裡都在烤肉，元素增傷" },
+    { id: "trk_leash",      name: "防爆衝金牽繩",   slot: "trinket", ico: "⛓️", img: "assets/items/eq_trk_leash.png",     rarity: "rare",   starter: false, dropHint: "第1章 W15+", fixed: { solLife: 4, spd: 0.06 }, prefRoles: ["輔助","控場"], isFunny: true, desc: "【搞笑】拉住哈士奇的聖物，小兵上班+4秒" },
+    { id: "trk_dryer",      name: "超強寵物吹水機", slot: "trinket", ico: "💨", img: "assets/items/eq_trk_dryer.png",     rarity: "epic",   starter: false, dropHint: "第2章 W15+", fixed: { spd: 0.14, elemBonus: 0.18 }, prefRoles: ["法師","群攻"], prefElem: "wind", isFunny: true, desc: "【搞笑】吹澎捲毛兼吹飛敵軍" },
+    { id: "trk_jadeseal",   name: "傳國玉璽肉印",   slot: "trinket", ico: "💮", img: "assets/items/eq_trk_jadeseal.png",  rarity: "legend", starter: false, dropHint: "第1章 W20王", fixed: { atk: 2, crit: 0.10, critDmg: 0.20 }, prefRoles: ["輔助","法師","群攻"], desc: "蓋下去全軍士氣大振的傳國至寶" }
   ];
 
   const AFFIX_POOL = [
@@ -323,7 +325,8 @@ window.SHIN_DATA = (function () {
     { id: "tile_wood",    kind: "tile", val: "wood",    ico: "🪵", name: "杉木棧道", wood: 2, pros: 2 },
     { id: "tile_plaza",   kind: "tile", val: "plaza",   ico: "🏛️", name: "青玉廣場", wood: 3, pros: 3 },
     { id: "tile_petal",   kind: "tile", val: "petal",   ico: "🌸", name: "落櫻草地", wood: 2, pros: 2 },
-    { id: "tile_pond",    kind: "tile", val: "pond",    ico: "🌊", name: "錦鯉水池", wood: 4, pros: 4 },
+    { id: "tile_pond",    kind: "tile", val: "pond",    ico: "🌊", name: "碧波湖泊", wood: 4, pros: 4 },
+    { id: "tile_sand",    kind: "tile", val: "sand",    ico: "🏖️", name: "暖金沙灘", wood: 2, pros: 3 },
     { id: "tile_grass",   kind: "tile", val: "grass",   ico: "🟩", name: "還原草地", wood: 0, pros: 0 },
     { id: "prop_peach",   kind: "prop", val: "peach",   ico: "🌺", name: "種桃花樹", wood: 4, pros: 5 },
     { id: "prop_bamboo",  kind: "prop", val: "bamboo",  ico: "🎋", name: "種翠竹林", wood: 4, pros: 5 },
@@ -348,13 +351,14 @@ window.SHIN_DATA = (function () {
       const isBoss = w === 20;
       const isElite = w === 5 || w === 10 || w === 15;
       const flying = (w >= 8 && w % 5 === 3);
-      // 前4波平滑暖機（W1:7隻→W2:9隻→W3:10隻→W4:12隻，絕不第一波勸退），W5起漸進展開怪海＋W20魔王帶6護衛！
-      const earlyCounts = { 1: 7, 2: 9, 3: 10, 4: 12 };
-      const count = isBoss ? 7 : (earlyCounts[w] || (isElite ? 14 + Math.floor(w * 0.42) : 12 + Math.floor(w * 0.60)));
-      const earlyHpMul = w === 1 ? 0.72 : (w === 2 ? 0.80 : (w === 3 ? 0.88 : (w === 4 ? 0.94 : 1.0)));
-      let baseHp = Math.max(10, Math.round((14 + w * 4.5 + (w * w) * 0.42) * scale * earlyHpMul));
+      // 12~15 席大軍團平衡曲線：前4波平滑好上手(W1:8隻→W4:13隻)，W5起進入熱血無雙大怪海(17~30隻)＋W20章節專屬大魔王帶8名護衛！
+      const earlyCounts = { 1: 8, 2: 10, 3: 11, 4: 13 };
+      const count = isBoss ? 9 : (earlyCounts[w] || (isElite ? 17 + Math.floor(w * 0.55) : 15 + Math.floor(w * 0.72)));
+      const earlyHpMul = w === 1 ? 0.70 : (w === 2 ? 0.78 : (w === 3 ? 0.88 : (w === 4 ? 0.96 : 1.0)));
+      const lateMul = w >= 12 ? (1 + (w - 11) * 0.045) : 1.0;
+      let baseHp = Math.max(10, Math.round((15 + w * 4.9 + (w * w) * 0.48) * scale * earlyHpMul * lateMul));
       if (flying) baseHp = Math.round(baseHp * 0.84);
-      const shield = (w >= 4 && (w % 3 === 1 || isElite || isBoss)) ? Math.round(baseHp * (isBoss ? 0.78 : (isElite ? 0.64 : 0.50))) : 0;
+      const shield = (w >= 4 && (w % 3 === 1 || isElite || isBoss)) ? Math.round(baseHp * (isBoss ? 0.82 : (isElite ? 0.66 : 0.52))) : 0;
 
       // 物防／魔防交替強化：高物防 56%（需法師或破甲）、高魔防 62%（需物理或遠距狙擊）
       let armor = 0, mdef = 0, defTag = "";
@@ -364,12 +368,12 @@ window.SHIN_DATA = (function () {
 
       out.push({
         wave: w, elem, count, isBoss, isElite, flying,
-        hp: isBoss ? Math.round(baseHp * 4.5) : (isElite ? Math.round(baseHp * 1.36) : baseHp),
-        escortHp: Math.round(baseHp * 1.32),
+        hp: isBoss ? Math.round(baseHp * 5.2) : (isElite ? Math.round(baseHp * 1.40) : baseHp),
+        escortHp: Math.round(baseHp * 1.38),
         shield, armor, mdef, defTag,
-        speed: isBoss ? 0.50 : (flying ? 0.73 : (w <= 2 ? 0.62 : (0.67 + (scale > 1.25 && w <= 12 ? 0.05 : 0)))),
-        spawnGap: isBoss ? 0.95 : (w <= 2 ? 1.15 : Math.max(0.48, 0.98 - w * 0.022)),
-        goldPerKill: isBoss ? 48 : (isElite ? 7 : 4)
+        speed: isBoss ? 0.50 : (flying ? 0.74 : (w <= 2 ? 0.62 : (0.68 + (scale > 1.25 && w <= 12 ? 0.05 : 0)))),
+        spawnGap: isBoss ? 0.85 : (w <= 2 ? 1.12 : Math.max(0.42, 0.94 - w * 0.023)),
+        goldPerKill: isBoss ? 52 : (isElite ? 7 : 4)
       });
     }
     return out;
@@ -419,12 +423,12 @@ window.SHIN_DATA = (function () {
 
   const stages = [
     {
-      id: "bamboo_1", name: "第一章・犬村竹林外圍", shortName: "竹林 5×9", biome: "bamboo",
+      id: "bamboo_1", name: "第一章・犬村竹林外圍", shortName: "竹林 5×9", biome: "bamboo", bossName: "魔罐牛魔王", bossImg: "assets/enemies/enemy_boss_bull.png",
       diffLabel: "20 波 · 保衛犬村 5×9", cols: 5, rows: 9, drumCount: 1,
       // 伏擊草叢嚴格設在前段(路6/20)，絕不靠近終點犬村大門！戰鼓由每場隨機生成
       special: { mud: ["2,5"], bush: ["0,2"], drum: [] },
       rewards: {
-        w5:  { wood: 20, meat: 16, iron: 9,  bpPool: ["wpn_iron_dao", "arm_cone", "trk_bone"] },
+        w5:  { wood: 20, meat: 16, iron: 9,  bpPool: ["wpn_iron_dao", "wpn_crossbow", "arm_cone", "trk_bone"] },
         w10: { wood: 28, meat: 24, iron: 14, bpPool: ["wpn_silver_sp", "wpn_frost_sp", "mnt_roomba", "trk_wagyu"] },
         w15: { wood: 38, meat: 30, iron: 18, bpPool: ["wpn_bagua_fan", "arm_frisbee", "trk_leash"] },
         w20: { wood: 58, meat: 48, iron: 26, bpPool: ["wpn_guandao", "trk_jadeseal"] }
@@ -442,13 +446,13 @@ window.SHIN_DATA = (function () {
       }
     },
     {
-      id: "peach_2", name: "第二章・犬村雙橋防線", shortName: "雙橋 6×10", biome: "chibi",
+      id: "peach_2", name: "第二章・犬村雙橋防線", shortName: "雙橋 6×10", biome: "chibi", bossName: "雙橋毒蛟王", bossImg: "assets/enemies/enemy_boss_jiao.png",
       diffLabel: "20 波 · 雙橋護村 6×10", cols: 6, rows: 10, drumCount: 2,
       special: { mud: ["4,3","2,7"], bush: ["0,2"], drum: [] },
       rewards: {
         w5:  { wood: 26, meat: 20, iron: 12, bpPool: ["wpn_silver_sp", "wpn_frost_sp", "trk_wagyu"] },
         w10: { wood: 38, meat: 30, iron: 18, bpPool: ["wpn_flame_fan", "mnt_rockhorse", "arm_frisbee"] },
-        w15: { wood: 50, meat: 40, iron: 24, bpPool: ["arm_dragonmail", "trk_dryer"] },
+        w15: { wood: 50, meat: 40, iron: 24, bpPool: ["wpn_sunbow", "arm_dragonmail", "trk_dryer"] },
         w20: { wood: 80, meat: 65, iron: 36, bpPool: ["wpn_halberd", "mnt_chitu"] }
       },
       path: [[2,0],[2,1],[1,1],[0,1],[0,2],[0,3],[1,3],[2,3],[3,3],[4,3],[5,3],[5,4],[5,5],[4,5],[3,5],[2,5],[1,5],[1,6],[1,7],[2,7],[3,7],[4,7],[4,8],[4,9]],
@@ -461,7 +465,7 @@ window.SHIN_DATA = (function () {
       }
     },
     {
-      id: "hulao_3", name: "第三章・犬村外城石牆", shortName: "城牆 6×10", biome: "wall",
+      id: "hulao_3", name: "第三章・犬村外城石牆", shortName: "城牆 6×10", biome: "wall", bossName: "虎牢魔猿王", bossImg: "assets/enemies/enemy_boss_ape.png",
       diffLabel: "20 波 · 城牆防禦 6×10", cols: 6, rows: 10, drumCount: 2,
       special: { mud: ["1,3","3,7"], bush: ["5,2"], drum: [] },
       rewards: {
@@ -480,7 +484,7 @@ window.SHIN_DATA = (function () {
       }
     },
     {
-      id: "changban_4", name: "第四章・長坂秋林阻敵", shortName: "長坂 6×10", biome: "autumn",
+      id: "changban_4", name: "第四章・長坂秋林阻敵", shortName: "長坂 6×10", biome: "autumn", bossName: "長坂妖狐王", bossImg: "assets/enemies/enemy_boss_fox.png",
       diffLabel: "20 波 · 迷霧伏擊", cols: 6, rows: 10, drumCount: 2,
       special: { mud: ["3,5","2,7"], bush: ["0,2","5,4"], drum: [] },
       rewards: {
@@ -499,7 +503,7 @@ window.SHIN_DATA = (function () {
       }
     },
     {
-      id: "snow_5", name: "第五章・寒松雪原護村", shortName: "雪原 6×10", biome: "snow",
+      id: "snow_5", name: "第五章・寒松雪原護村", shortName: "雪原 6×10", biome: "snow", bossName: "寒松冰熊王", bossImg: "assets/enemies/enemy_boss_bear.png",
       diffLabel: "20 波 · 霜雪防線", cols: 6, rows: 10, drumCount: 2,
       special: { mud: ["1,3","3,7"], bush: ["4,2"], drum: [] },
       rewards: {
@@ -518,7 +522,7 @@ window.SHIN_DATA = (function () {
       }
     },
     {
-      id: "wuzhang_6", name: "第六章・五丈原犬村終戰", shortName: "終戰 6×10", biome: "demon",
+      id: "wuzhang_6", name: "第六章・五丈原犬村終戰", shortName: "終戰 6×10", biome: "demon", bossName: "五丈魔罐龍王", bossImg: "assets/enemies/enemy_boss_dragon.png",
       diffLabel: "20 波 · 終局護村", cols: 6, rows: 10, drumCount: 2,
       special: { mud: ["3,3","2,5"], bush: ["0,2","5,4"], drum: [] },
       rewards: {
@@ -539,9 +543,9 @@ window.SHIN_DATA = (function () {
   ];
 
   const DEFAULT_SQUADS = {
-    shu: ["guanyu", "zhangfei", "zhaoyun", "machao", "huangzhong", "zhuge", "pangtong", "liubei"],
-    wei: ["zhangliao", "zhanghe", "xuhuang", "xiahoudun", "caoren", "simayi", "guojia", "caocao"],
-    wu:  ["ganning", "taishici", "sunshangxiang", "huanggai", "zhoutai", "zhouyu", "luxun", "sunquan"]
+    shu: ["guanyu", "zhangfei", "zhaoyun", "machao", "huangzhong", "zhuge", "pangtong", "jiangwei", "weiyan", "liubei", "lubu", "huatuo"],
+    wei: ["zhangliao", "zhanghe", "xuhuang", "xiahoudun", "caoren", "dianwei", "xuchu", "simayi", "guojia", "caocao", "lubu", "diaochan"],
+    wu:  ["ganning", "taishici", "sunshangxiang", "huanggai", "zhoutai", "zhouyu", "luxun", "lumeng", "daqiao", "sunquan", "lubu", "huatuo"]
   };
 
   function getHeroSpecialty(h) {
@@ -564,7 +568,7 @@ window.SHIN_DATA = (function () {
   const ENCYCLOPEDIA = [
     { cat: "核心公式", name: "🧮 傷害與防禦算法", desc: "最終傷害 ＝ 攻擊力 × 光環 × 羈絆與元素合成 × 地形/便當 × 元素相剋 × 暴擊 × (1 - 有效防禦)。【高物防 56%】請派法師或破甲角；【高魔防 62%】請派物理或遠距角；【水藍護盾】一般傷害只打 0.28×，派「碎盾角」直接打 2.35× 秒破！" },
     { cat: "射程與對空", name: "🏹 遠距狙擊 ＆ 🦇 防空規則", desc: "物理遠距（黃忠／孫尚香／太史慈／張郃）遵循「越遠越痛」：遠端目標 1.55×、中距 1.08×、貼臉 0.72×（法師免除衰減）。飛翼黑鴉無視重盾擋路，派「對空角」可打出 1.75× 擊落傷！" },
-    { cat: "精銳與升等", name: "⚔️ 8~10席編隊・同名不限人數", desc: "戰場預設可上陣 8 位武將（犬村主公府升至 Lv.3 解鎖至 10 席），所有武將皆不限同名重複上場！局內升等除了大幅提升攻擊力，每級還額外加 +4% 攻速。" },
+    { cat: "精銳與升等", name: "⚔️ 12~15席大軍團・同名不限人數", desc: "戰場預設可上陣 12 位武將（犬村主公府升至 Lv.3 解鎖至 15 席），所有武將皆不限同名重複上場！局內升等除了大幅提升攻擊力，每級還額外加 +4% 攻速。" },
     { cat: "四大輔助", name: "👑 劉備／曹操／孫權／華佗功能", desc: "輔助角色直接站高台、不直接攻擊，但提供【全圖攻擊光環（Lv.1 +12%，每升1級+4%）】並定時派出無敵後勤犬走完全程：劉備＆華佗沿路補高台魔氣+20%攻速、走到底幫犬村回防禦❤️+1；曹操插旗加暴擊並掛敵軍易傷+20%；孫權沿路撿💰銅錢並灑香油緩速敵軍-32%。" },
     { cat: "保衛犬村", name: "🏡 終點即犬村・守住家園防禦", desc: "道路終點就是咱們建設的【犬村大門】（滿血 ❤️20）。妖獸大軍正企圖闖入犬村拆家，漏怪就會扣減犬村防禦值，歸零即村莊淪陷！" },
     { cat: "戰場地形", name: "🌿 前線草叢 · 🟤 泥濘 · 🥁 隨機戰鼓", desc: "【🌿 伏擊草叢】設於戰場前半段，怪物踩入潛行 2.6 秒（遠距無法鎖定），須靠貼鄰近戰／法師、犬兵或戰鼓光環破隱。【🟤 沼澤泥濘】敵軍緩速 -40% 且受擊易傷 +18%。【🥁 戰鼓攻速台】每場隨機出現在高台且【無法放置武將】，擺在它周圍 8 格內的武將皆享 +30% 攻速、+15% 攻擊與擴大反隱視野！" },

@@ -1333,3 +1333,144 @@ html, body {
 .skinPillBtn.demonBtn.active {
   background: linear-gradient(135deg, #e0345c, #8a1533); color: #fff; border-color: #ff9eb4;
 }
+
+/* ==================== v0.4.1 首席設計師精修：護眼深翡翠胡桃選單 ＋ 清晰選取態 ＋ 零熊頭屬性設計招將卡 ==================== */
+/* 1. 彈窗與選單：告別刺眼淺白宣紙，改為「溫潤深青玉墨底＋淡宣紙絲紋＋鎏金邊框」，護眼且全字清晰！ */
+.modalSheet {
+  background:
+    linear-gradient(178deg, rgba(35, 48, 41, 0.96) 0%, rgba(25, 34, 30, 0.98) 100%) !important;
+  border: 2px solid #e5b85c !important;
+  box-shadow: 0 24px 64px rgba(10, 16, 13, 0.78), inset 0 1px 0 rgba(255, 240, 198, 0.22) !important;
+}
+.modalHead {
+  background: linear-gradient(180deg, #4b3925, #342617) !important;
+  border-bottom: 1.6px solid #e0b356 !important;
+  color: #ffeaab !important;
+}
+.modalBody {
+  color: #faf2e1 !important;
+}
+.cardPanel, .devCard, .glossCard, .setRow, .garrisonBar, .resultMvpCard, .resultLootBig {
+  background: linear-gradient(180deg, rgba(46, 58, 51, 0.92), rgba(33, 43, 38, 0.95)) !important;
+  border: 1.4px solid rgba(234, 185, 85, 0.42) !important;
+  box-shadow: 0 4px 12px rgba(8, 14, 11, 0.35), inset 0 1px 0 rgba(255, 245, 214, 0.10) !important;
+  color: #faf2e1 !important;
+}
+
+/* 2. 全面修復被覆蓋的「選取狀態」與「連波開關」高亮！ */
+.ctlPillBtn.on {
+  background: linear-gradient(180deg, #2cc97e, #157a49) !important;
+  border-color: #96ffd0 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 12px rgba(48, 224, 142, 0.55), inset 0 1px 0 rgba(255,255,255,0.35) !important;
+}
+.facPickBtn {
+  background: linear-gradient(180deg, #2d3832, #1e2622) !important;
+  border: 1.6px solid rgba(234, 185, 85, 0.28) !important;
+  color: #dcd3be !important;
+  position: relative;
+}
+.facPickBtn.shu.active {
+  background: linear-gradient(155deg, #217a4d, #11452b) !important;
+  border: 2.2px solid #80ffc4 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 16px rgba(68, 238, 156, 0.52), inset 0 1px 0 rgba(255,255,255,0.32) !important;
+}
+.facPickBtn.wei.active {
+  background: linear-gradient(155deg, #2558a8, #122d5c) !important;
+  border: 2.2px solid #8ad0ff !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 16px rgba(98, 186, 255, 0.52), inset 0 1px 0 rgba(255,255,255,0.32) !important;
+}
+.facPickBtn.wu.active {
+  background: linear-gradient(155deg, #a83520, #5c190d) !important;
+  border: 2.2px solid #ffa47a !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 16px rgba(255, 118, 72, 0.52), inset 0 1px 0 rgba(255,255,255,0.32) !important;
+}
+.facPickBtn.active::after, .diffPickBtn.active::after {
+  content: "✓"; position: absolute; top: 4px; right: 6px;
+  font-size: 12px; font-weight: 900; color: #fff4b8;
+  background: rgba(0,0,0,0.45); width: 18px; height: 18px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.diffPickBtn {
+  position: relative;
+  background: linear-gradient(180deg, #2d3832, #1e2622) !important;
+  border: 1.5px solid rgba(234, 185, 85, 0.25) !important;
+  color: #e4dac6 !important;
+}
+.diffPickBtn.active {
+  background: linear-gradient(155deg, #7a5618, #452e09) !important;
+  border: 2.2px solid #ffe47a !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 14px rgba(242, 198, 84, 0.48), inset 0 1px 0 rgba(255,244,195,0.35) !important;
+}
+.squadPickBtn {
+  background: linear-gradient(180deg, #2b3630, #1d2521) !important;
+  border: 1.4px solid rgba(255,255,255,0.16) !important;
+  color: #cfc6b2 !important;
+}
+.squadPickBtn.on {
+  background: linear-gradient(150deg, #1f6944, #103b25) !important;
+  border: 1.8px solid #7ef5bc !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 10px rgba(74, 224, 152, 0.34) !important;
+}
+.brushBtn.active {
+  background: linear-gradient(150deg, #1f6944, #103b25) !important;
+  border: 2px solid #80ffc4 !important;
+  color: #ffffff !important;
+}
+
+/* 3. 首席設計師：零熊頭・六屬性專屬藝術背景招將卡（每種屬性都有獨特紋理光韻與氣場！） */
+.popPortraitBg {
+  position: absolute; inset: 0; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+.popElemArtSvg {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0.92;
+}
+.popPortraitImg {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+  transform: scale(1.06) translateY(-2px);
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.72));
+  z-index: 2;
+}
+.popHeroBtn.bg-fire .popPortraitBg {
+  background:
+    radial-gradient(circle at 50% 34%, rgba(255, 138, 62, 0.62) 0%, rgba(168, 38, 18, 0.85) 56%, #2e0a06 100%) !important;
+}
+.popHeroBtn.bg-ice .popPortraitBg {
+  background:
+    radial-gradient(circle at 50% 34%, rgba(118, 232, 255, 0.56) 0%, rgba(24, 108, 148, 0.86) 56%, #081e2e 100%) !important;
+}
+.popHeroBtn.bg-wind .popPortraitBg {
+  background:
+    radial-gradient(circle at 50% 34%, rgba(96, 242, 174, 0.52) 0%, rgba(22, 118, 78, 0.86) 56%, #082418 100%) !important;
+}
+.popHeroBtn.bg-earth .popPortraitBg {
+  background:
+    radial-gradient(circle at 50% 34%, rgba(245, 198, 96, 0.56) 0%, rgba(130, 86, 28, 0.88) 56%, #261707 100%) !important;
+}
+.popHeroBtn.bg-thunder .popPortraitBg {
+  background:
+    radial-gradient(circle at 50% 34%, rgba(196, 134, 255, 0.58) 0%, rgba(86, 38, 152, 0.88) 56%, #18092b 100%) !important;
+}
+.popHeroBtn.bg-light .popPortraitBg {
+  background:
+    radial-gradient(circle at 50% 34%, rgba(255, 236, 140, 0.62) 0%, rgba(158, 118, 30, 0.86) 56%, #2e2007 100%) !important;
+}
+
+/* 4. 水墨真裝備圖示框（鍛造坊／倉庫／武將4槽共用） */
+.eqIconThumb {
+  width: 44px; height: 44px; flex: 0 0 44px; border-radius: 10px; overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 42%, rgba(240, 194, 96, 0.24), rgba(28, 22, 16, 0.94));
+  border: 1.5px solid rgba(234, 185, 85, 0.55);
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+  font-size: 22px;
+}
+.eqIconThumb img { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.65)); }
+.eqIconThumb.sm { width: 32px; height: 32px; flex: 0 0 32px; border-radius: 8px; font-size: 16px; }
+.eqIconThumb.sm img { width: 28px; height: 28px; }

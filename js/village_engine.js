@@ -144,7 +144,8 @@ window.SHIN_VILLAGE = (function () {
       pond:   GFX.getImg("assets/village/tiles/tile_village_pond.jpg"),
       petal:  GFX.getImg("assets/village/tiles/tile_village_petal.jpg"),
       wood:   GFX.getImg("assets/village/tiles/tile_village_wood.jpg"),
-      cobble: GFX.getImg("assets/village/tiles/tile_village_cobble.jpg")
+      cobble: GFX.getImg("assets/village/tiles/tile_village_cobble.jpg"),
+      sand:   GFX.getImg("assets/village/tiles/tile_village_sand.jpg")
     };
     const propImgs = {
       forest:  GFX.getImg("assets/village/tiles/prop_fog_forest.png"),
@@ -174,7 +175,7 @@ window.SHIN_VILLAGE = (function () {
         if (!unlocked) {
           if (tileImgs.grass) {
             ctx.drawImage(tileImgs.grass, px, py, tile + 0.5, tile + 0.5);
-            ctx.fillStyle = (x + y) % 2 === 0 ? "rgba(58, 78, 64, 0.44)" : "rgba(68, 88, 74, 0.38)";
+            ctx.fillStyle = (x + y) % 2 === 0 ? "rgba(38, 76, 54, 0.42)" : "rgba(44, 86, 62, 0.36)";
             ctx.fillRect(px, py, tile + 0.5, tile + 0.5);
           } else {
             ctx.fillStyle = (x + y) % 2 === 0 ? "#465e4c" : "#4e6754";
@@ -185,18 +186,31 @@ window.SHIN_VILLAGE = (function () {
           const customT = customTiles[key];
           let tType = customT;
           if (!tType) {
-            if (x === 15 && y >= 14 && y <= 17) tType = "path";
-            else if (y === 16 && x >= 13 && x <= 17) tType = "path";
-            else tType = ((x * 3 + y * 5) % 5 === 0) ? "petal" : "grass";
+            // 豐富自然地貌預設：主公府前青玉廣場 ＋ 東南碧波鯉魚湖 ＋ 環湖暖金沙灘 ＋ 跨湖杉木棧道 ＋ 翠綠鮮草與落櫻花田！
+            const inLake = (x >= 18 && x <= 20 && y >= 17 && y <= 19) || (x === 19 && y === 20);
+            const inShore = !inLake && (x >= 17 && x <= 21 && y >= 16 && y <= 21);
+            const inPlaza = (x >= 14 && x <= 16 && y >= 14 && y <= 15);
+            if (x === 18 && y === 17) tType = "wood";
+            else if (inLake) tType = "pond";
+            else if (inShore) tType = "sand";
+            else if (inPlaza) tType = "plaza";
+            else if (x === 15 && y >= 14 && y <= 18) tType = "path";
+            else if (y === 16 && x >= 12 && x <= 17) tType = "path";
+            else if ((x * 3 + y * 5) % 4 === 0) tType = "petal";
+            else tType = "grass";
           }
           const gImg = tileImgs[tType] || tileImgs.grass;
           if (gImg) {
             ctx.drawImage(gImg, px, py, tile + 0.5, tile + 0.5);
-            const shade = tType === "pond" ? "rgba(10, 32, 36, 0.10)"
-              : (tType === "path" || tType === "plaza" || tType === "wood" ? "rgba(20, 16, 12, 0.08)"
-              : ((x + y) % 2 === 0 ? "rgba(16, 30, 18, 0.16)" : "rgba(16, 30, 18, 0.08)"));
-            ctx.fillStyle = shade;
-            ctx.fillRect(px, py, tile + 0.5, tile + 0.5);
+            // 取消原本灰濁壓暗遮罩，僅保留極淡的格線景深與湖水波光閃爍
+            if (tType === "pond") {
+              const shimmer = 0.06 + Math.sin(timeSec * 2.8 + x * 1.7 + y * 1.1) * 0.04;
+              ctx.fillStyle = `rgba(145, 250, 240, ${shimmer})`;
+              ctx.fillRect(px, py, tile + 0.5, tile + 0.5);
+            } else if ((x + y) % 2 === 0 && tType === "grass") {
+              ctx.fillStyle = "rgba(255, 255, 210, 0.04)";
+              ctx.fillRect(px, py, tile + 0.5, tile + 0.5);
+            }
           } else {
             ctx.fillStyle = (x + y) % 2 === 0 ? "#345239" : "#3b5b41";
             ctx.fillRect(px, py, tile, tile);

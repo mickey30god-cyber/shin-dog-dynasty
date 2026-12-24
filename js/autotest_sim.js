@@ -181,7 +181,7 @@ window.SHIN_AUTOTEST = (function () {
       cfg = Object.assign({
         label: "自訂測試員", metaAtk: 2, metaSpd: 0.10, metaCrit: 0.05, metaElem: 0.08,
         metaShield: 0.12, metaBoss: 0.08, hasBarracks: true, bentoPct: 0, useDemon: true,
-        maxLv: 5, maxUnits: 8, upgradeFirst: false, roster: customRoster || D.DEFAULT_SQUADS.shu,
+        maxLv: 5, maxUnits: 12, upgradeFirst: false, roster: customRoster || D.DEFAULT_SQUADS.shu,
         spotsUse: spots
       }, opts.customCfg);
       if (opts.customCfg.spotMode === "random") {
@@ -202,7 +202,7 @@ window.SHIN_AUTOTEST = (function () {
     } else if (persona === "mid") {
       cfg = { label: "⚔️ 中級玩家（蓋兵營・基礎製作圖裝・元素合成）", metaAtk: 2, metaSpd: 0.12, metaCrit: 0.06, metaElem: 0.08, metaShield: 0.15, metaBoss: 0.10, hasBarracks: true, bentoPct: 0, useDemon: true, maxLv: 5, maxUnits: 8, roster: customRoster || ["guanyu", "zhaoyun", "pangtong", "machao", "liubei", "zhuge", "huangzhong", "zhangfei"], spotsUse: spots };
     } else if (persona === "pro") {
-      cfg = { label: "👑 專業玩家（本國滿配羈絆＋客卿・動態便當）", metaAtk: 5, metaSpd: 0.24, metaCrit: 0.14, metaElem: 0.22, metaShield: 0.28, metaBoss: 0.25, hasBarracks: true, bentoPct: 0.20, useDemon: true, maxLv: 7, maxUnits: 8, roster: customRoster || ["guanyu", "zhaoyun", "pangtong", "machao", "liubei", "zhuge", "huangzhong", "zhangfei", "lubu", "weiyan"], spotsUse: spots };
+      cfg = { label: "👑 專業玩家（本國滿配羈絆＋客卿・動態便當）", metaAtk: 5, metaSpd: 0.24, metaCrit: 0.14, metaElem: 0.22, metaShield: 0.28, metaBoss: 0.25, hasBarracks: true, bentoPct: 0.20, useDemon: true, maxLv: 7, maxUnits: 12, roster: customRoster || ["guanyu", "zhaoyun", "pangtong", "machao", "liubei", "zhuge", "huangzhong", "zhangfei", "lubu", "weiyan"], spotsUse: spots };
     } else if (persona === "breaker_support_only") {
       cfg = { label: "🤪 非常理A（全場純輔助主公/華佗・0輸出硬磨）", metaAtk: 5, metaSpd: 0.20, metaCrit: 0.10, metaElem: 0, metaShield: 0, metaBoss: 0, hasBarracks: true, bentoPct: 0.20, useDemon: false, maxLv: 6, maxUnits: 6, roster: ["liubei", "caocao", "sunquan", "huatuo"], spotsUse: spots };
     } else if (persona === "breaker_melee_archer") {
@@ -221,7 +221,7 @@ window.SHIN_AUTOTEST = (function () {
     const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
     const stepDt = opts.dt || 0.2;
 
-    let gold = opts.startGold != null ? opts.startGold : (persona === "breaker_solo_lubu" ? 280 : 185);
+    let gold = opts.startGold != null ? opts.startGold : (persona === "breaker_solo_lubu" ? 280 : 210);
     let hp = 20, units = [], rIdx = 0;
     let cleared = 0, totalSec = 0, instakills = 0, leaks = [];
     let soldiersSpawned = 0, logisticsCompleted = 0, demonActivations = 0, earlyIllegalDemon = 0, totalDmg = 0;
@@ -423,14 +423,14 @@ window.SHIN_AUTOTEST = (function () {
     };
 
     const archetypes = [
-      { id: "tactician",   name: "🧠 精算羈絆大神",   count: 20, desc: "湊大羈絆+合成+吃戰鼓便當",   metaAtk: 5, metaSpd: 0.22, metaCrit: 0.13, metaElem: 0.20, metaShield: 0.25, metaBoss: 0.22, hasBarracks: true,  bentoPct: 0.20, useDemon: true,  demonAggressive: true,  maxLv: 7, maxUnits: 8, upgradeFirst: false, spotMode: "best",     rosterMode: "balanced",    vilStyle: "efficiency" },
-      { id: "whale",       name: "💎 課金肝帝神裝派", count: 20, desc: "★5滿裝+雙鬼神高練度碾壓",    metaAtk: 6, metaSpd: 0.26, metaCrit: 0.16, metaElem: 0.22, metaShield: 0.26, metaBoss: 0.25, hasBarracks: true,  bentoPct: 0.22, useDemon: true,  demonAggressive: true,  maxLv: 8, maxUnits: 8, upgradeFirst: true,  spotMode: "best",     rosterMode: "boss_carry",  vilStyle: "simcity" },
-      { id: "steady",      name: "⚔️ 穩健通關老手",   count: 20, desc: "標準五屬配陣+均勻升Lv.4~5",  metaAtk: 3, metaSpd: 0.14, metaCrit: 0.08, metaElem: 0.10, metaShield: 0.16, metaBoss: 0.12, hasBarracks: true,  bentoPct: 0.10, useDemon: true,  demonAggressive: false, maxLv: 5, maxUnits: 8, upgradeFirst: false, spotMode: "best",     rosterMode: "balanced",    vilStyle: "balanced" },
-      { id: "swarm_lv1",   name: "🐜 鋪滿人海不升等", count: 20, desc: "只招滿8將不升等(停Lv.1~2)",  metaAtk: 2, metaSpd: 0.10, metaCrit: 0.05, metaElem: 0.06, metaShield: 0.10, metaBoss: 0.06, hasBarracks: true,  bentoPct: 0,    useDemon: true,  demonAggressive: false, maxLv: 2, maxUnits: 8, upgradeFirst: false, spotMode: "mid",      rosterMode: "cheap_swarm", vilStyle: "casual" },
+      { id: "tactician",   name: "🧠 精算羈絆大神",   count: 20, desc: "湊大羈絆+合成+吃戰鼓便當",   metaAtk: 5, metaSpd: 0.22, metaCrit: 0.13, metaElem: 0.20, metaShield: 0.25, metaBoss: 0.22, hasBarracks: true,  bentoPct: 0.20, useDemon: true,  demonAggressive: true,  maxLv: 7, maxUnits: 12, upgradeFirst: false, spotMode: "best",     rosterMode: "balanced",    vilStyle: "efficiency" },
+      { id: "whale",       name: "💎 課金肝帝神裝派", count: 20, desc: "★5滿裝+雙鬼神高練度碾壓",    metaAtk: 6, metaSpd: 0.26, metaCrit: 0.16, metaElem: 0.22, metaShield: 0.26, metaBoss: 0.25, hasBarracks: true,  bentoPct: 0.22, useDemon: true,  demonAggressive: true,  maxLv: 8, maxUnits: 12, upgradeFirst: true,  spotMode: "best",     rosterMode: "boss_carry",  vilStyle: "simcity" },
+      { id: "steady",      name: "⚔️ 穩健通關老手",   count: 20, desc: "標準五屬配陣+均勻升Lv.4~5",  metaAtk: 3, metaSpd: 0.14, metaCrit: 0.08, metaElem: 0.10, metaShield: 0.16, metaBoss: 0.12, hasBarracks: true,  bentoPct: 0.10, useDemon: true,  demonAggressive: false, maxLv: 5, maxUnits: 12, upgradeFirst: false, spotMode: "best",     rosterMode: "balanced",    vilStyle: "balanced" },
+      { id: "swarm_lv1",   name: "🐜 鋪滿人海不升等", count: 20, desc: "只招滿8將不升等(停Lv.1~2)",  metaAtk: 2, metaSpd: 0.10, metaCrit: 0.05, metaElem: 0.06, metaShield: 0.10, metaBoss: 0.06, hasBarracks: true,  bentoPct: 0,    useDemon: true,  demonAggressive: false, maxLv: 2, maxUnits: 12, upgradeFirst: false, spotMode: "mid",      rosterMode: "cheap_swarm", vilStyle: "casual" },
       { id: "hypercarry",  name: "🐉 極端養豬單雙核", count: 20, desc: "只養2~3隻主力砸錢直上Lv.8",  metaAtk: 4, metaSpd: 0.18, metaCrit: 0.12, metaElem: 0.14, metaShield: 0.15, metaBoss: 0.16, hasBarracks: true,  bentoPct: 0.15, useDemon: true,  demonAggressive: true,  maxLv: 8, maxUnits: 3, upgradeFirst: true,  spotMode: "best",     rosterMode: "boss_carry",  vilStyle: "efficiency" },
       { id: "waifu_cute",  name: "🎀 顏控純愛隨心黨", count: 20, desc: "不看相剋只挑喜歡犬種亂擺",   metaAtk: 2, metaSpd: 0.10, metaCrit: 0.06, metaElem: 0,    metaShield: 0.08, metaBoss: 0.05, hasBarracks: true,  bentoPct: 0,    useDemon: true,  demonAggressive: false, maxLv: 4, maxUnits: 7, upgradeFirst: false, spotMode: "random",   rosterMode: "random_fac",  vilStyle: "simcity" },
-      { id: "chill_forget",name: "🦥 佛系忘開魔化黨", count: 20, desc: "從不按魔化大招+無視地形",    metaAtk: 2, metaSpd: 0.12, metaCrit: 0.06, metaElem: 0.08, metaShield: 0.10, metaBoss: 0.08, hasBarracks: true,  bentoPct: 0,    useDemon: false, demonAggressive: false, maxLv: 5, maxUnits: 8, upgradeFirst: false, spotMode: "mid",      rosterMode: "balanced",    vilStyle: "casual" },
-      { id: "mono_dmg",    name: "🧱 極端純物/純法派", count: 20, desc: "10人純物理・10人純法師偏科", metaAtk: 3, metaSpd: 0.14, metaCrit: 0.08, metaElem: 0.10, metaShield: 0.12, metaBoss: 0.10, hasBarracks: true,  bentoPct: 0.08, useDemon: true,  demonAggressive: false, maxLv: 5, maxUnits: 8, upgradeFirst: false, spotMode: "best",     rosterMode: "mono_dmg",    vilStyle: "balanced" },
+      { id: "chill_forget",name: "🦥 佛系忘開魔化黨", count: 20, desc: "從不按魔化大招+無視地形",    metaAtk: 2, metaSpd: 0.12, metaCrit: 0.06, metaElem: 0.08, metaShield: 0.10, metaBoss: 0.08, hasBarracks: true,  bentoPct: 0,    useDemon: false, demonAggressive: false, maxLv: 5, maxUnits: 12, upgradeFirst: false, spotMode: "mid",      rosterMode: "balanced",    vilStyle: "casual" },
+      { id: "mono_dmg",    name: "🧱 極端純物/純法派", count: 20, desc: "10人純物理・10人純法師偏科", metaAtk: 3, metaSpd: 0.14, metaCrit: 0.08, metaElem: 0.10, metaShield: 0.12, metaBoss: 0.10, hasBarracks: true,  bentoPct: 0.08, useDemon: true,  demonAggressive: false, maxLv: 5, maxUnits: 12, upgradeFirst: false, spotMode: "best",     rosterMode: "mono_dmg",    vilStyle: "balanced" },
       { id: "rookie",      name: "🐣 剛入坑純新手",   count: 20, desc: "裸裝無兵營+不看屬性亂放",    metaAtk: 0, metaSpd: 0.02, metaCrit: 0.01, metaElem: 0,    metaShield: 0,    metaBoss: 0,    hasBarracks: false, bentoPct: 0,    useDemon: false, demonAggressive: false, maxLv: 2, maxUnits: 6, upgradeFirst: false, spotMode: "random",   rosterMode: "random_fac",  vilStyle: "casual" },
       { id: "troll_chaos", name: "🤪 反骨邪道測試員", count: 20, desc: "貼臉弓手/複製人/純輔亂搞",   metaAtk: 2, metaSpd: 0.10, metaCrit: 0.06, metaElem: 0,    metaShield: 0.05, metaBoss: 0.05, hasBarracks: true,  bentoPct: 0,    useDemon: true,  demonAggressive: false, maxLv: 4, maxUnits: 6, upgradeFirst: false, spotMode: "hugSpawn", rosterMode: "troll",       vilStyle: "slacker" }
     ];
@@ -659,7 +659,7 @@ window.SHIN_AUTOTEST = (function () {
     const lines = [];
     lines.push(`=== 《真•犬國無雙 ${D.version}》全系統＋5位QA＋200人封測＋42組經典實測 ===`);
     lines.push(`測試時間：${new Date().toLocaleString()}`);
-    lines.push(`基準：34名將(蜀10/魏10/吳10/客卿4)｜8~10席不限同名｜6章×4難度｜隨機戰鼓｜200人多樣人格模擬\n`);
+    lines.push(`基準：34名將(蜀10/魏10/吳10/客卿4)｜12~15席大軍團不限同名｜6章×4難度｜隨機戰鼓｜200人多樣人格模擬\n`);
 
     lines.push(`【一、全系統整合與惡意爆破檢核 (${passCnt}/${checks.length} PASS)】`);
     for (const c of checks) lines.push(`  ${c.ok ? "✅" : "❌"} ${c.name}：${c.detail}`);
