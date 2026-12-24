@@ -927,3 +927,129 @@ input[type="range"] { accent-color: var(--gold); }
   0%, 100% { transform: translateX(-50%) translateY(0px) rotate(var(--tilt, 0deg)); }
   50% { transform: translateX(-50%) translateY(-4px) rotate(var(--tilt, 0deg)); }
 }
+
+/* ==================== v0.3.4 零縮放點將列 ＋ 堆疊通知 ＋ 總監重設開發者主控台 ＋ 玩家手冊 ==================== */
+/* 1. 鎖定底部列高度＋讓武將資訊卡浮疊於底部，點選武將時棋盤 0 像素縮放！ */
+.marchDock {
+  position: relative !important;
+  height: calc(74px + var(--safe-b)) !important;
+  flex: 0 0 calc(74px + var(--safe-b)) !important;
+  overflow: visible !important;
+}
+.unitDockBar {
+  position: absolute !important; left: 0; right: 0; bottom: 0; z-index: 38;
+  padding: 8px calc(9px + var(--safe-r)) calc(8px + var(--safe-b)) calc(9px + var(--safe-l)) !important;
+  background: linear-gradient(180deg, rgba(30, 25, 19, 0.98), rgba(13, 11, 9, 0.99)) !important;
+  border-top: 2px solid var(--gold) !important;
+  box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.85) !important;
+  gap: 5px !important;
+}
+.udSpecLine {
+  font-size: 12px; line-height: 1.4; color: #f6e7c4; font-weight: 700;
+  background: rgba(255, 224, 130, 0.08); border-left: 3px solid var(--gold);
+  padding: 4px 8px; border-radius: 6px;
+}
+.udRolePill {
+  display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 900;
+  background: rgba(110, 242, 180, 0.16); color: #8affc7; border: 1px solid rgba(110, 242, 180, 0.45);
+}
+
+/* 2. 堆疊式通知列（各不互相覆蓋，停留 4.2 秒平滑淡出） */
+.toast {
+  position: fixed !important; top: calc(68px + var(--safe-t)) !important;
+  left: 50% !important; transform: translateX(-50%) !important;
+  z-index: 120 !important; padding: 0 !important; background: none !important;
+  border: none !important; box-shadow: none !important;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  width: calc(100vw - 24px); max-width: 390px; pointer-events: none;
+}
+.toastItem {
+  pointer-events: auto; padding: 8px 14px; border-radius: 12px;
+  font-size: 12.5px; font-weight: 800; line-height: 1.4; text-align: center;
+  background: rgba(16, 14, 11, 0.96); color: #fff4d6;
+  border: 1.5px solid var(--gold);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.72);
+  animation: toastIn 0.22s ease-out;
+  transition: opacity 0.34s ease, transform 0.34s ease;
+}
+.toastItem.fadeOut { opacity: 0; transform: translateY(-8px); }
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(-10px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 3. 總監級「黑金開發者主控台」樣式（乾淨分頁、滿版下拉選單零截字） */
+.devConsoleHead {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 11px; border-radius: 12px; margin-bottom: 8px;
+  background: linear-gradient(135deg, #272116, #14120e);
+  border: 1.5px solid rgba(234, 185, 85, 0.55);
+}
+.devOnlineBadge {
+  display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 900;
+  padding: 3px 9px; border-radius: 999px;
+}
+.devOnlineBadge.on { background: rgba(42, 181, 123, 0.22); color: #7fffc4; border: 1px solid #5beea8; }
+.devOnlineBadge.off { background: rgba(255,255,255,0.07); color: #b8ae99; border: 1px solid rgba(255,255,255,0.16); }
+.devSubNav {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 10px;
+}
+.devNavBtn {
+  padding: 7px 4px; border-radius: 10px; font-size: 12px; font-weight: 900; text-align: center;
+  background: #1b1814; color: #bfb49d; border: 1.2px solid rgba(255,255,255,0.12);
+}
+.devNavBtn.active {
+  background: linear-gradient(180deg, #523e1a, #2d210d); color: #ffe599;
+  border-color: #eab955; box-shadow: 0 2px 8px rgba(234,185,85,0.28);
+}
+.devCard {
+  background: linear-gradient(180deg, #1d1a15, #13110e);
+  border: 1.3px solid rgba(234, 185, 85, 0.30); border-radius: 13px;
+  padding: 11px; margin-bottom: 9px;
+}
+.devSecTitle {
+  font-size: 13px; font-weight: 900; color: #ffe084; margin-bottom: 8px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.devGrid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.devTileBtn {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+  padding: 10px 10px; border-radius: 11px; text-align: left; color: #fff6e0;
+  background: linear-gradient(180deg, #2b251d, #191612);
+  border: 1.3px solid rgba(234, 185, 85, 0.35);
+}
+.devTileBtn b { font-size: 13.5px; }
+.devTileBtn small { font-size: 11px; color: #bfb39b; font-weight: 600; }
+.devTileBtn.danger { border-color: #ff786b; background: linear-gradient(180deg, #4f1d18, #260d0b); }
+.devTileBtn.jade { border-color: #6ef2b4; background: linear-gradient(180deg, #1a4d35, #0e281c); }
+.devTileBtn.amber { border-color: #ffd866; background: linear-gradient(180deg, #4f3a15, #261b08); }
+.devTileBtn.purple { border-color: #c896ff; background: linear-gradient(180deg, #3c225e, #1d1030); }
+.devFieldLabel { font-size: 11.5px; font-weight: 800; color: #cfc2a8; margin: 6px 0 4px; display: block; }
+.devSelectFull {
+  width: 100%; padding: 9px 10px; border-radius: 10px; font-size: 13.5px; font-weight: 800;
+  background: #100e0c; color: #fff4d6; border: 1.4px solid rgba(234, 185, 85, 0.45);
+}
+
+/* 4. 玩家實戰手冊表格與精銳6人編隊晶片 */
+.wikiTable {
+  width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px;
+}
+.wikiTable th, .wikiTable td {
+  padding: 6px 6px; border-bottom: 1px solid rgba(255,255,255,0.10); text-align: left;
+}
+.wikiTable th { color: #ffe084; font-weight: 900; background: rgba(234,185,85,0.10); }
+.squadChipGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; margin-top: 6px; }
+.squadPickBtn {
+  display: flex; align-items: center; justify-content: space-between; gap: 4px;
+  padding: 6px 8px; border-radius: 10px; font-size: 12px; font-weight: 800;
+  background: #1c1915; color: #cfc3ab; border: 1.3px solid rgba(255,255,255,0.14);
+}
+.squadPickBtn.on {
+  background: linear-gradient(150deg, #274a37, #14261c); color: #fff6de;
+  border-color: #74f2b8;
+}
+.shareRow { display: grid; grid-template-columns: 1fr 1fr 0.85fr; gap: 6px; margin-top: 8px; }
+.mBtn.line {
+  background: linear-gradient(180deg, #10c857, #068f3b) !important;
+  border-color: #80ffae !important; color: #fff !important;
+}
