@@ -1,5 +1,5 @@
 window.SHIN_DATA = (function () {
-  const version = "v0.4.4";
+  const version = "v0.4.5";
   const storageKey = "shinDog_v1_save";
 
   const ELEMENTS = {
@@ -351,14 +351,14 @@ window.SHIN_DATA = (function () {
       const isBoss = w === 20;
       const isElite = w === 5 || w === 10 || w === 15;
       const flying = (w >= 8 && w % 5 === 3);
-      // 12~15 席大軍團平衡曲線：前4波平滑好上手(W1:8隻→W4:13隻)，W5起進入熱血無雙大怪海(17~30隻)＋W20章節專屬大魔王帶8名護衛！
+      // v0.4.5 12~15 席精修平衡曲線：修平 W5/W13~W15 血量斷崖、補足中後期擊殺銅錢(5/9/62)與溫和飛怪血量(0.78×)！
       const earlyCounts = { 1: 8, 2: 10, 3: 11, 4: 13 };
-      const count = isBoss ? 9 : (earlyCounts[w] || (isElite ? 17 + Math.floor(w * 0.55) : 15 + Math.floor(w * 0.72)));
-      const earlyHpMul = w === 1 ? 0.70 : (w === 2 ? 0.78 : (w === 3 ? 0.88 : (w === 4 ? 0.96 : 1.0)));
-      const lateMul = w >= 12 ? (1 + (w - 11) * 0.045) : 1.0;
-      let baseHp = Math.max(10, Math.round((15 + w * 4.9 + (w * w) * 0.48) * scale * earlyHpMul * lateMul));
-      if (flying) baseHp = Math.round(baseHp * 0.84);
-      const shield = (w >= 4 && (w % 3 === 1 || isElite || isBoss)) ? Math.round(baseHp * (isBoss ? 0.82 : (isElite ? 0.66 : 0.52))) : 0;
+      const count = isBoss ? 9 : (earlyCounts[w] || (isElite ? 14 + Math.floor(w * 0.48) : 14 + Math.floor(w * 0.65)));
+      const earlyHpMul = w === 1 ? 0.70 : (w === 2 ? 0.78 : (w === 3 ? 0.88 : (w === 4 ? 0.95 : 1.0)));
+      const lateMul = w >= 12 ? (1 + (w - 11) * 0.024) : 1.0;
+      let baseHp = Math.max(10, Math.round((15 + w * 4.7 + (w * w) * 0.45) * scale * earlyHpMul * lateMul));
+      if (flying) baseHp = Math.round(baseHp * 0.78);
+      const shield = (w >= 4 && (w % 3 === 1 || isElite || isBoss)) ? Math.round(baseHp * (isBoss ? 0.80 : (isElite ? 0.62 : 0.48))) : 0;
 
       // 物防／魔防交替強化：高物防 56%（需法師或破甲）、高魔防 62%（需物理或遠距狙擊）
       let armor = 0, mdef = 0, defTag = "";
@@ -368,12 +368,12 @@ window.SHIN_DATA = (function () {
 
       out.push({
         wave: w, elem, count, isBoss, isElite, flying,
-        hp: isBoss ? Math.round(baseHp * 5.2) : (isElite ? Math.round(baseHp * 1.40) : baseHp),
-        escortHp: Math.round(baseHp * 1.38),
+        hp: isBoss ? Math.round(baseHp * 5.0) : (isElite ? Math.round(baseHp * 1.36) : baseHp),
+        escortHp: Math.round(baseHp * 1.34),
         shield, armor, mdef, defTag,
-        speed: isBoss ? 0.50 : (flying ? 0.74 : (w <= 2 ? 0.62 : (0.68 + (scale > 1.25 && w <= 12 ? 0.05 : 0)))),
-        spawnGap: isBoss ? 0.85 : (w <= 2 ? 1.12 : Math.max(0.42, 0.94 - w * 0.023)),
-        goldPerKill: isBoss ? 52 : (isElite ? 7 : 4)
+        speed: isBoss ? 0.50 : (flying ? 0.72 : (w <= 2 ? 0.62 : (0.68 + (scale > 1.25 && w <= 12 ? 0.05 : 0)))),
+        spawnGap: isBoss ? 0.85 : (w <= 2 ? 1.12 : Math.max(0.44, 0.96 - w * 0.022)),
+        goldPerKill: isBoss ? 62 : (isElite ? 9 : 5)
       });
     }
     return out;
