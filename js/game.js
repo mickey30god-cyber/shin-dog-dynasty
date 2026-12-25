@@ -68,7 +68,7 @@
         heroId: hid, x: 10.8 + (i % 6) * 1.75, y: 15.2 + Math.floor(i / 6) * 1.8, vx: (i % 2 ? 0.55 : -0.55),
         fightTimer: 0, demonAfterglow: 0
       })),
-      villageLogs: ["歡迎來到《真•犬國無雙》v0.4.3！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
+      villageLogs: ["歡迎來到《真•犬國無雙》v0.4.4！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
       daySec: 70,
       talents: {}
     };
@@ -2615,7 +2615,7 @@
 
     let bodySection = "";
     if (heroMgrTab === "stats") {
-      const hasCasualArt = ["guanyu", "zhaoyun", "zhuge", "lubu", "machao", "huangzhong", "liubei", "pangtong", "jiangwei", "weiyan", "caocao", "simayi", "guojia", "xiahoudun"].includes(h.id);
+      const hasCasualArt = true; // 全 34 位名將 100% 皆有獨立犬村休閒便服！
       if (heroMgrSkin === "casual" && !hasCasualArt) heroMgrSkin = "battle";
       const showSrc = heroMgrSkin === "demon" ? h.imgDemon : (heroMgrSkin === "casual" ? h.imgCasual : h.imgBattle);
       bodySection = `

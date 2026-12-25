@@ -1,4 +1,4 @@
-const CACHE = "shindog-pwa-v043";
+const CACHE = "shindog-pwa-v044";
 const CORE = [
   "./", "./index.html", "./manifest.json?v=0.1.8",
   "./icons/icon-192.png?v=0.1.8", "./icons/icon-512.png?v=0.1.8", "./icons/apple-touch-icon.png?v=0.1.8",
@@ -100,6 +100,26 @@ const CORE = [
   "./assets/heroes/casual/simayi_casual.png",
   "./assets/heroes/casual/guojia_casual.png",
   "./assets/heroes/casual/xiahoudun_casual.png",
+  "./assets/heroes/casual/zhangfei_casual.png",
+  "./assets/heroes/casual/zhangliao_casual.png",
+  "./assets/heroes/casual/dianwei_casual.png",
+  "./assets/heroes/casual/xuchu_casual.png",
+  "./assets/heroes/casual/zhanghe_casual.png",
+  "./assets/heroes/casual/caoren_casual.png",
+  "./assets/heroes/casual/xuhuang_casual.png",
+  "./assets/heroes/casual/sunquan_casual.png",
+  "./assets/heroes/casual/zhouyu_casual.png",
+  "./assets/heroes/casual/luxun_casual.png",
+  "./assets/heroes/casual/lumeng_casual.png",
+  "./assets/heroes/casual/ganning_casual.png",
+  "./assets/heroes/casual/taishici_casual.png",
+  "./assets/heroes/casual/sunshangxiang_casual.png",
+  "./assets/heroes/casual/daqiao_casual.png",
+  "./assets/heroes/casual/huanggai_casual.png",
+  "./assets/heroes/casual/zhoutai_casual.png",
+  "./assets/heroes/casual/diaochan_casual.png",
+  "./assets/heroes/casual/huatuo_casual.png",
+  "./assets/heroes/casual/demon_guanyu_casual.png",
   "./assets/ui/banner_ch1.jpg",
   "./assets/ui/banner_ch2.jpg",
   "./assets/ui/banner_ch3.jpg",
@@ -180,16 +200,16 @@ const CORE = [
   "./assets/village/tiles/prop_pine_tree.png",
   "./assets/story/result_victory.jpg",
   "./assets/story/result_defeat.jpg",
-  "./css/style.css?v=0.4.3",
-  "./js/data_terms.js?v=0.4.3",
+  "./css/style.css?v=0.4.4",
+  "./js/data_terms.js?v=0.4.4",
   "./js/audio_engine.js?v=0.1.4",
-  "./js/board_renderer.js?v=0.4.3",
-  "./js/village_engine.js?v=0.4.3",
-  "./js/ui_shell.js?v=0.4.3",
-  "./js/autotest_sim.js?v=0.4.3",
-  "./js/net_multiplayer.js?v=0.4.3",
-  "./js/cloud_admin.js?v=0.4.3",
-  "./js/game.js?v=0.4.3"
+  "./js/board_renderer.js?v=0.4.4",
+  "./js/village_engine.js?v=0.4.4",
+  "./js/ui_shell.js?v=0.4.4",
+  "./js/autotest_sim.js?v=0.4.4",
+  "./js/net_multiplayer.js?v=0.4.4",
+  "./js/cloud_admin.js?v=0.4.4",
+  "./js/game.js?v=0.4.4"
 ];
 
 self.addEventListener("install", (e) => {
