@@ -13,11 +13,12 @@ window.SHIN_UI = (function () {
     });
   }
 
-  function openModal(title, html, onBind, lockClose) {
+  function openModal(title, html, onBind, lockClose, preserveScroll) {
     document.getElementById("modalTitle").textContent = title;
     const body = document.getElementById("modalBody");
+    const prevTop = preserveScroll ? body.scrollTop : 0;
     body.innerHTML = html;
-    body.scrollTop = 0;
+    body.scrollTop = preserveScroll ? prevTop : 0;
     const ov = document.getElementById("modalOverlay");
     ov.dataset.locked = lockClose ? "1" : "0";
     document.getElementById("btnCloseModal").classList.toggle("hidden", !!lockClose);

@@ -35,7 +35,8 @@ window.SHIN_AUTOTEST = (function () {
     const mockSave = { landTier: 0, buildings: [{ uid: "b1", id: "hall", x: 14, y: 12, lv: 1 }] };
     const bDef = D.buildings.find(b => b.id === "forge");
     const vOk = VIL.canPlaceBuilding(mockSave, bDef, 11, 12, null) && !VIL.canPlaceBuilding(mockSave, bDef, 14, 12, null) && !VIL.canPlaceBuilding(mockSave, bDef, 2, 2, null) && !VIL.canPlaceBuilding(mockSave, bDef, -5, -5, null) && VIL.canPlaceBuilding(mockSave, D.buildings.find(b => b.id === "hall"), 14, 12, "b1");
-    add("模擬犬村10建築/筆刷/搬家防呆", vOk && D.buildings.length >= 10 && D.VILLAGE_BRUSHES.length >= 10, `建築${D.buildings.length}棟・筆刷${D.VILLAGE_BRUSHES.length}種・選位搬家全檢核`);
+    const pondBlocked = !VIL.isWalkable({ landTier: 0, buildings: [], villageTiles: {} }, 19, 18) && VIL.isWalkable({ landTier: 0, buildings: [], villageTiles: {} }, 15, 16);
+    add("模擬犬村10建築/筆刷/避水防呆", vOk && pondBlocked && D.buildings.length >= 10 && D.VILLAGE_BRUSHES.length >= 10, `建築${D.buildings.length}棟・筆刷${D.VILLAGE_BRUSHES.length}種・選位搬家全檢核`);
 
     const treeOk = D.heroes.every(h => {
       const ids = new Set(h.tree.map(n => n.id));

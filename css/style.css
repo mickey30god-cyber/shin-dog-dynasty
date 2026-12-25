@@ -1823,3 +1823,184 @@ html, body {
   border-color: #d9a8ff;
 }
 .dgDiamond { font-size: 10px; color: #f5d88e; opacity: 0.9; }
+
+/* ==================== v0.4.3 首頁 3A 鎏金雕花大鈕 ＋ 三國燕尾戰旗 ＋ 關卡橫幅精修 ==================== */
+/* 1. 首頁大標題與按鈕全面 3A 雕花重造 */
+.titleLogo {
+  background: linear-gradient(180deg, #fff6cf 0%, #f0c259 52%, #b57c24 100%) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.85)) !important;
+  letter-spacing: 3px !important;
+}
+.heroModeBtn {
+  position: relative !important;
+  border-radius: 12px !important;
+  padding: 11px 13px !important;
+  overflow: hidden !important;
+  border: 1.8px solid #d4a855 !important;
+  box-shadow:
+    0 5px 0 #140d07,
+    0 10px 22px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1.5px rgba(255, 245, 210, 0.20),
+    inset 0 1px 0 rgba(255, 250, 224, 0.38) !important;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.heroModeBtn::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 242, 198, 0.045) 0 5px, transparent 5px 12px),
+    linear-gradient(180deg, rgba(255, 250, 224, 0.16) 0%, rgba(255, 255, 255, 0) 46%);
+}
+.heroModeBtn::after {
+  content: ""; position: absolute; left: 5px; right: 5px; top: 4px; bottom: 4px; pointer-events: none;
+  border-radius: 8px; border: 1px solid rgba(245, 216, 142, 0.24);
+}
+.heroModeBtn:active {
+  transform: translateY(3px) !important;
+  box-shadow: 0 2px 0 #140d07, inset 0 0 0 1.5px rgba(255, 245, 210, 0.25) !important;
+}
+.heroModeBtn .hmIco {
+  width: 38px !important; height: 38px !important; flex: 0 0 38px !important;
+  border-radius: 50% !important; display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  font-size: 20px !important;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 240, 190, 0.24), rgba(20, 14, 8, 0.65)) !important;
+  border: 1.5px solid rgba(245, 216, 142, 0.68) !important;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.45) !important;
+}
+.titleDualRow .heroModeBtn .hmIco {
+  width: 32px !important; height: 32px !important; flex: 0 0 32px !important; font-size: 17px !important;
+}
+.heroModeBtn .hmTxt b {
+  font-size: 15.5px !important; letter-spacing: 0.8px; color: #fff8e4 !important;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.78) !important;
+}
+.heroModeBtn .hmTxt small { color: #e8dec8 !important; font-size: 11px !important; }
+.heroModeBtn .hmGo {
+  color: #f5d88e !important; font-size: 14px !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+.heroModeBtn.jade {
+  background: linear-gradient(180deg, #277355 0%, #154533 60%, #0e3023 100%) !important;
+  border-color: #96e8c2 !important;
+}
+.heroModeBtn.teal {
+  background: linear-gradient(180deg, #246380 0%, #133c50 62%, #0c2836 100%) !important;
+  border-color: #8fd4f2 !important;
+}
+.heroModeBtn.crimson {
+  background: linear-gradient(180deg, #963224 0%, #5c1b12 62%, #3d100a 100%) !important;
+  border-color: #f59c87 !important;
+}
+.heroModeBtn.amber {
+  background: linear-gradient(180deg, #875c20 0%, #52350e 62%, #362208 100%) !important;
+  border-color: #f5cf72 !important;
+}
+.titleSubBtn {
+  border-radius: 11px !important;
+  padding: 10px 14px !important;
+  background: linear-gradient(180deg, #4a3724 0%, #2d2014 100%) !important;
+  border: 1.5px solid #c4984c !important;
+  box-shadow: 0 4px 0 #140d07, inset 0 0 0 1px rgba(245, 216, 142, 0.22) !important;
+  color: #f7e6bd !important; font-weight: 900 !important; letter-spacing: 0.8px;
+}
+
+/* 2. 魏・蜀・吳「三國古戰旗」造型（頂部金頭戰槍橫桿 ＋ 燕尾旗擺 ＋ 浮雕篆印！） */
+.facWarFlag {
+  position: relative !important;
+  padding: 8px 0 0 0 !important;
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.62));
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+.facWarFlag::after { display: none !important; }
+.flagPoleTop {
+  position: absolute; top: 2px; left: -2px; right: -2px; height: 7px; border-radius: 999px; z-index: 3;
+  background: linear-gradient(180deg, #f7dd94 0%, #b38232 55%, #5c3e12 100%);
+  border: 1px solid #3a2409;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.72);
+}
+.flagPoleTop::before, .flagPoleTop::after {
+  content: ""; position: absolute; top: -2px; width: 9px; height: 9px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff2be, #a87524);
+  border: 1px solid #3a2409;
+}
+.flagPoleTop::before { left: -3px; }
+.flagPoleTop::after { right: -3px; }
+
+.flagBody {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 10px 6px 20px; width: 100%; min-height: 112px;
+  /* 經典燕尾戰旗剪裁 */
+  clip-path: polygon(0 0, 100% 0, 100% 85%, 50% 100%, 0 85%);
+  border-left: 2px solid rgba(235, 195, 108, 0.55);
+  border-right: 2px solid rgba(235, 195, 108, 0.55);
+  box-shadow: inset 0 8px 14px rgba(0, 0, 0, 0.35);
+}
+.facWarFlag.shu .flagBody {
+  background:
+    repeating-linear-gradient(135deg, rgba(255,244,200,0.04) 0 4px, transparent 4px 10px),
+    linear-gradient(180deg, #1b6343 0%, #10422b 65%, #0a291b 100%);
+}
+.facWarFlag.wei .flagBody {
+  background:
+    repeating-linear-gradient(135deg, rgba(255,244,200,0.04) 0 4px, transparent 4px 10px),
+    linear-gradient(180deg, #1f487a 0%, #132d4f 65%, #0b1c33 100%);
+}
+.facWarFlag.wu .flagBody {
+  background:
+    repeating-linear-gradient(135deg, rgba(255,244,200,0.04) 0 4px, transparent 4px 10px),
+    linear-gradient(180deg, #872b1e 0%, #571910 65%, #380e08 100%);
+}
+.flagSealCrest {
+  width: 34px; height: 34px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 19px; font-weight: 900; color: #fff4cc;
+  font-family: "Songti TC", "Noto Serif TC", "PMingLiU", serif;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 232, 160, 0.28), rgba(20, 14, 8, 0.58));
+  border: 1.6px solid rgba(245, 212, 128, 0.72);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+.facWarFlag b { font-size: 14px; color: #fff6dc; text-shadow: 0 1px 3px rgba(0,0,0,0.85); }
+.facWarFlag small { font-size: 10.2px; color: #e2d7c2; line-height: 1.28; text-align: center; }
+
+.facWarFlag.active {
+  transform: translateY(-2px) scale(1.02);
+  filter: drop-shadow(0 0 12px rgba(245, 210, 108, 0.58)) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.7));
+}
+.facWarFlag.active .flagBody {
+  border-left: 2.5px solid #ffe488;
+  border-right: 2.5px solid #ffe488;
+}
+.facWarFlag.active .flagSealCrest {
+  background: radial-gradient(circle at 35% 30%, #ffe899, #b57b1c);
+  color: #261404; border-color: #fff6d2; text-shadow: none;
+  box-shadow: 0 0 12px rgba(255, 224, 120, 0.65);
+}
+.facWarFlag.active .flagBody::after {
+  content: "✓ 已選"; position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%);
+  font-size: 10px; font-weight: 900; color: #ffe88f;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.95); white-space: nowrap;
+}
+
+/* 3. 修復出征主鈕上方浮動雜物，改為俐落對稱鎏金橫飾；加強關卡橫幅文字可讀性 */
+.btnDragonGo::before {
+  display: none !important;
+}
+.btnDragonGo {
+  box-shadow:
+    0 4px 0 #0c2119,
+    0 8px 18px rgba(0, 0, 0, 0.62),
+    inset 0 0 0 1px rgba(255, 248, 214, 0.34),
+    inset 0 2px 0 rgba(255, 250, 225, 0.48) !important;
+}
+.stageScenicCard {
+  background-size: cover !important;
+  background-position: center center !important;
+}
+.stageScenicBody {
+  background: linear-gradient(90deg, rgba(22, 16, 11, 0.34) 0%, rgba(22, 16, 11, 0.08) 100%);
+}
+.snackPillBtn { cursor: pointer; }

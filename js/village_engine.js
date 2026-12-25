@@ -52,6 +52,37 @@ window.SHIN_VILLAGE = (function () {
     return true;
   }
 
+
+  function getTileType(state, x, y) {
+    const customTiles = (state && state.villageTiles) || {};
+    const key = `${x},${y}`;
+    if (customTiles[key]) return customTiles[key];
+    const inLake = (x >= 18 && x <= 20 && y >= 17 && y <= 19) || (x === 19 && y === 20);
+    const inShore = !inLake && (x >= 17 && x <= 21 && y >= 16 && y <= 21);
+    const inPlaza = (x >= 14 && x <= 16 && y >= 14 && y <= 15);
+    if (x === 18 && y === 17) return "wood";
+    if (inLake) return "pond";
+    if (inShore) return "sand";
+    if (inPlaza) return "plaza";
+    if (x === 15 && y >= 14 && y <= 18) return "path";
+    if (y === 16 && x >= 12 && x <= 17) return "path";
+    if ((x * 3 + y * 5) % 4 === 0) return "petal";
+    return "grass";
+  }
+
+  function isWalkable(state, gx, gy) {
+    const D = window.SHIN_DATA;
+    const tier = D.LAND_TIERS[Math.min(D.LAND_TIERS.length - 1, (state && state.landTier) || 0)];
+    if (gx < tier.min || gx >= tier.max || gy < tier.min || gy >= tier.max) return false;
+    if (getTileType(state, gx, gy) === "pond") return false;
+    for (const b of ((state && state.buildings) || [])) {
+      const d = D.buildings.find(x => x.id === b.id);
+      if (!d) continue;
+      if (gx >= b.x && gx < b.x + d.w && gy >= b.y && gy < b.y + d.h) return false;
+    }
+    return true;
+  }
+
   function bindInteractions(canvas, onTapTile) {
     canvas.style.touchAction = "none";
     canvas.addEventListener("pointerdown", (e) => {
@@ -183,36 +214,64 @@ window.SHIN_VILLAGE = (function () {
           }
           if ((x * 7 + y * 13) % 4 === 0) forestSpots.push([px, py]);
         } else {
-          const customT = customTiles[key];
-          let tType = customT;
-          if (!tType) {
-            // 豐富自然地貌預設：主公府前青玉廣場 ＋ 東南碧波鯉魚湖 ＋ 環湖暖金沙灘 ＋ 跨湖杉木棧道 ＋ 翠綠鮮草與落櫻花田！
-            const inLake = (x >= 18 && x <= 20 && y >= 17 && y <= 19) || (x === 19 && y === 20);
-            const inShore = !inLake && (x >= 17 && x <= 21 && y >= 16 && y <= 21);
-            const inPlaza = (x >= 14 && x <= 16 && y >= 14 && y <= 15);
-            if (x === 18 && y === 17) tType = "wood";
-            else if (inLake) tType = "pond";
-            else if (inShore) tType = "sand";
-            else if (inPlaza) tType = "plaza";
-            else if (x === 15 && y >= 14 && y <= 18) tType = "path";
-            else if (y === 16 && x >= 12 && x <= 17) tType = "path";
-            else if ((x * 3 + y * 5) % 4 === 0) tType = "petal";
-            else tType = "grass";
-          }
+          const tType = getTileType(state, x, y);
           const gImg = tileImgs[tType] || tileImgs.grass;
           if (gImg) {
-            ctx.drawImage(gImg, px, py, tile + 0.5, tile + 0.5);
-            // 取消原本灰濁壓暗遮罩，僅保留極淡的格線景深與湖水波光閃爍
+            // 3A 2×2 巨幅子區無縫取樣（徹底消滅方格重複感！）
+            if (tType === "grass" || tType === "petal" || tType === "sand" || tType === "pond") {
+              const hw = gImg.width / 2, hh = gImg.height / 2;
+              const sx = (x & 1) * hw, sy = (y & 1) * hh;
+              ctx.drawImage(gImg, sx, sy, hw, hh, px, py, tile + 0.6, tile + 0.6);
+            } else {
+              ctx.drawImage(gImg, px, py, tile + 0.6, tile + 0.6);
+            }
+
+            // 自然地形融合過渡：湖岸柔白水波與沙岸漸層、沙地與草地柔和交界
             if (tType === "pond") {
-              const shimmer = 0.06 + Math.sin(timeSec * 2.8 + x * 1.7 + y * 1.1) * 0.04;
-              ctx.fillStyle = `rgba(145, 250, 240, ${shimmer})`;
-              ctx.fillRect(px, py, tile + 0.5, tile + 0.5);
-            } else if ((x + y) % 2 === 0 && tType === "grass") {
-              ctx.fillStyle = "rgba(255, 255, 210, 0.04)";
-              ctx.fillRect(px, py, tile + 0.5, tile + 0.5);
+              const shimmer = 0.07 + Math.sin(timeSec * 2.8 + x * 1.7 + y * 1.1) * 0.045;
+              ctx.fillStyle = `rgba(155, 252, 244, ${shimmer})`;
+              ctx.fillRect(px, py, tile + 0.6, tile + 0.6);
+              // 柔化湖水邊岸（凡鄰格非池塘則繪製自然岸線浪花！）
+              const nTop = getTileType(state, x, y - 1) !== "pond";
+              const nBot = getTileType(state, x, y + 1) !== "pond";
+              const nLft = getTileType(state, x - 1, y) !== "pond";
+              const nRgt = getTileType(state, x + 1, y) !== "pond";
+              const waveOff = Math.sin(timeSec * 2.4 + x + y) * 1.4;
+              ctx.fillStyle = "rgba(232, 252, 248, 0.34)";
+              if (nTop) ctx.fillRect(px, py, tile + 0.6, 3.2 + waveOff * 0.5);
+              if (nBot) ctx.fillRect(px, py + tile - 3.2 - waveOff * 0.5, tile + 0.6, 3.4);
+              if (nLft) ctx.fillRect(px, py, 3.2 + waveOff * 0.5, tile + 0.6);
+              if (nRgt) ctx.fillRect(px + tile - 3.2 - waveOff * 0.5, py, 3.4, tile + 0.6);
+              // 池中悠游小金鯉動態剪影
+              if (!(opts && opts.powerSaver) && ((x + y) % 2 === 0)) {
+                const kAng = timeSec * 0.9 + x * 2.1 + y;
+                const kx = px + tile * (0.5 + Math.cos(kAng) * 0.24);
+                const ky = py + tile * (0.5 + Math.sin(kAng * 1.3) * 0.20);
+                ctx.save();
+                ctx.translate(kx, ky);
+                ctx.rotate(Math.atan2(Math.cos(kAng * 1.3) * 1.3, -Math.sin(kAng)));
+                ctx.fillStyle = "rgba(255, 168, 72, 0.55)";
+                ctx.beginPath(); ctx.ellipse(0, 0, 4.5, 2.0, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+              }
+            } else if (tType === "sand") {
+              // 沙灘接草地柔邊過渡
+              const gTop = getTileType(state, x, y - 1) === "grass" || getTileType(state, x, y - 1) === "petal";
+              const gBot = getTileType(state, x, y + 1) === "grass" || getTileType(state, x, y + 1) === "petal";
+              const gLft = getTileType(state, x - 1, y) === "grass" || getTileType(state, x - 1, y) === "petal";
+              const gRgt = getTileType(state, x + 1, y) === "grass" || getTileType(state, x + 1, y) === "petal";
+              ctx.fillStyle = "rgba(116, 152, 92, 0.28)";
+              if (gTop) ctx.fillRect(px, py, tile + 0.6, 4);
+              if (gBot) ctx.fillRect(px, py + tile - 4, tile + 0.6, 4);
+              if (gLft) ctx.fillRect(px, py, 4, tile + 0.6);
+              if (gRgt) ctx.fillRect(px + tile - 4, py, 4, tile + 0.6);
+            } else if (tType === "path") {
+              // 石板路細緻淡褐邊緣陰影
+              ctx.strokeStyle = "rgba(56, 42, 26, 0.20)"; ctx.lineWidth = 1;
+              ctx.strokeRect(px + 0.5, py + 0.5, tile - 1, tile - 1);
             }
           } else {
-            ctx.fillStyle = (x + y) % 2 === 0 ? "#345239" : "#3b5b41";
+            ctx.fillStyle = (x + y) % 2 === 0 ? "#4d7849" : "#558250";
             ctx.fillRect(px, py, tile, tile);
           }
           if (opts && (opts.placeMode || opts.brushMode)) {
@@ -391,8 +450,9 @@ window.SHIN_VILLAGE = (function () {
       if (!h) continue;
       const dx = ox + dog.x * tile + tile * 0.5, dy = oy + dog.y * tile + tile * 0.5;
       if (dx < -54 || dy < -54 || dx > cw + 54 || dy > ch + 54) continue;
-      const walkStep = Math.sin(timeSec * 8 + dog.x * 2.5);
-      const bob = Math.abs(walkStep) * 3.8;
+      const isDoingAct = dog.actState === "idle";
+      const walkStep = isDoingAct ? Math.sin(timeSec * 3.2 + dog.x) * 0.25 : Math.sin(timeSec * 8 + dog.x * 2.5);
+      const bob = isDoingAct ? Math.abs(Math.sin(timeSec * 2.8 + dog.y)) * 1.4 : Math.abs(walkStep) * 3.8;
       const slackB = slackingMap.get(dog.heroId);
 
       if (dog.fightTimer > 0) {
@@ -454,6 +514,15 @@ window.SHIN_VILLAGE = (function () {
           ctx.strokeStyle = "#ffd866"; ctx.lineWidth = 1; ctx.strokeRect(dx - 28, floatY - 11, 56, 14);
           ctx.fillStyle = "#fff4cc"; ctx.font = "900 9px sans-serif"; ctx.textAlign = "center";
           ctx.fillText("🐟摸魚中!", dx, floatY - 1);
+        } else if (dog.actState === "idle" && dog.actLabel) {
+          const floatY = dy - tile * 0.84 - Math.sin(timeSec * 3.2 + dog.x) * 1.8;
+          const aW = Math.max(40, dog.actLabel.length * 9 + 10);
+          ctx.fillStyle = "rgba(38, 28, 19, 0.88)";
+          ctx.fillRect(dx - aW / 2, floatY - 11, aW, 13);
+          ctx.strokeStyle = "rgba(218, 178, 98, 0.62)"; ctx.lineWidth = 0.9;
+          ctx.strokeRect(dx - aW / 2, floatY - 11, aW, 13);
+          ctx.fillStyle = "#fff4d4"; ctx.font = "800 8.5px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText(dog.actLabel, dx, floatY - 1.5);
         } else if (phase.isNight && !dog.demonAfterglow) {
           ctx.fillStyle = "#b8e4ff"; ctx.font = "900 10px sans-serif"; ctx.textAlign = "left";
           ctx.fillText("💤", dx + tile * 0.32, dy - tile * 0.56 - bob);
@@ -479,10 +548,20 @@ window.SHIN_VILLAGE = (function () {
       ctx.restore();
     }
 
+    if (!(opts && opts.powerSaver)) {
+      ctx.save();
+      for (let i = 0; i < 8; i++) {
+        const pxP = ((i * 173 + timeSec * (14 + (i % 3) * 4)) % (cw + 20)) - 10;
+        const pyP = ((i * 97 + timeSec * (10 + (i % 2) * 5) + Math.sin(timeSec + i) * 12) % (ch + 20)) - 10;
+        ctx.fillStyle = "rgba(255, 196, 210, 0.55)";
+        ctx.beginPath(); ctx.ellipse(pxP, pyP, 3.2, 1.8, timeSec * 1.1 + i, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
     if (phase.tint !== "rgba(0,0,0,0)") { ctx.fillStyle = phase.tint; ctx.fillRect(0, 0, cw, ch); }
     ctx.restore();
     return phase;
   }
 
-  return { render, getDayPhase, canPlaceBuilding, bindInteractions, cycleZoom, zoomBy, setZoom, getZoom, resetCam, triggerUpgradeFx };
+  return { render, getDayPhase, canPlaceBuilding, getTileType, isWalkable, bindInteractions, cycleZoom, zoomBy, setZoom, getZoom, resetCam, triggerUpgradeFx };
 })();

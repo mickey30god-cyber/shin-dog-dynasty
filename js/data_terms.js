@@ -1,5 +1,5 @@
 window.SHIN_DATA = (function () {
-  const version = "v0.4.2";
+  const version = "v0.4.3";
   const storageKey = "shinDog_v1_save";
 
   const ELEMENTS = {
@@ -543,9 +543,9 @@ window.SHIN_DATA = (function () {
   ];
 
   const DEFAULT_SQUADS = {
-    shu: ["guanyu", "zhangfei", "zhaoyun", "machao", "huangzhong", "zhuge", "pangtong", "jiangwei", "weiyan", "liubei", "lubu", "huatuo"],
-    wei: ["zhangliao", "zhanghe", "xuhuang", "xiahoudun", "caoren", "dianwei", "xuchu", "simayi", "guojia", "caocao", "lubu", "diaochan"],
-    wu:  ["ganning", "taishici", "sunshangxiang", "huanggai", "zhoutai", "zhouyu", "luxun", "lumeng", "daqiao", "sunquan", "lubu", "huatuo"]
+    shu: ["guanyu", "zhangfei", "zhaoyun", "machao", "huangzhong", "zhuge", "pangtong", "liubei"],
+    wei: ["zhangliao", "zhanghe", "xuhuang", "xiahoudun", "caoren", "simayi", "guojia", "caocao"],
+    wu:  ["ganning", "taishici", "sunshangxiang", "huanggai", "zhoutai", "zhouyu", "luxun", "sunquan"]
   };
 
   function getHeroSpecialty(h) {
@@ -568,7 +568,7 @@ window.SHIN_DATA = (function () {
   const ENCYCLOPEDIA = [
     { cat: "核心公式", name: "🧮 傷害與防禦算法", desc: "最終傷害 ＝ 攻擊力 × 光環 × 羈絆與元素合成 × 地形/便當 × 元素相剋 × 暴擊 × (1 - 有效防禦)。【高物防 56%】請派法師或破甲角；【高魔防 62%】請派物理或遠距角；【水藍護盾】一般傷害只打 0.28×，派「碎盾角」直接打 2.35× 秒破！" },
     { cat: "射程與對空", name: "🏹 遠距狙擊 ＆ 🦇 防空規則", desc: "物理遠距（黃忠／孫尚香／太史慈／張郃）遵循「越遠越痛」：遠端目標 1.55×、中距 1.08×、貼臉 0.72×（法師免除衰減）。飛翼黑鴉無視重盾擋路，派「對空角」可打出 1.75× 擊落傷！" },
-    { cat: "精銳與升等", name: "⚔️ 12~15席大軍團・同名不限人數", desc: "戰場預設可上陣 12 位武將（犬村主公府升至 Lv.3 解鎖至 15 席），所有武將皆不限同名重複上場！局內升等除了大幅提升攻擊力，每級還額外加 +4% 攻速。" },
+    { cat: "精銳與升等", name: "⚔️ 12~15席大軍團・同名不限人數", desc: "戰前挑選 8 位精銳進點將池，進入戰場後可自由召喚最多 12 隻（主公府 Lv.3 擴至 15 隻）且完全不限同名重複上場！局內升等除了大幅提升攻擊力，每級還額外加 +4% 攻速。" },
     { cat: "四大輔助", name: "👑 劉備／曹操／孫權／華佗功能", desc: "輔助角色直接站高台、不直接攻擊，但提供【全圖攻擊光環（Lv.1 +12%，每升1級+4%）】並定時派出無敵後勤犬走完全程：劉備＆華佗沿路補高台魔氣+20%攻速、走到底幫犬村回防禦❤️+1；曹操插旗加暴擊並掛敵軍易傷+20%；孫權沿路撿💰銅錢並灑香油緩速敵軍-32%。" },
     { cat: "保衛犬村", name: "🏡 終點即犬村・守住家園防禦", desc: "道路終點就是咱們建設的【犬村大門】（滿血 ❤️20）。妖獸大軍正企圖闖入犬村拆家，漏怪就會扣減犬村防禦值，歸零即村莊淪陷！" },
     { cat: "戰場地形", name: "🌿 前線草叢 · 🟤 泥濘 · 🥁 隨機戰鼓", desc: "【🌿 伏擊草叢】設於戰場前半段，怪物踩入潛行 2.6 秒（遠距無法鎖定），須靠貼鄰近戰／法師、犬兵或戰鼓光環破隱。【🟤 沼澤泥濘】敵軍緩速 -40% 且受擊易傷 +18%。【🥁 戰鼓攻速台】每場隨機出現在高台且【無法放置武將】，擺在它周圍 8 格內的武將皆享 +30% 攻速、+15% 攻擊與擴大反隱視野！" },
