@@ -1,4 +1,4 @@
-const CACHE = "shindog-pwa-v041";
+const CACHE = "shindog-pwa-v042";
 const CORE = [
   "./", "./index.html", "./manifest.json?v=0.1.8",
   "./icons/icon-192.png?v=0.1.8", "./icons/icon-512.png?v=0.1.8", "./icons/apple-touch-icon.png?v=0.1.8",
@@ -90,6 +90,22 @@ const CORE = [
   "./assets/heroes/demon/zhouyu_demon.png",
   "./assets/ui/bg_title_scroll.jpg",
   "./assets/ui/bg_ui_parchment.jpg",
+  "./assets/heroes/casual/machao_casual.png",
+  "./assets/heroes/casual/huangzhong_casual.png",
+  "./assets/heroes/casual/liubei_casual.png",
+  "./assets/heroes/casual/pangtong_casual.png",
+  "./assets/heroes/casual/jiangwei_casual.png",
+  "./assets/heroes/casual/weiyan_casual.png",
+  "./assets/heroes/casual/caocao_casual.png",
+  "./assets/heroes/casual/simayi_casual.png",
+  "./assets/heroes/casual/guojia_casual.png",
+  "./assets/heroes/casual/xiahoudun_casual.png",
+  "./assets/ui/banner_ch1.jpg",
+  "./assets/ui/banner_ch2.jpg",
+  "./assets/ui/banner_ch3.jpg",
+  "./assets/ui/banner_ch4.jpg",
+  "./assets/ui/banner_ch5.jpg",
+  "./assets/ui/banner_ch6.jpg",
   "./assets/heroes/demon/machao_demon.png",
   "./assets/heroes/demon/huangzhong_demon.png",
   "./assets/heroes/demon/pangtong_demon.png",
@@ -164,16 +180,16 @@ const CORE = [
   "./assets/village/tiles/prop_pine_tree.png",
   "./assets/story/result_victory.jpg",
   "./assets/story/result_defeat.jpg",
-  "./css/style.css?v=0.4.1",
-  "./js/data_terms.js?v=0.4.1",
+  "./css/style.css?v=0.4.2",
+  "./js/data_terms.js?v=0.4.2",
   "./js/audio_engine.js?v=0.1.4",
-  "./js/board_renderer.js?v=0.4.1",
-  "./js/village_engine.js?v=0.4.1",
-  "./js/ui_shell.js?v=0.4.1",
-  "./js/autotest_sim.js?v=0.4.1",
-  "./js/net_multiplayer.js?v=0.4.1",
-  "./js/cloud_admin.js?v=0.4.1",
-  "./js/game.js?v=0.4.1"
+  "./js/board_renderer.js?v=0.4.2",
+  "./js/village_engine.js?v=0.4.2",
+  "./js/ui_shell.js?v=0.4.2",
+  "./js/autotest_sim.js?v=0.4.2",
+  "./js/net_multiplayer.js?v=0.4.2",
+  "./js/cloud_admin.js?v=0.4.2",
+  "./js/game.js?v=0.4.2"
 ];
 
 self.addEventListener("install", (e) => {

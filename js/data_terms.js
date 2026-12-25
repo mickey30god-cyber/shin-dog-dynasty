@@ -1,5 +1,5 @@
 window.SHIN_DATA = (function () {
-  const version = "v0.4.1";
+  const version = "v0.4.2";
   const storageKey = "shinDog_v1_save";
 
   const ELEMENTS = {
@@ -423,7 +423,7 @@ window.SHIN_DATA = (function () {
 
   const stages = [
     {
-      id: "bamboo_1", name: "第一章・犬村竹林外圍", shortName: "竹林 5×9", biome: "bamboo", bossName: "魔罐牛魔王", bossImg: "assets/enemies/enemy_boss_bull.png",
+      id: "bamboo_1", bannerImg: "assets/ui/banner_ch1.jpg", name: "第一章・犬村竹林外圍", shortName: "竹林 5×9", biome: "bamboo", bossName: "魔罐牛魔王", bossImg: "assets/enemies/enemy_boss_bull.png",
       diffLabel: "20 波 · 保衛犬村 5×9", cols: 5, rows: 9, drumCount: 1,
       // 伏擊草叢嚴格設在前段(路6/20)，絕不靠近終點犬村大門！戰鼓由每場隨機生成
       special: { mud: ["2,5"], bush: ["0,2"], drum: [] },
@@ -446,7 +446,7 @@ window.SHIN_DATA = (function () {
       }
     },
     {
-      id: "peach_2", name: "第二章・犬村雙橋防線", shortName: "雙橋 6×10", biome: "chibi", bossName: "雙橋毒蛟王", bossImg: "assets/enemies/enemy_boss_jiao.png",
+      id: "peach_2", bannerImg: "assets/ui/banner_ch2.jpg", name: "第二章・犬村雙橋防線", shortName: "雙橋 6×10", biome: "chibi", bossName: "雙橋毒蛟王", bossImg: "assets/enemies/enemy_boss_jiao.png",
       diffLabel: "20 波 · 雙橋護村 6×10", cols: 6, rows: 10, drumCount: 2,
       special: { mud: ["4,3","2,7"], bush: ["0,2"], drum: [] },
       rewards: {
@@ -465,7 +465,7 @@ window.SHIN_DATA = (function () {
       }
     },
     {
-      id: "hulao_3", name: "第三章・犬村外城石牆", shortName: "城牆 6×10", biome: "wall", bossName: "虎牢魔猿王", bossImg: "assets/enemies/enemy_boss_ape.png",
+      id: "hulao_3", bannerImg: "assets/ui/banner_ch3.jpg", name: "第三章・犬村外城石牆", shortName: "城牆 6×10", biome: "wall", bossName: "虎牢魔猿王", bossImg: "assets/enemies/enemy_boss_ape.png",
       diffLabel: "20 波 · 城牆防禦 6×10", cols: 6, rows: 10, drumCount: 2,
       special: { mud: ["1,3","3,7"], bush: ["5,2"], drum: [] },
       rewards: {
@@ -484,7 +484,7 @@ window.SHIN_DATA = (function () {
       }
     },
     {
-      id: "changban_4", name: "第四章・長坂秋林阻敵", shortName: "長坂 6×10", biome: "autumn", bossName: "長坂妖狐王", bossImg: "assets/enemies/enemy_boss_fox.png",
+      id: "changban_4", bannerImg: "assets/ui/banner_ch4.jpg", name: "第四章・長坂秋林阻敵", shortName: "長坂 6×10", biome: "autumn", bossName: "長坂妖狐王", bossImg: "assets/enemies/enemy_boss_fox.png",
       diffLabel: "20 波 · 迷霧伏擊", cols: 6, rows: 10, drumCount: 2,
       special: { mud: ["3,5","2,7"], bush: ["0,2","5,4"], drum: [] },
       rewards: {
@@ -503,7 +503,7 @@ window.SHIN_DATA = (function () {
       }
     },
     {
-      id: "snow_5", name: "第五章・寒松雪原護村", shortName: "雪原 6×10", biome: "snow", bossName: "寒松冰熊王", bossImg: "assets/enemies/enemy_boss_bear.png",
+      id: "snow_5", bannerImg: "assets/ui/banner_ch5.jpg", name: "第五章・寒松雪原護村", shortName: "雪原 6×10", biome: "snow", bossName: "寒松冰熊王", bossImg: "assets/enemies/enemy_boss_bear.png",
       diffLabel: "20 波 · 霜雪防線", cols: 6, rows: 10, drumCount: 2,
       special: { mud: ["1,3","3,7"], bush: ["4,2"], drum: [] },
       rewards: {
@@ -522,7 +522,7 @@ window.SHIN_DATA = (function () {
       }
     },
     {
-      id: "wuzhang_6", name: "第六章・五丈原犬村終戰", shortName: "終戰 6×10", biome: "demon", bossName: "五丈魔罐龍王", bossImg: "assets/enemies/enemy_boss_dragon.png",
+      id: "wuzhang_6", bannerImg: "assets/ui/banner_ch6.jpg", name: "第六章・五丈原犬村終戰", shortName: "終戰 6×10", biome: "demon", bossName: "五丈魔罐龍王", bossImg: "assets/enemies/enemy_boss_dragon.png",
       diffLabel: "20 波 · 終局護村", cols: 6, rows: 10, drumCount: 2,
       special: { mud: ["3,3","2,5"], bush: ["0,2","5,4"], drum: [] },
       rewards: {

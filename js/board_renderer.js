@@ -636,10 +636,10 @@ window.SHIN_BOARD_GFX = (function () {
         ctx.fillText(txtL, bxS + bwS / 2, byS + 8.5);
       }
 
-      // 底部暖胡桃木等級牌 ＋ 魔氣條
-      ctx.fillStyle = "rgba(56, 40, 24, 0.92)";
-      rrect(ctx, ux - rad, uy + rad * 0.40, rad * 2, 12, 5); ctx.fill();
-      ctx.strokeStyle = "rgba(234, 185, 85, 0.48)"; ctx.lineWidth = 0.9; ctx.stroke();
+      // 底部三國鎏金胡桃等級牌 ＋ 魔氣條
+      ctx.fillStyle = "rgba(38, 27, 18, 0.94)";
+      rrect(ctx, ux - rad, uy + rad * 0.40, rad * 2, 12.5, 5); ctx.fill();
+      ctx.strokeStyle = "rgba(216, 172, 92, 0.72)"; ctx.lineWidth = 1.1; ctx.stroke();
       ctx.fillStyle = u.demon ? "#ff9fb2" : ((u.rage || 0) >= 100 ? "#ffdf70" : "#ffe699");
       ctx.font = "900 9px sans-serif"; ctx.textAlign = "center";
       ctx.fillText((u.demon ? "🩸" : ((u.rage || 0) >= 100 ? "⚡" : "")) + "Lv." + (u.lv || 1), ux, uy + rad * 0.40 + 9.2);

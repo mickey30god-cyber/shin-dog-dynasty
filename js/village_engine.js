@@ -305,9 +305,9 @@ window.SHIN_VILLAGE = (function () {
 
       // 底部建築暖胡桃木雕牌（取代死黑條）
       const lvTag = lv >= 3 ? `👑Lv.${lv}` : (lv === 2 ? `★Lv.${lv}` : `Lv.${lv}`);
-      ctx.fillStyle = isSlacking ? "rgba(112, 32, 24, 0.92)" : (lv >= 3 ? "rgba(74, 50, 20, 0.92)" : "rgba(60, 43, 27, 0.90)");
+      ctx.fillStyle = isSlacking ? "rgba(108, 28, 20, 0.94)" : (lv >= 3 ? "rgba(68, 46, 18, 0.95)" : "rgba(42, 30, 20, 0.92)");
       ctx.fillRect(bx + 2, by + bh - 15, bw - 4, 14);
-      ctx.strokeStyle = isSlacking ? "rgba(255, 138, 118, 0.65)" : "rgba(234, 185, 85, 0.52)";
+      ctx.strokeStyle = isSlacking ? "rgba(255, 138, 118, 0.78)" : "rgba(214, 170, 90, 0.72)";
       ctx.lineWidth = 1;
       ctx.strokeRect(bx + 2.5, by + bh - 14.5, bw - 5, 13);
       ctx.fillStyle = isSlacking ? "#ffd2c6" : (lv >= 3 ? "#ffe88a" : "#fff4d6");

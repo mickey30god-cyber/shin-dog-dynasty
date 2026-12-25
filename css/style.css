@@ -1474,3 +1474,352 @@ html, body {
 .eqIconThumb img { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.65)); }
 .eqIconThumb.sm { width: 32px; height: 32px; flex: 0 0 32px; border-radius: 8px; font-size: 16px; }
 .eqIconThumb.sm img { width: 28px; height: 28px; }
+
+/* ==================== v0.4.2 全站 3A 鎏金雕花 × 深胡桃木 × 翡翠墨玉 旗艦視覺規範 ==================== */
+:root {
+  --walnut-top: #302319;
+  --walnut-bot: #1e1610;
+  --jade-top: #1d4436;
+  --jade-bot: #112a21;
+  --gold-hi: #f5d88e;
+  --gold-mid: #c89b4b;
+  --gold-lo: #7a5824;
+  --ink: #faf2e2;
+  --muted: #cfc1a8;
+}
+
+/* 1. 全站彈窗、首頁主卡、劇情框、招將櫃：統一 4 角古風雲紋鎏金雕花＋雙金框胡桃木底！ */
+.modalSheet, .storyCard {
+  position: relative !important;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Cpath d='M2 32V6a4 4 0 0 1 4-4h26M6 26V8a2 2 0 0 1 2-2h18M6 14h6a2 2 0 0 0 2-2V6' fill='none' stroke='%23d4a957' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='10' r='2' fill='%23f3d384'/%3E%3C/svg%3E") left 5px top 5px / 28px 28px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Cg transform='scale(-1,1) translate(-34,0)'%3E%3Cpath d='M2 32V6a4 4 0 0 1 4-4h26M6 26V8a2 2 0 0 1 2-2h18M6 14h6a2 2 0 0 0 2-2V6' fill='none' stroke='%23d4a957' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='10' r='2' fill='%23f3d384'/%3E%3C/g%3E%3C/svg%3E") right 5px top 5px / 28px 28px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Cg transform='scale(1,-1) translate(0,-34)'%3E%3Cpath d='M2 32V6a4 4 0 0 1 4-4h26M6 26V8a2 2 0 0 1 2-2h18M6 14h6a2 2 0 0 0 2-2V6' fill='none' stroke='%23d4a957' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='10' r='2' fill='%23f3d384'/%3E%3C/g%3E%3C/svg%3E") left 5px bottom 5px / 28px 28px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Cg transform='scale(-1,-1) translate(-34,-34)'%3E%3Cpath d='M2 32V6a4 4 0 0 1 4-4h26M6 26V8a2 2 0 0 1 2-2h18M6 14h6a2 2 0 0 0 2-2V6' fill='none' stroke='%23d4a957' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='10' r='2' fill='%23f3d384'/%3E%3C/g%3E%3C/svg%3E") right 5px bottom 5px / 28px 28px no-repeat,
+    linear-gradient(180deg, #2d2118 0%, #1d150f 100%) !important;
+  border: 2px solid #c99c4d !important;
+  box-shadow:
+    0 24px 64px rgba(8, 5, 3, 0.84),
+    inset 0 0 0 1px rgba(245, 216, 142, 0.22),
+    inset 0 0 0 5px rgba(24, 17, 12, 0.55) !important;
+  border-radius: 16px !important;
+}
+.modalHead, .storyTopBar {
+  background:
+    repeating-linear-gradient(135deg, rgba(245, 216, 142, 0.04) 0 6px, transparent 6px 14px),
+    linear-gradient(180deg, #214a3b 0%, #133025 100%) !important;
+  border-bottom: 1.8px solid #c99c4d !important;
+  box-shadow: inset 0 -1px 0 rgba(0,0,0,0.5), inset 0 1px 0 rgba(255, 240, 198, 0.25) !important;
+  padding: 11px 14px !important;
+}
+.modalHead strong {
+  font-size: 16.5px !important;
+  letter-spacing: 0.6px;
+  color: #f7e4ad !important;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.72);
+}
+#btnCloseModal {
+  width: 34px !important; height: 34px !important; border-radius: 50% !important;
+  background: radial-gradient(circle at 35% 30%, #63492c, #312314) !important;
+  border: 1.8px solid #d4a855 !important; color: #f7e4ad !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,244,210,0.35) !important;
+  font-size: 15px !important; font-weight: 900 !important;
+}
+.modalBody {
+  padding: 12px 13px 16px !important;
+  color: #faf2e2 !important;
+}
+
+/* 2. 首頁主卡與按鈕：統一胡桃金框雕花＋玉石紅銅立體大鈕 */
+.titleCard {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Cg transform='scale(1,-1) translate(0,-34)'%3E%3Cpath d='M2 32V6a4 4 0 0 1 4-4h26M6 26V8a2 2 0 0 1 2-2h18M6 14h6a2 2 0 0 0 2-2V6' fill='none' stroke='%23d4a957' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='10' r='2' fill='%23f3d384'/%3E%3C/g%3E%3C/svg%3E") left 6px bottom 6px / 26px 26px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Cg transform='scale(-1,-1) translate(-34,-34)'%3E%3Cpath d='M2 32V6a4 4 0 0 1 4-4h26M6 26V8a2 2 0 0 1 2-2h18M6 14h6a2 2 0 0 0 2-2V6' fill='none' stroke='%23d4a957' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='10' r='2' fill='%23f3d384'/%3E%3C/g%3E%3C/svg%3E") right 6px bottom 6px / 26px 26px no-repeat,
+    linear-gradient(180deg, rgba(46, 34, 24, 0.88) 0%, rgba(28, 20, 14, 0.95) 100%) !important;
+  border: 2px solid #cfa252 !important;
+  box-shadow: 0 24px 60px rgba(10, 6, 3, 0.76), inset 0 0 0 1px rgba(245, 216, 142, 0.28) !important;
+}
+.heroModeBtn {
+  border: 1.6px solid #c99c4d !important;
+  box-shadow: 0 5px 0 #140e09, inset 0 0 0 1px rgba(255, 242, 198, 0.22) !important;
+}
+.heroModeBtn.jade { background: linear-gradient(180deg, #27664e 0%, #163d2e 100%) !important; border-color: #7ee8be !important; }
+.heroModeBtn.teal { background: linear-gradient(180deg, #22546e 0%, #133242 100%) !important; border-color: #7ecff0 !important; }
+.heroModeBtn.crimson { background: linear-gradient(180deg, #822b20 0%, #4d1710 100%) !important; border-color: #f0957f !important; }
+.heroModeBtn.amber { background: linear-gradient(180deg, #6e4e21 0%, #422d11 100%) !important; border-color: #f2c86b !important; }
+
+/* 3. 全站內嵌卡片：雙線金邊胡桃木牌（鍛造/培養/主公府/百科/開發者/結算全套用） */
+.cardPanel, .devCard, .glossCard, .setRow, .garrisonBar, .resultMvpCard, .resultLootBig, .bShopCard {
+  background: linear-gradient(180deg, #33261b 0%, #241a12 100%) !important;
+  border: 1.4px solid #a8803f !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42), inset 0 0 0 1px rgba(245, 216, 142, 0.14) !important;
+  border-radius: 11px !important;
+  color: #faf2e2 !important;
+}
+.ongoingCard {
+  background: linear-gradient(180deg, #1b4234 0%, #112b22 100%) !important;
+  border-color: #76e8b8 !important;
+}
+
+/* 4. 戰場＆犬村頂部翡翠金邊列 ＋ 底部胡桃金框操作台 */
+.topCompactBar {
+  background:
+    repeating-linear-gradient(135deg, rgba(245, 216, 142, 0.03) 0 6px, transparent 6px 14px),
+    linear-gradient(180deg, #1f4537 0%, #122b22 100%) !important;
+  border-bottom: 1.8px solid #c99c4d !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.48) !important;
+}
+.elemStripBar {
+  background: linear-gradient(180deg, #2b2016 0%, #1e1610 100%) !important;
+  border-bottom: 1.2px solid rgba(201, 156, 77, 0.48) !important;
+}
+.topCompactBar .statPill {
+  background: linear-gradient(180deg, #3b2c1e, #241a12) !important;
+  border: 1.2px solid rgba(212, 169, 87, 0.65) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 198, 0.16) !important;
+}
+.topRightControls .ctlIconBtn, .topRightControls .ctlPillBtn {
+  background: linear-gradient(180deg, #423121, #291e14) !important;
+  border: 1.3px solid #c89b4b !important;
+  color: #fae8be !important;
+}
+.topRightControls .ctlPillBtn.on {
+  background: linear-gradient(180deg, #28a66c, #156640) !important;
+  border-color: #8cffc9 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 12px rgba(48, 224, 142, 0.55) !important;
+}
+.marchDock, .villageDock {
+  background: linear-gradient(180deg, #2e2218 0%, #1c140e 100%) !important;
+  border-top: 2px solid #c99c4d !important;
+  box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.55) !important;
+}
+.unitDockBar {
+  background: linear-gradient(180deg, #33251a 0%, #1f160f 100%) !important;
+  border-top: 2px solid #e0b356 !important;
+}
+.gridPopover, .buildDrawer {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Cpath d='M2 32V6a4 4 0 0 1 4-4h26M6 26V8a2 2 0 0 1 2-2h18M6 14h6a2 2 0 0 0 2-2V6' fill='none' stroke='%23d4a957' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='10' r='2' fill='%23f3d384'/%3E%3C/svg%3E") left 4px top 4px / 20px 20px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Cg transform='scale(-1,1) translate(-34,0)'%3E%3Cpath d='M2 32V6a4 4 0 0 1 4-4h26M6 26V8a2 2 0 0 1 2-2h18M6 14h6a2 2 0 0 0 2-2V6' fill='none' stroke='%23d4a957' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='10' r='2' fill='%23f3d384'/%3E%3C/g%3E%3C/svg%3E") right 4px top 4px / 20px 20px no-repeat,
+    linear-gradient(180deg, #2e2218 0%, #1c140e 100%) !important;
+  border: 2px solid #d4a855 !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.82), inset 0 0 0 1px rgba(245, 216, 142, 0.2) !important;
+}
+.vDockBtn {
+  background: linear-gradient(180deg, #3b2c1e 0%, #241a12 100%) !important;
+  border: 1.4px solid #b58b44 !important;
+  box-shadow: 0 3px 0 #120c08, inset 0 1px 0 rgba(255, 240, 198, 0.18) !important;
+}
+.vDockBtn.amber { background: linear-gradient(180deg, #755120 0%, #462f10 100%) !important; border-color: #f0c260 !important; }
+.vDockBtn.jade { background: linear-gradient(180deg, #245c46 0%, #143829 100%) !important; border-color: #78e8ba !important; }
+.dockWaveBtn {
+  background: linear-gradient(180deg, #26694f 0%, #143d2d 100%) !important;
+  border: 1.8px solid #d4a855 !important;
+  box-shadow: 0 4px 0 #0d2119, inset 0 0 0 1px rgba(255, 244, 200, 0.25) !important;
+}
+
+/* 5. 全站統一樣式按鈕（mBtn / subTabBtn / devNavBtn / buildTabBtn） */
+.mBtn {
+  border: 1.4px solid #b88e46 !important;
+  background: linear-gradient(180deg, #473524, #2c2015) !important;
+  color: #faf0d7 !important;
+  box-shadow: 0 2px 0 #120c08, inset 0 1px 0 rgba(255, 244, 210, 0.18) !important;
+}
+.mBtn.jade { background: linear-gradient(180deg, #266b50, #15402f) !important; border-color: #7ee8be !important; color: #fff !important; }
+.mBtn.amber { background: linear-gradient(180deg, #875d22, #523610) !important; border-color: #f5cd70 !important; color: #fff8e0 !important; }
+.mBtn.danger { background: linear-gradient(180deg, #8f2d21, #541710) !important; border-color: #ff9a8a !important; color: #fff !important; }
+.mBtn.purple { background: linear-gradient(180deg, #5c338a, #361b54) !important; border-color: #cfa0ff !important; color: #fff !important; }
+
+/* 6. 選國・選難度・選關卡 1:1 3A 旗艦元件（嚴格對應參考稿設計語彙！） */
+.secStepHead {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 6px 0 7px; flex-wrap: wrap;
+}
+.secStepTitle {
+  font-size: 14px; font-weight: 900; color: #f7e4b2;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.72);
+}
+
+/* 第一步：三國古風掛軸錦旗（含頂部木軸金頭＋內嵌雙金框＋右下亮勾） */
+.facPickGrid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 12px;
+}
+.facBanner {
+  position: relative; padding: 10px 6px 8px !important; border-radius: 6px 6px 10px 10px !important;
+  overflow: visible !important; text-align: center;
+  border: 1.6px solid #a8803f !important;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55) !important;
+}
+.facRod {
+  position: absolute; top: -4px; left: -3px; right: -3px; height: 6px; border-radius: 999px;
+  background: linear-gradient(180deg, #e5bf6e, #7c5824);
+  border: 1px solid #4a3110;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.65);
+}
+.facBannerInner {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 4px 3px 2px; border-radius: 6px;
+  border: 1px solid rgba(245, 216, 142, 0.25);
+}
+.facBanner b { font-size: 14.5px; color: #fff5da; text-shadow: 0 1px 3px rgba(0,0,0,0.75); }
+.facBanner small { font-size: 10.8px; color: #dfd4be; line-height: 1.32; }
+.facBanner.shu { background: linear-gradient(180deg, #1d573d 0%, #103323 100%) !important; }
+.facBanner.wei { background: linear-gradient(180deg, #1d3c63 0%, #10233c 100%) !important; }
+.facBanner.wu  { background: linear-gradient(180deg, #69231a 0%, #3d120d 100%) !important; }
+.facBanner.active {
+  border: 2px solid #f7d982 !important;
+  transform: translateY(-1px);
+  box-shadow: 0 0 16px rgba(245, 208, 108, 0.42), 0 6px 14px rgba(0, 0, 0, 0.65) !important;
+}
+.facBanner.active::after {
+  content: "✓"; position: absolute; right: 5px; bottom: 4px; top: auto !important;
+  width: 19px; height: 19px; border-radius: 50%;
+  background: rgba(14, 34, 24, 0.92); border: 1.4px solid #80ffc4; color: #80ffc4;
+  font-size: 12px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center;
+}
+
+/* 精銳出戰名單內嵌翡翠木櫃 ＋ 4欄武將微縮銘牌（左圓頭像＋中姓名＋右發光屬性圖示！） */
+.squadCabinet {
+  background: linear-gradient(180deg, #1c312a 0%, #14241f 100%);
+  border: 1.6px solid #4d7e6b;
+  box-shadow: inset 0 0 0 1px rgba(245, 216, 142, 0.22), 0 5px 14px rgba(0, 0, 0, 0.45);
+  border-radius: 12px; padding: 10px; margin-bottom: 10px;
+}
+.btnTealCarved {
+  padding: 5px 11px; border-radius: 8px; font-size: 12.5px; font-weight: 900; color: #f6efe0;
+  background: linear-gradient(180deg, #2b6d66, #184440);
+  border: 1.5px solid #82d9ce;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.28);
+}
+.btnBronzeCarved {
+  padding: 5px 11px; border-radius: 8px; font-size: 12px; font-weight: 900; color: #f7e4b2;
+  background: linear-gradient(180deg, #543e25, #342515);
+  border: 1.4px solid #cfa252;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,244,210,0.2);
+}
+.squadMiniGrid {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 7px;
+}
+@media (max-width: 360px) { .squadMiniGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.sqHeroChip {
+  display: flex; align-items: center; justify-content: space-between; gap: 2px;
+  padding: 3px 4px 3px 3px; border-radius: 7px; overflow: hidden;
+  border: 1.2px solid rgba(212, 170, 90, 0.65);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 2px 5px rgba(0,0,0,0.45);
+}
+.sqHeroChip.el-fire    { background: linear-gradient(90deg, #4a1c14 0%, #8f2d14 70%, #e06122 100%); }
+.sqHeroChip.el-ice     { background: linear-gradient(90deg, #132e42 0%, #1c587a 70%, #44b5e0 100%); }
+.sqHeroChip.el-wind    { background: linear-gradient(90deg, #133828 0%, #1f6647 70%, #48b885 100%); }
+.sqHeroChip.el-earth   { background: linear-gradient(90deg, #3b2a17 0%, #6b4b24 70%, #b5843c 100%); }
+.sqHeroChip.el-thunder { background: linear-gradient(90deg, #271945 0%, #4a2a85 70%, #985ce6 100%); }
+.sqHeroChip.el-light   { background: linear-gradient(90deg, #423415 0%, #7a5e20 70%, #dbb044 100%); }
+.sqHeroAv {
+  width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; overflow: hidden;
+  border: 1.3px solid #f0c869; background: #1d1610; display: inline-flex; align-items: center; justify-content: center;
+}
+.sqHeroAv.sm { width: 20px; height: 20px; flex: 0 0 20px; }
+.sqHeroAv img { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+.sqHeroName {
+  font-size: 11px; font-weight: 900; color: #fff9ea; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.88); flex: 1; text-align: center;
+}
+.sqHeroEl { font-size: 11.5px; line-height: 1; filter: drop-shadow(0 0 3px rgba(0,0,0,0.8)); flex: 0 0 auto; }
+
+/* 真正可滑動發光的「連續出波」開關膠囊 */
+.toggleSwitchPill {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 4px 6px 4px 10px; border-radius: 999px;
+  background: linear-gradient(180deg, #36281c, #241a12);
+  border: 1.4px solid #a8803f; color: #dfd4be; font-size: 11.5px; font-weight: 900;
+}
+.toggleSwitchPill.on {
+  background: linear-gradient(180deg, #1b523c, #103325);
+  border-color: #7df0be; color: #eafff4;
+  box-shadow: 0 0 12px rgba(68, 224, 152, 0.35);
+}
+.tsTrack {
+  width: 30px; height: 16px; border-radius: 999px; position: relative;
+  background: #4a3c2d; border: 1px solid rgba(255,255,255,0.22); transition: background 0.2s;
+}
+.toggleSwitchPill.on .tsTrack { background: #36d687; border-color: #b8ffdc; }
+.tsThumb {
+  position: absolute; top: 1px; left: 2px; width: 12px; height: 12px; border-radius: 50%;
+  background: #fff7e0; box-shadow: 0 1px 3px rgba(0,0,0,0.6); transition: transform 0.2s;
+}
+.toggleSwitchPill.on .tsThumb { transform: translateX(13px); background: #ffffff; }
+
+/* 第二步：2×2 切角雙金框胡桃木難度銘牌 */
+.diffPickGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 4px 0 10px; }
+.diffPickBtn {
+  position: relative; padding: 9px 10px !important; border-radius: 10px !important; text-align: left;
+  background: linear-gradient(180deg, #382a1d 0%, #241a12 100%) !important;
+  border: 1.5px solid #96723b !important;
+  box-shadow: inset 0 0 0 1px rgba(245, 216, 142, 0.14), 0 4px 10px rgba(0,0,0,0.42) !important;
+  color: #efe4ce !important;
+}
+.diffPickBtn b { font-size: 13.5px; color: #fae7b4; margin-bottom: 3px; }
+.diffPickBtn small { font-size: 11px; color: #cfc2aa; line-height: 1.38; display: block; }
+.diffPickBtn.active {
+  background: linear-gradient(160deg, #5e4420 0%, #3a2710 100%) !important;
+  border: 2px solid #f5cf72 !important;
+  box-shadow: 0 0 14px rgba(242, 198, 84, 0.42), inset 0 0 0 1px rgba(255, 245, 200, 0.3) !important;
+}
+.diffPickBtn.active::after {
+  content: "✓"; position: absolute; right: 7px; bottom: 6px; top: auto !important;
+  width: 19px; height: 19px; border-radius: 50%;
+  background: rgba(58, 39, 12, 0.92); border: 1.4px solid #ffe47a; color: #ffe47a;
+  font-size: 12px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center;
+}
+
+/* 第三步：水墨風景橫幅關卡卡 ＋ 盤龍雕花「蜀國出征」翡翠金邊主按鈕 */
+.stageScenicCard {
+  position: relative; border-radius: 12px; overflow: hidden; margin-bottom: 10px;
+  background-color: #261b13; background-size: cover; background-position: right center;
+  border: 1.6px solid #c4984c;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.52), inset 0 0 0 1px rgba(245, 216, 142, 0.22);
+}
+.stageScenicBody {
+  padding: 10px 11px 11px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.stageTitleLine {
+  display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+  font-size: 15px; color: #fff4d8; text-shadow: 0 2px 4px rgba(0,0,0,0.85);
+}
+.stageMetaLine {
+  font-size: 12px; color: #e2d5bc; display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.85);
+}
+.stageBossRow {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 12.5px; font-weight: 900; color: #ffd4b8;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+}
+.bossMiniAv {
+  width: 28px; height: 28px; border-radius: 50%; overflow: hidden;
+  border: 1.5px solid #e68a6a; background: #261212;
+  display: inline-flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.7);
+}
+.bossMiniAv img { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+.stageGoWrap { margin-top: 3px; display: flex; justify-content: center; }
+.btnDragonGo {
+  position: relative; width: 100%; max-width: 260px; padding: 9px 18px; border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 10px;
+  font-size: 15.5px; font-weight: 900; letter-spacing: 1px; color: #fff8e2;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.78);
+  background: linear-gradient(180deg, #2d7a5e 0%, #194d3a 55%, #12382a 100%);
+  border: 2px solid #e0b660;
+  box-shadow: 0 4px 0 #0c2119, 0 8px 18px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 248, 214, 0.45);
+}
+.btnDragonGo::before {
+  content: ""; position: absolute; right: 16px; top: -12px; width: 52px; height: 20px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='58' height='22' viewBox='0 0 58 22'%3E%3Cpath d='M4 18 C14 14 18 6 28 8 C35 9 39 3 47 5 C43 9 49 11 54 9 C48 15 41 14 34 16 C25 18 16 17 4 18 Z' fill='%23e8c06c' stroke='%23634014' stroke-width='1.1'/%3E%3Ccircle cx='44' cy='7.5' r='1.3' fill='%23fff6cc'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.btnDragonGo:active { transform: translateY(2px); box-shadow: 0 2px 0 #0c2119; }
+.btnDragonGo.purple {
+  background: linear-gradient(180deg, #6b3c9e 0%, #3d1f61 100%);
+  border-color: #d9a8ff;
+}
+.dgDiamond { font-size: 10px; color: #f5d88e; opacity: 0.9; }

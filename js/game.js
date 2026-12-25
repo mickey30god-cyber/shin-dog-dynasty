@@ -68,7 +68,7 @@
         heroId: hid, x: 10.8 + (i % 6) * 1.75, y: 15.2 + Math.floor(i / 6) * 1.8, vx: (i % 2 ? 0.55 : -0.55),
         fightTimer: 0, demonAfterglow: 0
       })),
-      villageLogs: ["歡迎來到《真•犬國無雙》v0.4.1！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
+      villageLogs: ["歡迎來到《真•犬國無雙》v0.4.2！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
       daySec: 70,
       talents: {}
     };
@@ -561,53 +561,78 @@
     const curSt = activeStage();
     const curFac = D.FACTIONS[save.faction] || D.FACTIONS.shu;
     const curDiff = activeDifficulty();
+    const sqIds = getActiveSquadIds();
+    const facShortName = curFac.seal + "國出征";
 
     const html = `
       ${hasOngoing ? `
-        <div class="cardPanel" style="border-color:#80f0bd;background:rgba(38,110,76,0.22)">
+        <div class="cardPanel ongoingCard">
           <div class="cardRow">
-            <div><b>⚔️ 繼續目前戰局：${curSt.name}</b><br><small>勢力：${curFac.name}｜難度：${curDiff.ico}${curDiff.name}｜W${playerBoard.wave}/20・❤️${playerBoard.hp}</small></div>
+            <div>
+              <b style="color:#96ffd0">⚔️ 繼續目前戰局：${curSt.name}</b><br>
+              <small style="color:#d6cbb5">勢力：${curFac.name}｜難度：${curDiff.ico}${curDiff.name}｜W${playerBoard.wave}/20・❤️${playerBoard.hp}</small>
+            </div>
             <button id="btnResumeMarch" class="mBtn jade" type="button">繼續出征 ▶</button>
           </div>
         </div>
       ` : ""}
 
-      <div style="font-weight:900;color:#ffe084;margin:4px 0 2px;font-size:14px">🚩 第一步：選擇本場出戰國家（鎖定本國10將＋4客卿，絕不全開！）</div>
+      <div class="secStepHead">
+        <span class="secStepTitle">🚩 第一步：選擇本場出戰國家（鎖定本國10將＋4客卿，絕不全開！）</span>
+      </div>
       <div class="facPickGrid">
         ${Object.values(D.FACTIONS).map(f => `
-          <button class="facPickBtn ${f.id} ${save.faction === f.id ? "active" : ""}" data-pick-fac="${f.id}" type="button">
-            <b>${f.seal}・${f.name}</b>
-            <small>${f.desc}</small>
+          <button class="facPickBtn facBanner ${f.id} ${save.faction === f.id ? "active" : ""}" data-pick-fac="${f.id}" type="button">
+            <span class="facRod" aria-hidden="true"></span>
+            <span class="facBannerInner">
+              <b>${f.seal}・${f.name}</b>
+              <small>${f.desc}</small>
+            </span>
           </button>
         `).join("")}
       </div>
 
-      <div class="cardPanel" style="border-color:#74f2b8;margin-bottom:8px">
-        <div class="cardRow">
+      <div class="squadCabinet">
+        <div class="cardRow" style="margin-bottom:5px">
           <div>
-            <b>🎴 精銳出戰名單（${getActiveSquadIds().length}/${maxDeployCap()} 席）</b><br>
-            <small style="color:#bfb49d">戰場只顯示所選精銳，選項精簡免捲動，集中資金升等！</small>
+            <b style="font-size:14px;color:#f7e2a8">🎖️ 精銳出戰名單 (${sqIds.length}/${maxDeployCap()} 席)</b><br>
+            <small style="color:#c8bfa9">戰場只顯示所選精銳，選項精簡免捲動，集中資金升等！</small>
           </div>
-          <button id="btnToggleSquadEdit" class="mBtn jade" type="button">✏️ 調整編隊</button>
+          <button id="btnToggleSquadEdit" class="btnTealCarved" type="button">🔧 調整編隊</button>
         </div>
-        <div id="squadPreviewRow" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px">
-          ${getActiveSquadIds().map(id => {
+        <div id="squadPreviewRow" class="squadMiniGrid">
+          ${sqIds.map(id => {
             const hh = D.heroes.find(x => x.id === id);
-            return hh ? `<span class="bondChip">${D.ELEMENTS[hh.elem].ico}${hh.name}</span>` : "";
+            if (!hh) return "";
+            const el = D.ELEMENTS[hh.elem] || D.ELEMENTS.wind;
+            return `<div class="sqHeroChip el-${hh.elem}">
+              <span class="sqHeroAv"><img src="${hh.imgBattle}" alt="${hh.name}" onerror="this.style.display='none'"></span>
+              <span class="sqHeroName">${hh.name}</span>
+              <span class="sqHeroEl">${el.ico}</span>
+            </div>`;
           }).join("")}
         </div>
         <div id="squadEditGrid" class="squadChipGrid hidden">
           ${D.heroes.filter(h => h.faction === curFac.id || h.faction === "neutral").map(h => {
-            const on = getActiveSquadIds().includes(h.id);
+            const on = sqIds.includes(h.id);
             return `<button class="squadPickBtn ${on ? "on" : ""}" data-sq-id="${h.id}" type="button">
-              <span>${D.ELEMENTS[h.elem].ico} ${h.name} <small style="color:#aaa">(${h.role})</small></span>
+              <span style="display:flex;align-items:center;gap:5px">
+                <span class="sqHeroAv sm"><img src="${h.imgBattle}" alt="${h.name}" onerror="this.style.display='none'"></span>
+                <span>${D.ELEMENTS[h.elem].ico} ${h.name} <small style="color:#b8ad96">(${h.role})</small></span>
+              </span>
               <span>${on ? "✅" : "＋"}</span>
             </button>`;
           }).join("")}
         </div>
       </div>
 
-      <div style="font-weight:900;color:#ffe084;margin:6px 0 2px;font-size:14px">🔥 第二步：選擇戰役難度</div>
+      <div class="secStepHead" style="margin-top:10px">
+        <span class="secStepTitle">🔥 第二步：選擇戰役難度</span>
+        <button id="btnModalAutoWave" class="toggleSwitchPill ${save.autoWave ? "on" : ""}" type="button">
+          <span class="tsTxt">🔁 連續出波：${save.autoWave ? "開" : "關"}</span>
+          <span class="tsTrack"><span class="tsThumb"></span></span>
+        </button>
+      </div>
       <div class="diffPickGrid">
         ${D.DIFFICULTIES.map(d => `
           <button class="diffPickBtn ${save.diffId === d.id ? "active" : ""}" data-pick-diff="${d.id}" type="button">
@@ -617,31 +642,44 @@
         `).join("")}
       </div>
 
-      <div class="cardRow" style="margin:8px 0 4px"><span style="font-weight:900;color:#ffe084;font-size:14px">🗺️ 第三步：選擇戰役關卡（逐章通關解鎖）</span><button id="btnOpenStoryArc" class="mBtn amber" type="button">📜 劇情回顧</button></div>
+      <div class="secStepHead" style="margin-top:10px">
+        <span class="secStepTitle">🗺️ 第三步：選擇戰役關卡（逐章通關解鎖）</span>
+        <button id="btnOpenStoryArc" class="btnBronzeCarved" type="button">📜 劇情回顧</button>
+      </div>
       ${D.stages.map((st, idx) => {
         const cleared = !!save.clearedStages[st.id];
         const unlocked = idx === 0 || !!save.clearedStages[D.stages[idx - 1].id] || devUnlocked;
         const elems = [...new Set(st.waves.slice(0, 5).map(w => w.elem))].map(e => D.elemBadgeHtml(e)).join(" ");
-        return `<div class="cardPanel ${unlocked ? "" : "stageLocked"}">
-          <div class="cardRow">
-            <div>
-              <b>${st.name}</b> ${cleared ? `<span class="equippedTag">✅已通關</span>` : (!unlocked ? `<span class="recBadge">🔒需先通關前章</span>` : "")}<br>
-              <small style="color:#b6aa92">${st.diffLabel}｜主要屬性：${elems}</small>
+        const bgUrl = st.bannerImg || "assets/ui/banner_ch1.jpg";
+        const bossImg = st.bossImg || "assets/enemies/enemy_boss_bull.png";
+        const bossName = st.bossName || "魔罐牛魔王";
+        return `<div class="stageScenicCard ${unlocked ? "" : "stageLocked"}" style="background-image:url('${bgUrl}')">
+          <div class="stageScenicBody">
+            <div class="stageTitleLine">
+              <b>${st.name}</b>
+              ${cleared ? `<span class="equippedTag">✅已通關</span>` : (!unlocked ? `<span class="recBadge">🔒需先通關前章</span>` : "")}
             </div>
-            ${unlocked
-              ? `<button class="mBtn jade" data-go-stage="${idx}" type="button">${curFac.seal}國出征 ▶</button>`
-              : `<button class="mBtn poor" type="button" disabled>🔒 未解鎖</button>`}
+            <div class="stageMetaLine">${st.diffLabel} ｜ 主要屬性：${elems}</div>
+            <div class="stageBossRow">
+              <span class="bossMiniAv"><img src="${bossImg}" alt="${bossName}" onerror="this.style.display='none'"></span>
+              <span>${bossName} (Boss)</span>
+            </div>
+            <div class="stageGoWrap">
+              ${unlocked
+                ? `<button class="btnDragonGo" data-go-stage="${idx}" type="button"><span class="dgDiamond">◆</span><span>${facShortName} ▶</span><span class="dgDiamond">◆</span></button>`
+                : `<button class="mBtn poor" style="width:100%" type="button" disabled>🔒 需先通關前章解鎖</button>`}
+            </div>
           </div>
         </div>`;
       }).join("")}
 
-      <div class="cardPanel" style="border-color:#c48aff;background:rgba(82,41,148,0.18)">
-        <div class="cardRow">
-          <div>
-            <b>🎲 隨機演武秘境（多地貌×隨機地形格）</b><br>
-            <small style="color:#d6c8eb">隨機抽 6 種水墨地板＋草叢／泥濘／戰鼓，玩膩固定章節隨時開局！</small>
+      <div class="stageScenicCard randomScenicCard" style="background-image:url('assets/ui/banner_ch6.jpg')">
+        <div class="stageScenicBody">
+          <div class="stageTitleLine"><b>🎲 隨機演武秘境（多地貌×隨機地形格）</b></div>
+          <div class="stageMetaLine" style="color:#e5d8f7">隨機抽 6 種水墨地板＋前線草叢／泥濘／隨機戰鼓，玩膩固定章節隨時開局！</div>
+          <div class="stageGoWrap">
+            <button id="btnGoRandomStage" class="btnDragonGo purple" type="button"><span class="dgDiamond">◆</span><span>🎲 開啟隨機秘境 ▶</span><span class="dgDiamond">◆</span></button>
           </div>
-          <button id="btnGoRandomStage" class="mBtn purple" type="button">🎲 開隨機圖</button>
         </div>
       </div>
     `;
@@ -650,6 +688,15 @@
       if (stArc) UI.onTap(stArc, openStoryArchiveModal);
       const resBtn = body.querySelector("#btnResumeMarch");
       if (resBtn) UI.onTap(resBtn, () => { UI.closeModal(); enterView("march", "solo", false); });
+
+      const mAw = body.querySelector("#btnModalAutoWave");
+      if (mAw) UI.onTap(mAw, () => {
+        save.autoWave = !save.autoWave;
+        persist();
+        renderHudAndDocks(true);
+        UI.toast(save.autoWave ? "🔁 已開啟連續出波！" : "⏸️ 已關閉連續出波");
+        openChapterSelectModal();
+      });
 
       body.querySelectorAll("[data-pick-fac]").forEach(btn => {
         UI.onTap(btn, () => {
@@ -2405,7 +2452,7 @@
 
     let bodySection = "";
     if (heroMgrTab === "stats") {
-      const hasCasualArt = ["guanyu", "zhaoyun", "zhuge", "lubu"].includes(h.id);
+      const hasCasualArt = ["guanyu", "zhaoyun", "zhuge", "lubu", "machao", "huangzhong", "liubei", "pangtong", "jiangwei", "weiyan", "caocao", "simayi", "guojia", "xiahoudun"].includes(h.id);
       if (heroMgrSkin === "casual" && !hasCasualArt) heroMgrSkin = "battle";
       const showSrc = heroMgrSkin === "demon" ? h.imgDemon : (heroMgrSkin === "casual" ? h.imgCasual : h.imgBattle);
       bodySection = `
