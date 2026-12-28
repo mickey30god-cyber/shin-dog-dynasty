@@ -1,6 +1,11 @@
 window.SHIN_NET = (function () {
-  const ROOM_PREFIX = "shindog-v45-room-";
-  const ALLOWED_TYPES = new Set(["hello", "snap", "wave_start", "pvp_monster", "coop_gold", "emote", "defeat", "victory", "ping", "pong", "bye"]);
+  const ROOM_PREFIX = "shindog-v46-room-";
+  const ALLOWED_TYPES = new Set([
+    "hello", "snap", "wave_start", "sync_cfg",
+    "pvp_monster", "coop_gold", "coop_share_gold", "coop_rally",
+    "coop_leak", "coop_heal", "coop_defeat",
+    "emote", "defeat", "victory", "ping", "pong", "bye"
+  ]);
 
   let peer = null;
   let conn = null;
@@ -8,7 +13,7 @@ window.SHIN_NET = (function () {
   let selfTabId = "tab_" + Math.random().toString(36).slice(2, 9);
   let hbTimer = null;
   let lastRxTs = 0;
-  let lastActionRxTs = { pvp_monster: 0, coop_gold: 0 };
+  let lastActionRxTs = { pvp_monster: 0, coop_gold: 0, coop_rally: 0, coop_share_gold: 0 };
 
   let state = {
     connected: false,
@@ -94,9 +99,37 @@ window.SHIN_NET = (function () {
     if (msg.type === "coop_gold") {
       const rawAmt = Number(msg.amt);
       if (!Number.isFinite(rawAmt) || rawAmt <= 0) { metrics.droppedCount++; return null; }
-      if (now - lastActionRxTs.coop_gold < 1800) { metrics.droppedCount++; return null; }
+      if (now - lastActionRxTs.coop_gold < 1500) { metrics.droppedCount++; return null; }
       lastActionRxTs.coop_gold = now;
       return { type: "coop_gold", amt: Math.max(10, Math.min(50, Math.round(rawAmt))) };
+    }
+    if (msg.type === "coop_share_gold") {
+      const rawAmt = Number(msg.amt);
+      if (!Number.isFinite(rawAmt) || rawAmt <= 0) { metrics.droppedCount++; return null; }
+      if (now - lastActionRxTs.coop_share_gold < 800) { metrics.droppedCount++; return null; }
+      lastActionRxTs.coop_share_gold = now;
+      return { type: "coop_share_gold", amt: Math.max(1, Math.min(8, Math.round(rawAmt))) };
+    }
+    if (msg.type === "coop_rally") {
+      if (now - lastActionRxTs.coop_rally < 2000) { metrics.droppedCount++; return null; }
+      lastActionRxTs.coop_rally = now;
+      return { type: "coop_rally" };
+    }
+    if (msg.type === "coop_leak") {
+      const dmg = Number(msg.dmg);
+      if (!Number.isFinite(dmg) || dmg <= 0) { metrics.droppedCount++; return null; }
+      const validElems = ["fire", "ice", "wind", "earth", "thunder"];
+      const elem = validElems.includes(msg.elem) ? msg.elem : "earth";
+      return { type: "coop_leak", dmg: Math.max(1, Math.min(5, Math.round(dmg))), elem };
+    }
+    if (msg.type === "coop_heal") {
+      const amt = Number(msg.amt);
+      if (!Number.isFinite(amt) || amt <= 0) { metrics.droppedCount++; return null; }
+      return { type: "coop_heal", amt: Math.max(1, Math.min(2, Math.round(amt))) };
+    }
+    if (msg.type === "sync_cfg") {
+      const spd = Number(msg.speedMul) === 2 ? 2 : 1;
+      return { type: "sync_cfg", speedMul: spd, autoWave: !!msg.autoWave };
     }
     if (msg.type === "pvp_monster") {
       if (now - lastActionRxTs.pvp_monster < 1800) { metrics.droppedCount++; return null; }
@@ -126,7 +159,7 @@ window.SHIN_NET = (function () {
     hbTimer = setInterval(() => {
       if (!state.connected) { stopHeartbeat(); return; }
       const silence = Date.now() - lastRxTs;
-      if (silence > 11000) {
+      if (silence > 12000) {
         disconnect(false, "偵測到對方連線逾時（已自動切回 AI 接管）");
         return;
       }
@@ -147,7 +180,7 @@ window.SHIN_NET = (function () {
     state.connected = false; state.transport = "none";
     state.isHost = false; state.roomCode = "";
     state.peerName = ""; state.rttMs = 0; state.peerDrums = null;
-    lastActionRxTs.pvp_monster = 0; lastActionRxTs.coop_gold = 0;
+    lastActionRxTs = { pvp_monster: 0, coop_gold: 0, coop_rally: 0, coop_share_gold: 0 };
     if (!silent && wasConn && typeof handlers.onDisconnect === "function") {
       handlers.onDisconnect(customReason || "已中斷好友連線（切回 AI 接管）");
     }
@@ -169,7 +202,7 @@ window.SHIN_NET = (function () {
       return;
     }
     if (msg.type === "bye") {
-      disconnect(false, "好友已主動離開房間（已自動切回 AI 接管）");
+      disconnect(false, "好友已離開房間（已自動切回 AI 接管）");
       return;
     }
     if (msg.type === "hello") {
@@ -215,7 +248,7 @@ window.SHIN_NET = (function () {
       state.transport = "webrtc";
       startHeartbeat();
       sendHello(myInfo);
-      emitStatus("✅ 跨機連線建立成功！正在同步章節與戰場...");
+      emitStatus("✅ 密碼配對成功！正在進入戰場...");
     });
     c.on("data", (msg) => handleIncomingPayload(msg, myInfo));
     c.on("close", () => {
@@ -226,26 +259,20 @@ window.SHIN_NET = (function () {
     });
   }
 
-  async function hostRoom(mode, myInfo) {
-    disconnect(true);
-    state.mode = mode;
-    state.isHost = true;
-    emitStatus("🌐 正在連線配對伺服器並建立房間...");
-    const PeerCtor = await loadPeerJsSdk();
-    const code = String(Math.floor(1000 + Math.random() * 9000));
-    state.roomCode = code;
+  function openPeerWithCode(code, mode, myInfo, PeerCtor) {
     return new Promise((resolve, reject) => {
       let settled = false;
       const p = new PeerCtor(ROOM_PREFIX + code, peerConfig());
       peer = p;
       const timer = setTimeout(() => {
-        if (!settled) { settled = true; disconnect(true); reject(new Error("建立房間逾時，請稍後再試")); }
+        if (!settled) { settled = true; disconnect(true); reject(new Error("產生密碼逾時，請檢查網路後再試一次")); }
       }, 12000);
       p.on("open", () => {
         clearTimeout(timer);
         if (!settled) {
           settled = true;
-          emitStatus(`🏠 跨機房間 #${code} 已開啟！等待好友加入...`);
+          state.roomCode = code;
+          emitStatus(`🔑 密碼 ${code} 已生效！請朋友輸入後自動連線開打`);
           resolve(code);
         }
       });
@@ -255,21 +282,44 @@ window.SHIN_NET = (function () {
       });
       p.on("error", (err) => {
         clearTimeout(timer);
-        const msg = (err && err.type === "unavailable-id") ? "房號剛好衝突，請再點一次建立" : ("連線失敗：" + (err && err.message ? err.message : "網路受限"));
-        emitStatus("⚠️ " + msg, true);
-        if (!settled) { settled = true; reject(new Error(msg)); }
+        if (!settled) {
+          settled = true;
+          try { p.destroy(); } catch (e) {}
+          const e = new Error(err && err.type === "unavailable-id" ? "COLLISION" : ("連線失敗：" + (err && err.message ? err.message : "網路受限")));
+          e.isCollision = !!(err && err.type === "unavailable-id");
+          reject(e);
+        }
       });
     });
   }
 
+  async function hostRoom(mode, myInfo) {
+    disconnect(true);
+    state.mode = mode;
+    state.isHost = true;
+    emitStatus("🔑 正在產生 4 碼連線密碼...");
+    const PeerCtor = await loadPeerJsSdk();
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const code = String(Math.floor(1000 + Math.random() * 9000));
+      try {
+        return await openPeerWithCode(code, mode, myInfo, PeerCtor);
+      } catch (err) {
+        if (err && err.isCollision && attempt < 2) continue;
+        emitStatus("⚠️ " + err.message, true);
+        throw err;
+      }
+    }
+    throw new Error("密碼產生失敗，請稍後再試");
+  }
+
   async function joinRoom(rawCode, mode, myInfo) {
-    const code = String(rawCode || "").replace(/\D/g, "").slice(0, 6);
-    if (code.length < 4) throw new Error("請輸入 4 碼數字房號！");
+    const code = String(rawCode || "").replace(/\D/g, "").slice(0, 4);
+    if (code.length !== 4) throw new Error("請輸入完整的 4 碼數字密碼！");
     disconnect(true);
     state.mode = mode;
     state.isHost = false;
     state.roomCode = code;
-    emitStatus(`🔗 正在連線至房間 #${code}...`);
+    emitStatus(`🔗 正在以密碼 ${code} 連線中...`);
     const PeerCtor = await loadPeerJsSdk();
     return new Promise((resolve, reject) => {
       let settled = false;
@@ -277,7 +327,7 @@ window.SHIN_NET = (function () {
       const p = new PeerCtor(guestId, peerConfig());
       peer = p;
       const timer = setTimeout(() => {
-        if (!settled) { settled = true; disconnect(true); reject(new Error("找不到該房號或房主尚未開房（連線逾時）")); }
+        if (!settled) { settled = true; disconnect(true); reject(new Error("找不到這組密碼（對方可能尚未產生密碼或已關閉）")); }
       }, 13000);
       p.on("open", () => {
         const c = p.connect(ROOM_PREFIX + code, { reliable: true });
@@ -288,70 +338,44 @@ window.SHIN_NET = (function () {
         });
         c.on("error", () => {
           clearTimeout(timer);
-          if (!settled) { settled = true; reject(new Error("無法連接房主（可能被公司防火牆或對稱型 NAT 阻擋）")); }
+          if (!settled) { settled = true; reject(new Error("無法連接對方（可能被防火牆或公司網路阻擋）")); }
         });
       });
       p.on("error", (err) => {
         clearTimeout(timer);
-        const msg = (err && err.type === "peer-unavailable") ? `找不到房間 #${code}，請確認房號是否正確` : ("連線錯誤：" + (err && err.message ? err.message : "網路異常"));
+        const msg = (err && err.type === "peer-unavailable") ? `密碼 ${code} 不存在，請再確認一次！` : ("連線錯誤：" + (err && err.message ? err.message : "網路異常"));
         emitStatus("⚠️ " + msg, true);
         if (!settled) { settled = true; reject(new Error(msg)); }
       });
     });
   }
 
-  // 🖥️ 同機雙開極速測試通道（BroadcastChannel：開兩個分頁 0ms 零延遲互測 Co-op / PK！）
   function hostLocalTab(mode, myInfo) {
-    if (typeof BroadcastChannel === "undefined") throw new Error("此瀏覽器不支援同機分頁通道，請使用跨機 4 碼連線");
+    if (typeof BroadcastChannel === "undefined") throw new Error("此瀏覽器不支援同機分頁通道");
     disconnect(true);
-    state.mode = mode;
-    state.isHost = true;
-    state.transport = "local";
-    const code = "LOCAL";
-    state.roomCode = code;
+    state.mode = mode; state.isHost = true; state.transport = "local"; state.roomCode = "LOCAL";
     bc = new BroadcastChannel("shindog_local_" + mode);
     bc.onmessage = (ev) => {
       const d = ev && ev.data;
       if (!d || d._from === selfTabId) return;
-      if (d._joinReq) {
-        state.connected = true;
-        startHeartbeat();
-        sendHello(myInfo);
-        return;
-      }
+      if (d._joinReq) { state.connected = true; startHeartbeat(); sendHello(myInfo); return; }
       handleIncomingPayload(d.payload, myInfo);
     };
-    emitStatus(`🖥️ 同機雙開房已開啟！請再多開一個遊戲分頁點「加入同機雙開」即刻對戰！`);
-    return code;
+    return "LOCAL";
   }
 
   function joinLocalTab(mode, myInfo) {
     if (typeof BroadcastChannel === "undefined") throw new Error("此瀏覽器不支援同機分頁通道");
     disconnect(true);
-    state.mode = mode;
-    state.isHost = false;
-    state.transport = "local";
-    state.roomCode = "LOCAL";
+    state.mode = mode; state.isHost = false; state.transport = "local"; state.roomCode = "LOCAL";
     bc = new BroadcastChannel("shindog_local_" + mode);
-    let gotHello = false;
     bc.onmessage = (ev) => {
       const d = ev && ev.data;
       if (!d || d._from === selfTabId) return;
-      if (d.payload && d.payload.type === "hello") {
-        gotHello = true;
-        state.connected = true;
-        startHeartbeat();
-        sendHello(myInfo);
-      }
+      if (d.payload && d.payload.type === "hello") { state.connected = true; startHeartbeat(); sendHello(myInfo); }
       handleIncomingPayload(d.payload, myInfo);
     };
     bc.postMessage({ _from: selfTabId, _joinReq: true });
-    emitStatus("🖥️ 正在搜尋同瀏覽器的另一個分頁房主...");
-    setTimeout(() => {
-      if (!gotHello && state.transport === "local" && !state.connected) {
-        emitStatus("⚠️ 找不到同機房主分頁：請先在另一個分頁點「建立同機雙開房」", true);
-      }
-    }, 2500);
     return "LOCAL";
   }
 
@@ -370,24 +394,8 @@ window.SHIN_NET = (function () {
   function getMetrics() { return { ...metrics, rttMs: state.rttMs, transport: state.transport, connected: state.connected }; }
   function isOnline() { return !!(state.connected && (conn || bc)); }
 
-  function parseInviteFromUrl(testSearch) {
-    try {
-      const qs = new URLSearchParams(testSearch != null ? testSearch : location.search);
-      const room = (qs.get("room") || "").replace(/\D/g, "");
-      const mode = qs.get("mode") === "pvp" ? "pvp" : (qs.get("mode") === "coop" ? "coop" : "");
-      if (room.length >= 4 && mode) return { room, mode };
-    } catch (e) {}
-    return null;
-  }
-
-  function buildInviteUrl(code, mode) {
-    try {
-      const base = location.origin + location.pathname;
-      return `${base}?room=${encodeURIComponent(code)}&mode=${encodeURIComponent(mode)}`;
-    } catch (e) {
-      return code;
-    }
-  }
+  function parseInviteFromUrl() { return null; }
+  function buildInviteUrl(code) { return String(code || ""); }
 
   return {
     setHandlers, hostRoom, joinRoom, hostLocalTab, joinLocalTab,

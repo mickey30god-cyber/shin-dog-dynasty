@@ -306,7 +306,7 @@ window.SHIN_AUTOTEST = (function () {
             if (u.isSupport) {
               s.p -= dt * 2.1;
               if (rnd() < dt * 0.8) {
-                if (u.h.id === "sunquan") gold += 4;
+                if (u.h.id === "sunquan") gold += 2;
                 if (u.h.id === "liubei" || u.h.id === "huatuo") units.forEach(a => { if (!a.isSupport && !a.demonT) a.rage = Math.min(100, a.rage + 6); });
                 if (u.h.id === "caocao") enemies.forEach(e => { if (Math.abs(e.p - s.p) < 2) e.vulnT = 3; });
               }
@@ -597,13 +597,13 @@ window.SHIN_AUTOTEST = (function () {
     const checks = [];
     const add = (name, ok, detail) => checks.push({ name, ok: !!ok, detail });
 
-    // 1. 雙通道介面與邀請 URL 解析
+    // 1. 4碼純密碼連線與新協力封包驗證
     const apiOk = !!NET && typeof NET.hostRoom === "function" && typeof NET.joinRoom === "function"
-      && typeof NET.hostLocalTab === "function" && typeof NET.joinLocalTab === "function"
       && typeof NET.validateIncomingMsg === "function";
-    const invP = NET ? NET.parseInviteFromUrl("?room=4829&mode=pvp") : null;
-    const invBad = NET ? NET.parseInviteFromUrl("?room=12&mode=hack") : null;
-    add("雙通道(WebRTC/同機雙開)＆邀請解析", apiOk && invP && invP.room === "4829" && invP.mode === "pvp" && !invBad, `WebRTC+BroadcastChannel=${apiOk}·URL解析精準`);
+    const syncOk = NET ? (NET.validateIncomingMsg({ type: "sync_cfg", speedMul: 2, autoWave: true }) || {}).speedMul === 2 : false;
+    const leakOk = NET ? (NET.validateIncomingMsg({ type: "coop_leak", dmg: 99, elem: "fire" }) || {}).dmg === 5 : false;
+    const rallyOk = NET ? !!(NET.validateIncomingMsg({ type: "coop_rally" }, Date.now() + 80000)) : false;
+    add("4碼純密碼＆合體協力封包檢核", apiOk && syncOk && leakOk && rallyOk, `WebRTC=${apiOk}·倍速同步=${syncOk}·共享扣血鉗制=${leakOk}·鼓舞=${rallyOk}`);
 
     // 2. 房主章節／難度／隨機戰鼓同步一致
     const hostSt = D.stages[2];
@@ -660,7 +660,7 @@ window.SHIN_AUTOTEST = (function () {
     const facs = ["shu", "wei", "wu"];
     let coopNoAidClr = 0, coopAidClr = 0, coopNoAidWav = 0, coopAidWav = 0, coopCarryClr = 0;
     for (let i = 0; i < 15; i++) {
-      const st = D.stages[i % 3];
+      const st = D.stages[i % 2 === 0 ? 2 : 4];
       const fA = facs[i % 3], fB = facs[(i + 1) % 3];
       // 強帶弱（專業玩家匯款 $30 救中級/新手隊友）
       const rNoAid = runPersonaBattle(st, "mid", facRosters[fB], { seed: 7100 + i * 29, dt: 0.25 });
