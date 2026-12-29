@@ -22,7 +22,7 @@
       elemDmgStats: { fire: { weak: 0, leaks: 0 }, ice: { weak: 0, leaks: 0 }, wind: { weak: 0, leaks: 0 }, earth: { weak: 0, leaks: 0 }, thunder: { weak: 0, leaks: 0 } },
       activeBentoElem: null, activeBentoPct: 0, bentoDelivered: false,
       claimedMilestones: {},
-      runLoot: { wood: 0, meat: 0, iron: 0, blueprints: [] }
+      runLoot: { wood: 0, meat: 0, iron: 0, mythicCores: 0, blueprints: [] }
     };
   }
 
@@ -41,7 +41,7 @@
       lastAdminCmdId: 0,
       cloudPin: "",
       squads: { shu: [...D.DEFAULT_SQUADS.shu], wei: [...D.DEFAULT_SQUADS.wei], wu: [...D.DEFAULT_SQUADS.wu] },
-      res: { wood: 95, meat: 90, iron: 45, fur: 4, snacks: 8, medals: 0, forgeTickets: 1 },
+      res: { wood: 95, meat: 90, iron: 45, fur: 4, snacks: 8, medals: 0, forgeTickets: 1, mythicCores: 0 },
       stageIdx: 0,
       clearedStages: {},
       landTier: 0,
@@ -68,7 +68,7 @@
         heroId: hid, x: 10.8 + (i % 6) * 1.75, y: 15.2 + Math.floor(i / 6) * 1.8, vx: (i % 2 ? 0.55 : -0.55),
         fightTimer: 0, demonAfterglow: 0
       })),
-      villageLogs: ["歡迎來到《真•犬國無雙》v0.4.7！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
+      villageLogs: ["歡迎來到《真•犬國無雙》v0.4.8！神話無雙昇華、煉獄魔王狂暴與三國平衡重調上線！"],
       daySec: 70,
       talents: {}
     };
@@ -126,6 +126,7 @@
         else starterBlueprints().forEach(id => { if (!merged.blueprints.includes(id)) merged.blueprints.push(id); });
         if (!merged.res.medals) merged.res.medals = 0;
         if (merged.res.forgeTickets == null) merged.res.forgeTickets = 1;
+        if (merged.res.mythicCores == null) merged.res.mythicCores = 0;
         if (merged.bentoPendingPct == null) merged.bentoPendingPct = 0;
         if (!merged.faction || !D.FACTIONS[merged.faction]) merged.faction = "shu";
         if (!merged.diffId) merged.diffId = "novice";
@@ -278,9 +279,9 @@
 
   // ==================== 裝備與武將數值計算 ====================
   function getEquipStats(item) {
-    const out = { atk: 0, spd: 0, crit: 0, critDmg: 0, elemBonus: 0, shieldBonus: 0, bossBonus: 0, solLife: 0 };
+    const out = { atk: 0, atkPct: 0, spd: 0, crit: 0, critDmg: 0, elemBonus: 0, shieldBonus: 0, bossBonus: 0, solLife: 0 };
     if (!item) return out;
-    const starMul = 1 + ((item.star || 1) - 1) * 0.25;
+    const starMul = (1 + ((item.star || 1) - 1) * 0.16) * (item.rarity === "mythic" ? 1.30 : 1.0);
     for (const [k, v] of Object.entries(item.fixed || {})) {
       out[k] = (out[k] || 0) + (k === "atk" || k === "solLife" ? Math.round(v * starMul) : v * starMul);
     }
@@ -290,6 +291,7 @@
   function formatEquipStatsLine(item) {
     const st = getEquipStats(item), parts = [];
     if (st.atk) parts.push(`攻+${st.atk}`);
+    if (st.atkPct) parts.push(`攻幅+${Math.round(st.atkPct * 100)}%`);
     if (st.spd) parts.push(`速+${Math.round(st.spd * 100)}%`);
     if (st.crit) parts.push(`暴+${Math.round(st.crit * 100)}%`);
     if (st.critDmg) parts.push(`暴傷+${Math.round(st.critDmg * 100)}%`);
@@ -310,12 +312,13 @@
   function scoreEquipForHero(item, hero) {
     if (!item || !hero) return 0;
     const st = getEquipStats(item), tpl = D.EQUIP_TEMPLATES.find(t => t.id === item.tplId);
-    let score = st.atk * 10 + st.spd * 65 + st.crit * 75 + st.critDmg * 35 + st.elemBonus * 45 + st.shieldBonus * 25 + st.bossBonus * 25 + st.solLife * 3;
+    let score = st.atk * 10 + st.atkPct * 95 + st.spd * 65 + st.crit * 75 + st.critDmg * 35 + st.elemBonus * 45 + st.shieldBonus * 25 + st.bossBonus * 25 + st.solLife * 3;
+    if (item.rarity === "mythic") score += 35;
     if (hero.role === "碎盾") score += st.shieldBonus * 80 + st.spd * 30;
     if (hero.role === "破甲") score += st.bossBonus * 80 + st.atk * 5 + st.crit * 30;
     if (hero.role === "群攻") score += st.atk * 6 + st.elemBonus * 35;
     if (hero.role === "法師") score += st.elemBonus * 75 + st.crit * 25;
-    if (hero.role === "輔助") score += st.solLife * 14 + st.spd * 25;
+    if (hero.role === "輔助") score += st.solLife * 14 + st.spd * 25 + st.crit * 20;
     if (tpl && tpl.prefRoles && tpl.prefRoles.includes(hero.role)) score += 18;
     if (tpl && tpl.prefElem && tpl.prefElem === hero.elem) score += 22;
     return Math.round(score);
@@ -323,7 +326,7 @@
   function getTalentStats(heroId) {
     const h = D.heroes.find(x => x.id === heroId);
     const picked = new Set(save.talents[heroId] || []);
-    const out = { flatAtk: 0, spd: 0, crit: 0, targets: 0, solLife: 0, elemBonus: 0, demonDmg: 0, auraPct: 0, auraCrit: 0, solCdPct: 0, solSpd: 0, buffDur: 0 };
+    const out = { flatAtk: 0, atkPct: 0, spd: 0, crit: 0, critDmg: 0, targets: 0, solLife: 0, elemBonus: 0, shieldBonus: 0, bossBonus: 0, demonDmg: 0, auraPct: 0, auraCrit: 0, solCdPct: 0, solSpd: 0, buffDur: 0 };
     if (!h) return out;
     for (const n of h.tree) {
       if (!picked.has(n.id) || !n.fx) continue;
@@ -336,7 +339,7 @@
     const metaLv = save.heroLv[heroId] || 1;
     const ts = getTalentStats(heroId);
     const eqRec = save.equipped[heroId] || {};
-    const eqSum = { atk: 0, spd: 0, crit: 0, critDmg: 0, elemBonus: 0, shieldBonus: 0, bossBonus: 0, solLife: 0 };
+    const eqSum = { atk: 0, atkPct: 0, spd: 0, crit: 0, critDmg: 0, elemBonus: 0, shieldBonus: 0, bossBonus: 0, solLife: 0 };
     for (const slot of Object.keys(D.EQUIP_SLOTS)) {
       const uid = eqRec[slot];
       const it = uid ? save.bag.find(x => x.uid === uid) : null;
@@ -344,16 +347,20 @@
       const st = getEquipStats(it);
       for (const k of Object.keys(eqSum)) eqSum[k] += st[k];
     }
-    const lvStep = h.lvAtkStep || 2;
-    const lvAdd = Math.floor((metaLv - 1) * 0.7) + ((inBattleLv || 1) - 1) * lvStep;
-    const totalAtk = h.isSupport ? 0 : Math.max(1, h.atk + lvAdd + ts.flatAtk + eqSum.atk);
-    const totalSpdPct = ts.spd + eqSum.spd + ((inBattleLv || 1) - 1) * 0.04;
+    // 平衡化乘法成長：局內升等每級提供顯著倍率(普通+17%/鬼神+20%)，同步放大局外與裝備攻擊且避免二次膨脹
+    const bLv = inBattleLv || 1;
+    const baseFlat = h.atk + Math.floor((metaLv - 1) * 0.4) + ts.flatAtk + eqSum.atk;
+    const metaMul = 1 + Math.min(0.45, (metaLv - 1) * 0.045);
+    const battleLvMul = 1 + (bLv - 1) * (h.isBossHero ? 0.20 : 0.17);
+    const atkPctMul = 1 + eqSum.atkPct + (ts.atkPct || 0);
+    const totalAtk = h.isSupport ? 0 : Math.max(1, Math.round(baseFlat * metaMul * battleLvMul * atkPctMul));
+    const totalSpdPct = ts.spd + eqSum.spd + (bLv - 1) * 0.04;
     const realCd = Math.max(0.30, h.cd / (1 + totalSpdPct));
 
     // 輔助武將專屬加成：局外培養、4槽神裝與專屬天賦全部轉化為全隊光環與後勤效能！
-    const supBaseAura = 0.12 + ((inBattleLv || 1) - 1) * 0.04;
+    const supBaseAura = 0.12 + (bLv - 1) * 0.04;
     const supMetaAura = Math.min(0.12, (metaLv - 1) * 0.01);
-    const supEqAura = Math.min(0.16, eqSum.atk * 0.008 + eqSum.elemBonus * 0.12);
+    const supEqAura = Math.min(0.16, eqSum.atk * 0.008 + eqSum.atkPct * 0.25 + eqSum.elemBonus * 0.12);
     const supAura = h.isSupport ? Math.min(0.55, supBaseAura + supMetaAura + supEqAura + (ts.auraPct || 0)) : 0;
     const supAuraCrit = h.isSupport ? Math.min(0.20, (ts.auraCrit || 0) + eqSum.crit * 0.25) : 0;
     const supSolCd = h.isSupport ? Math.max(14, Math.round(36 / (1 + (ts.solCdPct || 0) + eqSum.spd * 0.55 + eqSum.solLife * 0.03))) : 36;
@@ -361,13 +368,13 @@
     const supBuffDur = h.isSupport ? Number((6.0 + (ts.buffDur || 0) + eqSum.solLife * 0.25).toFixed(1)) : 6.0;
 
     return {
-      metaLv, baseAtk: h.atk + Math.floor((metaLv - 1) * 0.7), eqAtk: eqSum.atk, talAtk: ts.flatAtk,
+      metaLv, baseAtk: h.atk + Math.floor((metaLv - 1) * 0.4), eqAtk: eqSum.atk, talAtk: ts.flatAtk,
       totalAtk, realCd, spdPct: totalSpdPct,
       crit: Math.min(0.88, (h.crit || 0) + ts.crit + eqSum.crit),
-      critDmg: (h.critDmg || 1.6) + eqSum.critDmg,
+      critDmg: (h.critDmg || 1.6) + (ts.critDmg || 0) + eqSum.critDmg,
       elemBonus: ts.elemBonus + eqSum.elemBonus,
-      shieldBonus: eqSum.shieldBonus,
-      bossBonus: eqSum.bossBonus,
+      shieldBonus: (ts.shieldBonus || 0) + eqSum.shieldBonus,
+      bossBonus: (ts.bossBonus || 0) + eqSum.bossBonus,
       solLife: ts.solLife + eqSum.solLife,
       demonDmg: ts.demonDmg,
       targets: (h.targets || 1) + ts.targets,
@@ -1678,12 +1685,28 @@
           if ((!s.blockId || s.blockId === e.id) && Math.abs(s.pathIdx - e.pathIdx) < 0.55) { s.blockId = e.id; blocked = true; break; }
         }
       }
+      // 煉獄魔潮專屬：魔王半血二階段狂暴（回30%魔盾＋移速+22%＋雙防+12%）！
+      if (isPlayer && e.isBoss && !e.enraged && e.hp > 0 && e.hp <= e.maxHp * 0.5 && activeDifficulty().bossPhase2) {
+        e.enraged = true;
+        const addSh = Math.round((e.maxShield || Math.round(e.maxHp * 0.25)) * 0.40);
+        e.shield = Math.max(e.shield || 0, addSh);
+        e.maxShield = Math.max(e.maxShield || 0, e.shield);
+        e.speed = Number((e.speed * 1.22).toFixed(3));
+        e.armor = Math.min(0.58, (e.armor || 0) + 0.12);
+        e.mdef = Math.min(0.55, (e.mdef || 0) + 0.12);
+        AUD.playSfx("demon");
+        board.vfx.push({ kind: "demonBurst", c2: curC, r2: curR, color: "#ff2e63", life: 0.65, maxLife: 0.65 });
+        board.fxTexts.push({ cx: curC, cy: curR, ox: 0, oy: -28, text: "💀魔王二階狂暴!", color: "#ff5c7a", big: true, isCrit: true, life: 1.8 });
+        UI.toast(`💀 【${stage.bossName || "大王"}】血量低於 50%，進入二階段狂暴！再生護盾並加速衝鋒！`, 4200);
+      }
+
       const slowPct = Math.max(inMud ? 0.40 : 0, inOil ? 0.32 : 0, e.slowT > 0 ? (e.slowVal || 0.30) : 0);
       const spdMul = Math.max(0.50, 1 - slowPct);
       if (!blocked) e.pathIdx += e.speed * spdMul * dt;
       if (e.hp <= 0) {
         const bondGoldBonus = (board.activeBonds || []).reduce((acc, b) => Math.max(acc, b.goldBonus || 0), 0);
-        const jgBonus = 1 + bondGoldBonus;
+        const diffGoldMul = isPlayer ? (activeDifficulty().goldMul || 1.0) : 1.0;
+        const jgBonus = (1 + bondGoldBonus) * diffGoldMul;
         board.gold += Math.round((e.goldVal || 8) * jgBonus);
         if (isPlayer && battleMode === "coop" && NET && NET.isOnline()) {
           coopKillCounter++;
@@ -1715,7 +1738,8 @@
     // 戰敗結算（16:9 柴犬外送員結算插畫＋戰術診斷，直接結算無多餘劇情）
     if (isPlayer && board.running && board.hp <= 0) {
       board.running = false;
-      const medalsGot = board.wave >= 3 ? Math.max(2, Math.floor(board.wave * 0.8)) : 0;
+      const diffResMul = activeDifficulty().resMul || 1.0;
+      const medalsGot = board.wave >= 3 ? Math.max(2, Math.round(board.wave * 0.8 * diffResMul)) : 0;
       if (medalsGot > 0) save.res.medals += medalsGot;
       persist();
       const leakElemId = board.lastLeakElem || (board.curWaveDef && board.curWaveDef.elem) || "earth";
@@ -1729,20 +1753,26 @@
     if (board.running && board.spawnLeft === 0 && board.enemies.length === 0) {
       board.running = false;
       if (isPlayer) {
-        if (board.wave < 20) board.gold += Math.round(18 + board.wave * 1.5);
+        const diffNow = activeDifficulty();
+        const diffResMul = diffNow.resMul || 1.0;
+        const diffGoldMul = diffNow.goldMul || 1.0;
+        if (board.wave < 20) board.gold += Math.round((18 + board.wave * 1.5) * diffGoldMul);
         const msKey = "w" + board.wave;
         if (stage.rewards && stage.rewards[msKey] && !board.claimedMilestones[msKey]) {
           board.claimedMilestones[msKey] = true;
           const rw = stage.rewards[msKey];
-          save.res.wood += rw.wood; save.res.meat += rw.meat; save.res.iron += rw.iron;
+          const gotW = Math.round(rw.wood * diffResMul);
+          const gotM = Math.round(rw.meat * diffResMul);
+          const gotI = Math.round(rw.iron * diffResMul);
+          save.res.wood += gotW; save.res.meat += gotM; save.res.iron += gotI;
           save.res.snacks = (save.res.snacks || 0) + (board.wave >= 15 ? 2 : 1);
-          board.runLoot.wood += rw.wood; board.runLoot.meat += rw.meat; board.runLoot.iron += rw.iron;
+          board.runLoot.wood += gotW; board.runLoot.meat += gotM; board.runLoot.iron += gotI;
 
           const pool = (rw.bpPool || []).filter(id => !save.blueprints.includes(id));
           let bpMsg = "";
           if (pool.length) {
             const baseChance = board.wave >= 20 ? 0.45 : (board.wave >= 15 ? 0.30 : 0.22);
-            const chance = Math.min(0.65, baseChance * (1 / Math.max(0.5, activeDifficulty().dropMul || 1)));
+            const chance = Math.min(0.75, baseChance * (1 / Math.max(0.40, diffNow.dropMul || 1)));
             const hitPity = (save.bpPity || 0) >= 4;
             if (hitPity || Math.random() < chance) {
               save.bpPity = 0;
@@ -1760,13 +1790,18 @@
           persist();
           if (board.wave < 20) {
             dispatchDeliveryShiba(board, stage, bpMsg ? "📜送製作圖!" : "🎁送戰利品!", () => {
-              UI.toast(`🛵 第 ${board.wave} 波補給送達！🪵+${rw.wood} 🍖+${rw.meat} 🔩+${rw.iron}${bpMsg}`);
+              UI.toast(`🛵 第 ${board.wave} 波補給送達！🪵+${gotW} 🍖+${gotM} 🔩+${gotI}${bpMsg}`);
             });
           }
-          pushLog(`🎁 出征【${stage.name}】W${board.wave}：🪵${rw.wood} 🍖${rw.meat} 🔩${rw.iron}${bpMsg}`);
+          pushLog(`🎁 出征【${stage.name}】W${board.wave}：🪵${gotW} 🍖${gotM} 🔩${gotI}${bpMsg}`);
         }
         if (board.wave >= 20) {
           save.clearedStages[stage.id] = true;
+          const gotCores = diffNow.mythicCore || 0;
+          if (gotCores > 0) {
+            save.res.mythicCores = (save.res.mythicCores || 0) + gotCores;
+            board.runLoot.mythicCores = (board.runLoot.mythicCores || 0) + gotCores;
+          }
           if (battleMode !== "solo" && NET && NET.isOnline()) {
             const totD = board.units.reduce((s, x) => s + (x.dmgDealt || 0), 0);
             NET.send({ type: "victory", hpLeft: board.hp, totalDmg: Math.round(totD) });
@@ -1778,7 +1813,7 @@
           const mvpHero = mvpU ? D.heroes.find(x => x.id === mvpU.heroId) : D.heroes[0];
           const totDmg = Math.max(1, board.units.reduce((s, x) => s + (x.dmgDealt || 0), 0));
           const mvpInfo = mvpHero ? { name: mvpHero.fullName, img: mvpHero.imgBattle, pct: Math.round(((mvpU && mvpU.dmgDealt) || 0) * 100 / totDmg) } : null;
-          const snapLoot = { wood: board.runLoot.wood, meat: board.runLoot.meat, iron: board.runLoot.iron, blueprints: [...board.runLoot.blueprints], mvp: mvpInfo };
+          const snapLoot = { wood: board.runLoot.wood, meat: board.runLoot.meat, iron: board.runLoot.iron, mythicCores: board.runLoot.mythicCores || 0, blueprints: [...board.runLoot.blueprints], mvp: mvpInfo };
           playerBoard = makeBoard(activeStage()); clearSelection(); persist();
           openVictoryResultModal(stage, snapHp, snapLoot);
         }
@@ -1796,6 +1831,7 @@
     const grade = hpRatio >= 0.90 ? "甲" : (hpRatio >= 0.60 ? "乙" : "丙");
     const mvp = (loot && loot.mvp) || { name: "灰貴賓・關羽", img: "assets/heroes/battle/shu/guanyu.png", pct: 42 };
     const curDiff = activeDifficulty();
+    const coreChip = (loot && loot.mythicCores > 0) ? `<span class="lootChip bp" style="border-color:#ff9d3b;color:#ffd066">🔥 神話火種 +${loot.mythicCores}</span>` : "";
     const bpChips = (loot && loot.blueprints && loot.blueprints.length)
       ? loot.blueprints.map(name => `<span class="lootChip bp">📜 ${name}</span>`).join("")
       : `<span class="lootChip">📜 保底累積 ${save.bpPity || 0}/5</span>`;
@@ -1823,7 +1859,7 @@
           <div class="lootBigLine">🪵 木材 +${(loot && loot.wood) || 0}</div>
           <div class="lootBigLine">🍖 鮮肉 +${(loot && loot.meat) || 0}</div>
           <div class="lootBigLine">🔩 玄鐵 +${(loot && loot.iron) || 0}</div>
-          <div class="resultLootRow" style="margin-top:2px">${bpChips}</div>
+          <div class="resultLootRow" style="margin-top:2px">${coreChip}${bpChips}</div>
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -2613,25 +2649,29 @@
       const sortedBag = [...save.bag].sort((a, b) => {
         const ha = getItemHolder(a.uid) ? 1 : 0, hb = getItemHolder(b.uid) ? 1 : 0;
         if (ha !== hb) return ha - hb;
-        const ord = { legend: 0, epic: 1, rare: 2, common: 3 };
+        const ord = { mythic: 0, legend: 1, epic: 2, rare: 3, common: 4 };
         return (ord[a.rarity] ?? 9) - (ord[b.rarity] ?? 9);
       });
       bodyHtml = `
-        <div style="font-weight:800;color:#eab955;margin:6px 0">🎒 神兵倉庫（${sortedBag.length} 件｜未裝備置頂，已裝備置底）</div>
+        <div style="font-weight:800;color:#eab955;margin:6px 0">🎒 神兵倉庫（${sortedBag.length} 件｜🔥神話火種：${Math.floor(save.res.mythicCores || 0)}｜★5 絕世裝可昇華神話無雙！）</div>
         ${sortedBag.map(it => {
           const holder = getItemHolder(it.uid);
           const slotCfg = D.EQUIP_SLOTS[it.slot] || { name: "裝備" };
+          const canAscend = it.rarity === "legend" && it.star >= 5;
+          const rarTag = it.rarity === "mythic" ? `<span class="equippedTag" style="background:rgba(255,140,36,0.32);color:#ffd875;border-color:#ff9e38">🔥神話無雙</span>` : "";
           return `<div class="cardPanel rar-${it.rarity}" style="${holder ? "opacity:0.76" : ""}">
             <div class="cardRow">
               <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">
                 ${renderEquipThumbHtml(it, false)}
                 <div style="min-width:0">
-                  <b>${it.name} ★${it.star}</b> <small>[${slotCfg.name}]</small> ${holder ? `<span class="equippedTag">已裝備：${holder.name}</span>` : ""}<br>
+                  <b>${it.name} ★${it.star}</b> <small>[${slotCfg.name}]</small> ${rarTag} ${holder ? `<span class="equippedTag">已裝備：${holder.name}</span>` : ""}<br>
                   <div style="font-size:11px;margin-top:2px">${renderAffixHtml(it)}</div>
                 </div>
               </div>
-              <div style="display:flex;gap:5px">
-                <button class="mBtn" data-up-eq="${it.uid}" type="button">升★ (🔩${8 * it.star})</button>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">
+                ${canAscend
+                  ? `<button class="mBtn amber" data-asc-eq="${it.uid}" type="button">🔥昇華神話 (🔥1 🔩30)</button>`
+                  : (it.star < 5 ? `<button class="mBtn" data-up-eq="${it.uid}" type="button">升★ (🔩${8 * it.star})</button>` : `<span class="equippedTag">★滿</span>`)}
                 ${!holder ? `<button class="mBtn danger" data-del-eq="${it.uid}" type="button">🔨拆</button>` : ""}
               </div>
             </div>
@@ -2664,8 +2704,8 @@
       <div class="cardPanel">
         <div class="cardRow">
           <div>
-            <b>⚒️ 工匠：【${sk.title} (Lv.${sk.lv})】</b>｜製作圖 <b>${unlockedCnt}/${totalBp}</b><br>
-            <small style="color:#b6aa92">只會打造已取得製作圖的裝備（固定主屬＋隨機副詞條）</small>
+            <b>⚒️ 工匠：【${sk.title} (Lv.${sk.lv})】</b>｜製作圖 <b>${unlockedCnt}/${totalBp}</b>｜🔥火種 <b>${Math.floor(save.res.mythicCores || 0)}</b><br>
+            <small style="color:#b6aa92">只會打造已取得製作圖的裝備；★5 絕世裝可用【🔥神話火種】昇華神話無雙（主屬1.3×＋第3詞條）</small>
           </div>
           <div style="display:flex;gap:5px;flex-wrap:wrap">
             <button id="btnDoForge" class="mBtn amber ${bObj ? "" : "poor"}" type="button">🔥 隨機鍛造 (🔩12 🪵8)</button>
@@ -2710,10 +2750,29 @@
         save.res.iron -= cost; it.star++; addLifeXp("smith", 20); AUD.playSfx("forge");
         persist(); renderHudAndDocks(true); UI.toast(`✨ 【${it.name}】升至 ★${it.star}！`); openForgeModal(bObj, "bag");
       }));
+      body.querySelectorAll("[data-asc-eq]").forEach(btn => UI.onTap(btn, () => {
+        if (isFacilityBlocked(bObj, "forge")) return;
+        const it = save.bag.find(x => x.uid === btn.dataset.ascEq);
+        if (!it || it.rarity !== "legend" || it.star < 5) return;
+        if ((save.res.mythicCores || 0) < 1) { UI.toast("🔥 神話火種不足！通關「無雙霸主／煉獄魔潮」或於主公府軍功兌換！"); return; }
+        if (save.res.iron < 30) { UI.toast("🔩 玄鐵不足 30！"); return; }
+        save.res.mythicCores--; save.res.iron -= 30;
+        it.rarity = "mythic";
+        const usedKeys = new Set((it.random || []).map(r => r.key));
+        const pool = D.AFFIX_POOL.filter(a => !usedKeys.has(a.key));
+        if (pool.length) {
+          const pick = pool.find(a => a.key === "atkPct") || pool[Math.floor(Math.random() * pool.length)];
+          it.random = [...(it.random || []), { key: pick.key, val: pick.isInt ? pick.max : Number(pick.max.toFixed(2)) }];
+        }
+        addLifeXp("smith", 55); AUD.playSfx("demon");
+        persist(); renderHudAndDocks(true);
+        UI.toast(`🔥 神話降臨！【${it.name}】昇華為神話無雙金紅神兵（主屬1.3×＋第3頂配詞條）！`, 5200);
+        openForgeModal(bObj, "bag");
+      }));
       body.querySelectorAll("[data-del-eq]").forEach(btn => UI.onTap(btn, () => {
         const it = save.bag.find(x => x.uid === btn.dataset.delEq);
         if (!it) return;
-        const got = it.rarity === "legend" ? 18 : (it.rarity === "epic" ? 12 : 7);
+        const got = it.rarity === "mythic" ? 32 : (it.rarity === "legend" ? 18 : (it.rarity === "epic" ? 12 : 7));
         save.bag = save.bag.filter(x => x.uid !== it.uid); save.res.iron += got; AUD.playSfx("coin");
         persist(); renderHudAndDocks(true); UI.toast(`🔨 拆除【${it.name}】獲得 🔩+${got}`); openForgeModal(bObj, "bag");
       }));
@@ -2972,6 +3031,7 @@
           ${lockedBps.length ? `<button id="btnExBp" class="mBtn purple" type="button">📜 換1張未解鎖製作圖 (🎖️4)</button>` : ""}
           <button id="btnExTicket" class="mBtn amber" type="button">🎫 換免費鍛造券 (🎖️3)</button>
           <button id="btnExRes" class="mBtn jade" type="button">📦 換 🍖35＋🔩25 (🎖️2)</button>
+          <button id="btnExCore" class="mBtn amber" type="button">🔥 換神話火種×1 (🎖️8)</button>
         </div>
       </div>
     `;
@@ -3001,6 +3061,11 @@
         if (save.res.medals < 2) { UI.toast("軍功章不足 2 枚"); return; }
         save.res.medals -= 2; save.res.meat += 35; save.res.iron += 25; AUD.playSfx("coin"); persist(); renderHudAndDocks(true);
         UI.toast("📦 兌換成功！獲得 🍖35 🔩25"); openHallModal(bObj);
+      });
+      UI.onTap(body.querySelector("#btnExCore"), () => {
+        if (save.res.medals < 8) { UI.toast("軍功章不足 8 枚"); return; }
+        save.res.medals -= 8; save.res.mythicCores = (save.res.mythicCores || 0) + 1; AUD.playSfx("forge"); persist(); renderHudAndDocks(true);
+        UI.toast("🔥 兌換成功！獲得 神話火種×1（可於鍛造坊將★5絕世裝昇華神話無雙）！"); openHallModal(bObj);
       });
     });
   }
@@ -3645,7 +3710,7 @@
           UI.shareInvite("《真•犬國無雙》專屬賜寶碼", `🎁 送給主公【${lord || "好友"}】的專屬神兵賜寶碼（進 ⚙️設定 → 🎁賜寶碼 領取）：\n${code}`, "", false);
         });
         bind("#devGold", () => { playerBoard.gold += 2000; renderHudAndDocks(true); UI.toast("💰+2000 銅錢"); });
-        bind("#devRes", () => { save.res.wood += 400; save.res.meat += 400; save.res.iron += 250; save.res.fur += 30; save.res.snacks = (save.res.snacks || 0) + 20; save.res.medals += 15; save.res.forgeTickets += 3; persist(); renderHudAndDocks(true); UI.toast("📦 全村資源＆軍功已補滿！"); });
+        bind("#devRes", () => { save.res.wood += 400; save.res.meat += 400; save.res.iron += 250; save.res.fur += 30; save.res.snacks = (save.res.snacks || 0) + 20; save.res.medals += 15; save.res.forgeTickets += 3; save.res.mythicCores = (save.res.mythicCores || 0) + 5; persist(); renderHudAndDocks(true); UI.toast("📦 全村資源＆軍功＆🔥神話火種已補滿！"); });
         bind("#devAllBp", () => { save.blueprints = D.EQUIP_TEMPLATES.map(t => t.id); persist(); UI.toast(`📜 已解鎖全部 ${save.blueprints.length} 張神兵製作圖！`); });
         bind("#devMaxLife", () => { Object.keys(D.LIFE_SKILLS).forEach(k => save.lifeXp[k] = 500); persist(); UI.toast("✨ 全生活技能升至神匠／宗師！"); });
         bind("#devMaxLand", () => { save.landTier = D.LAND_TIERS.length - 1; persist(); UI.toast("🌲 已解鎖 32×32 全地圖！"); });
@@ -4084,9 +4149,9 @@
       if (playerBoard.gold < 30) { UI.toast("銅錢不足 💰30"); return; }
       lastVsSendTs = nowMs;
       playerBoard.gold -= 30;
-      NET.send({ type: "coop_gold", amt: 30 });
+      NET.send({ type: "coop_gold", amt: 40 });
       AUD.playSfx("coin");
-      UI.toast("💰 已緊急匯款 💰30 給隊友！"); renderHudAndDocks(true);
+      UI.toast("💰 已緊急匯款支援隊友（含後勤加碼 💰+40）！"); renderHudAndDocks(true);
       return;
     }
     if (playerBoard.wave < 1) { UI.toast("⚔️ 請先開打第 1 波再空投干擾怪！"); return; }
