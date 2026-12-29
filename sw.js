@@ -1,4 +1,4 @@
-const CACHE = "shindog-pwa-v048";
+const CACHE = "shindog-pwa-v049";
 const CORE = [
   "./", "./index.html", "./manifest.json?v=0.1.8",
   "./icons/icon-192.png?v=0.1.8", "./icons/icon-512.png?v=0.1.8", "./icons/apple-touch-icon.png?v=0.1.8",
@@ -33,6 +33,7 @@ const CORE = [
   "./assets/heroes/battle/neutral/huatuo.png",
   "./assets/heroes/battle/neutral/demon_guanyu.png",
   "./assets/heroes/demon/guanyu_demon.png",
+  "./assets/heroes/demon/demon_guanyu_demon.png",
   "./assets/heroes/soldiers/soldier_shield.png",
   "./assets/heroes/soldiers/soldier_spear.png",
   "./assets/heroes/soldiers/soldier_archer.png",
@@ -200,16 +201,25 @@ const CORE = [
   "./assets/village/tiles/prop_pine_tree.png",
   "./assets/story/result_victory.jpg",
   "./assets/story/result_defeat.jpg",
-  "./css/style.css?v=0.4.8",
-  "./js/data_terms.js?v=0.4.8",
-  "./js/audio_engine.js?v=0.1.4",
-  "./js/board_renderer.js?v=0.4.8",
-  "./js/village_engine.js?v=0.4.8",
-  "./js/ui_shell.js?v=0.4.8",
-  "./js/autotest_sim.js?v=0.4.8",
-  "./js/net_multiplayer.js?v=0.4.8",
-  "./js/cloud_admin.js?v=0.4.8",
-  "./js/game.js?v=0.4.8"
+  "./assets/story/story_ch3_hulao.jpg",
+  "./assets/story/story_ch4_changban.jpg",
+  "./assets/story/story_ch5_snow.jpg",
+  "./assets/story/story_ch6_wuzhang.jpg",
+  "./assets/audio/bgm_title.mp3",
+  "./assets/audio/bgm_battle.mp3",
+  "./css/style.css?v=0.4.9",
+  "./js/data_terms.js?v=0.4.9",
+  "./js/audio_engine.js?v=0.4.9",
+  "./js/save_manager.js?v=0.4.9",
+  "./js/combat_calc.js?v=0.4.9",
+  "./js/funny_events.js?v=0.4.9",
+  "./js/board_renderer.js?v=0.4.9",
+  "./js/village_engine.js?v=0.4.9",
+  "./js/ui_shell.js?v=0.4.9",
+  "./js/autotest_sim.js?v=0.4.9",
+  "./js/net_multiplayer.js?v=0.4.9",
+  "./js/cloud_admin.js?v=0.4.9",
+  "./js/game.js?v=0.4.9"
 ];
 
 self.addEventListener("install", (e) => {

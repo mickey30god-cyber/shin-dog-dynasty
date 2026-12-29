@@ -1,5 +1,5 @@
 window.SHIN_DATA = (function () {
-  const version = "v0.4.8";
+  const version = "v0.4.9";
   const storageKey = "shinDog_v1_save";
 
   const ELEMENTS = {
@@ -323,7 +323,7 @@ window.SHIN_DATA = (function () {
     { id: "lubu",         faction: "neutral", hasArt: true,  name: "呂布",   breed: "柯基",     fullName: "柯基鬼神・呂布", role: "破甲", dmgType: "phys",    elem: "fire",    lifeSkill: "smith",   cost: 220, atk: 8, cd: 0.90, crit: 0.28, critDmg: 2.00, rangeTier: 2, range: 2.10, targets: 2, upCostMul: 1.45, lvAtkStep: 3, isBossHero: true, color: "#e83558", favBuilding: "forge", isSupport: false, soldier: "長槍犬", rival: "guanyu", imgBattle: "assets/heroes/battle/neutral/lubu.png", imgCasual: "assets/heroes/casual/lubu_casual.png", imgDemon: "assets/heroes/demon/lubu_demon.png", tree: makeTree("貼地衝鋒", "無雙修羅", "破甲") },
     { id: "diaochan",     faction: "neutral", hasArt: true,  name: "貂蟬",   breed: "博美",     fullName: "博美・貂蟬",     role: "控場", dmgType: "magic",   elem: "wind",    lifeSkill: "govern",  cost: 64,  atk: 3, cd: 1.02, crit: 0.18, critDmg: 1.65, rangeTier: 3, range: 2.75, targets: 3, stun: 0.38, color: "#d95b9e", favBuilding: "hall",     isSupport: false, soldier: "弓箭犬",     rival: "lubu",     imgBattle: "assets/heroes/battle/neutral/diaochan.png", imgCasual: "assets/heroes/casual/diaochan_casual.png", imgDemon: "assets/heroes/demon/diaochan_demon.png", tree: makeTree("閉月魅舞", "離間震懾", "控場") },
     { id: "huatuo",       faction: "neutral", hasArt: true,  name: "華佗",   breed: "米格魯",   fullName: "米格魯・華佗",   role: "輔助", dmgType: "support", elem: "light",   lifeSkill: "cook",    cost: 58,  atk: 0, cd: 3.80, crit: 0,    critDmg: 1.50, rangeTier: 0, range: 0,    targets: 0, color: "#3cb882", favBuilding: "bbq",      isSupport: true,  soldier: "神醫救急犬", rival: "caocao",   imgBattle: "assets/heroes/battle/neutral/huatuo.png",   imgCasual: "assets/heroes/casual/huatuo_casual.png",   imgDemon: "assets/heroes/demon/huatuo_demon.png",   tree: makeSupportTree("青囊妙手", "麻沸散陣") },
-    { id: "demon_guanyu", faction: "neutral", hasArt: true,  name: "魔關羽", breed: "魔煞貴賓", fullName: "魔煞貴賓・關羽", role: "群攻", dmgType: "magic",   elem: "thunder", lifeSkill: "smith",   cost: 210, atk: 7, cd: 0.94, crit: 0.25, critDmg: 1.90, rangeTier: 2, range: 2.15, targets: 3, upCostMul: 1.45, lvAtkStep: 3, isBossHero: true, color: "#9c2be8", favBuilding: "forge", isSupport: false, soldier: "重盾犬", rival: "lubu", imgBattle: "assets/heroes/battle/neutral/demon_guanyu.png", imgCasual: "assets/heroes/casual/demon_guanyu_casual.png", imgDemon: "assets/heroes/demon/guanyu_demon.png", tree: makeTree("魔龍滅世", "雷煞斬魂", "群攻") }
+    { id: "demon_guanyu", faction: "neutral", hasArt: true,  name: "魔關羽", breed: "魔煞貴賓", fullName: "魔煞貴賓・關羽", role: "群攻", dmgType: "magic",   elem: "thunder", lifeSkill: "smith",   cost: 210, atk: 7, cd: 0.94, crit: 0.25, critDmg: 1.90, rangeTier: 2, range: 2.15, targets: 3, upCostMul: 1.45, lvAtkStep: 3, isBossHero: true, color: "#9c2be8", favBuilding: "forge", isSupport: false, soldier: "重盾犬", rival: "lubu", imgBattle: "assets/heroes/battle/neutral/demon_guanyu.png", imgCasual: "assets/heroes/casual/demon_guanyu_casual.png", imgDemon: "assets/heroes/demon/demon_guanyu_demon.png", tree: makeTree("魔龍滅世", "雷煞斬魂", "群攻") }
   ];
 
   const buildings = [
@@ -345,6 +345,7 @@ window.SHIN_DATA = (function () {
   // 🛣️ 模擬城市：鋪路與種樹筆刷清單（連續點塗，1格1格規劃你的理想城鎮！）
   const VILLAGE_BRUSHES = [
     { id: "tile_path",    kind: "tile", val: "path",    ico: "🛣️", name: "青石馬路", wood: 2, pros: 2 },
+    { id: "tile_cobble",  kind: "tile", val: "cobble",  ico: "🪨", name: "古韻鵝卵石", wood: 3, pros: 3 },
     { id: "tile_wood",    kind: "tile", val: "wood",    ico: "🪵", name: "杉木棧道", wood: 2, pros: 2 },
     { id: "tile_plaza",   kind: "tile", val: "plaza",   ico: "🏛️", name: "青玉廣場", wood: 3, pros: 3 },
     { id: "tile_petal",   kind: "tile", val: "petal",   ico: "🌸", name: "落櫻草地", wood: 2, pros: 2 },
@@ -501,7 +502,7 @@ window.SHIN_DATA = (function () {
       waves: build20Waves(["fire", "earth", "thunder", "ice", "wind"], 1.48),
       introStory: {
         title: "第三章・城牆保衛戰",
-        img: "assets/story/prologue_meteor.jpg",
+        img: "assets/story/story_ch3_hulao.jpg",
         lines: [{ spk: "狐狸犬・周瑜", txt: "重甲野豬軍團逼近犬村外城石牆！前段草叢暗藏伏兵，務必在進村前把護盾與重甲全轟碎！" }],
         cta: "🛡️ 固守城牆！"
       }
@@ -520,7 +521,7 @@ window.SHIN_DATA = (function () {
       waves: build20Waves(["wind", "ice", "fire", "earth", "thunder"], 1.65),
       introStory: {
         title: "第四章・秋林迷霧・反隱阻敵",
-        img: "assets/story/prologue_meteor.jpg",
+        img: "assets/story/story_ch4_changban.jpg",
         lines: [{ spk: "黃金獵犬・趙雲", txt: "妖獸借道犬村北側秋林想趁霧潛行偷襲！在前線草叢旁佈好近戰與犬兵把牠們揪出來！" }],
         cta: "⚔️ 林中迎敵！"
       }
@@ -539,7 +540,7 @@ window.SHIN_DATA = (function () {
       waves: build20Waves(["ice", "thunder", "earth", "wind", "fire"], 1.85),
       introStory: {
         title: "第五章・風雪壓境・寸步不讓",
-        img: "assets/story/prologue_meteor.jpg",
+        img: "assets/story/story_ch5_snow.jpg",
         lines: [{ spk: "阿富汗・司馬懿", txt: "大雪封山，妖獸大舉南下欲踏平犬村！集中資源升滿主力等級，讓牠們有來無回！" }],
         cta: "❄️ 雪中佈陣！"
       }
@@ -558,7 +559,7 @@ window.SHIN_DATA = (function () {
       waves: build20Waves(["thunder", "fire", "ice", "earth", "wind"], 2.10),
       introStory: {
         title: "終章・魔罐龍王總攻犬村！",
-        img: "assets/story/prologue_meteor.jpg",
+        img: "assets/story/story_ch6_wuzhang.jpg",
         lines: [{ spk: "邊牧・諸葛亮", txt: "五丈魔罐龍王親率精銳傾巢總攻【犬村】！這是最關鍵的一仗，善用隨機戰鼓、魔化爆發與全套神兵，守住咱們的家！" }],
         cta: "⚡ 決戰護村！"
       }

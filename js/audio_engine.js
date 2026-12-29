@@ -48,6 +48,14 @@ window.SHIN_AUDIO = (function () {
       osc.type = "sawtooth"; osc.frequency.setValueAtTime(150, t); osc.frequency.exponentialRampToValueAtTime(560, t + 0.2);
       g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
       osc.start(t); osc.stop(t + 0.22);
+    } else if (kind === "boss_rage") {
+      osc.type = "sawtooth"; osc.frequency.setValueAtTime(120, t); osc.frequency.exponentialRampToValueAtTime(64, t + 0.34);
+      g.gain.setValueAtTime(v * 1.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+      osc.start(t); osc.stop(t + 0.36);
+    } else if (kind === "ascend") {
+      osc.type = "triangle"; osc.frequency.setValueAtTime(440, t); osc.frequency.exponentialRampToValueAtTime(1174, t + 0.28);
+      g.gain.setValueAtTime(v * 1.1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+      osc.start(t); osc.stop(t + 0.32);
     } else {
       osc.type = "sine"; osc.frequency.setValueAtTime(520, t); osc.frequency.exponentialRampToValueAtTime(760, t + 0.08);
       g.gain.setValueAtTime(v * 0.65, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);

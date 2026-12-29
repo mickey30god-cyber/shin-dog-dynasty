@@ -7,72 +7,14 @@
   const AT = window.SHIN_AUTOTEST;
   const NET = window.SHIN_NET;
   const CLOUD = window.SHIN_CLOUD;
+  const SAVE = window.SHIN_SAVE;
+  const CALC = window.SHIN_CALC;
+  const EVT = window.SHIN_EVENTS;
 
-  function makeBoard(stageForDrums) {
-    const stUse = stageForDrums || (D.stages && D.stages[0]);
-    const drums = (D.rollRandomDrums && stUse) ? D.rollRandomDrums(stUse) : [];
-    return {
-      hp: 20, gold: 210, wave: 0, running: false, spawnLeft: 0, spawnTimer: 0,
-      autoNextTimer: 0, curWaveDef: null, lastLeakElem: null, lastLeakWave: 0,
-      drumTiles: drums,
-      units: [], enemies: [], vfx: [], fxTexts: [],
-      oilPuddles: [], deliveries: [],
-      comboLinks: [], activeCombos: [], activeBonds: [], bondedUids: new Set(),
-      unitComboMap: new Map(), unitBondMap: new Map(),
-      elemDmgStats: { fire: { weak: 0, leaks: 0 }, ice: { weak: 0, leaks: 0 }, wind: { weak: 0, leaks: 0 }, earth: { weak: 0, leaks: 0 }, thunder: { weak: 0, leaks: 0 } },
-      activeBentoElem: null, activeBentoPct: 0, bentoDelivered: false,
-      claimedMilestones: {},
-      runLoot: { wood: 0, meat: 0, iron: 0, mythicCores: 0, blueprints: [] }
-    };
-  }
-
-  function starterBlueprints() {
-    return D.EQUIP_TEMPLATES.filter(t => t.starter).map(t => t.id);
-  }
-
-  function freshSave() {
-    return {
-      playerName: "",
-      cbtAck: false,
-      faction: "shu",
-      diffId: "novice",
-      bpPity: 0,
-      redeemedGifts: [],
-      lastAdminCmdId: 0,
-      cloudPin: "",
-      squads: { shu: [...D.DEFAULT_SQUADS.shu], wei: [...D.DEFAULT_SQUADS.wei], wu: [...D.DEFAULT_SQUADS.wu] },
-      res: { wood: 95, meat: 90, iron: 45, fur: 4, snacks: 8, medals: 0, forgeTickets: 1, mythicCores: 0 },
-      stageIdx: 0,
-      clearedStages: {},
-      landTier: 0,
-      powerSaver: false,
-      autoWave: false,
-      seenStories: {},
-      bentoPendingPct: 0, // 在鮮肉烤坊預訂「動態剋屬便當」的強度（戰鬥中自動偵測最弱屬性並派柴犬外送員飆車送來！）
-      blueprints: starterBlueprints(),
-      heroLv: Object.fromEntries(D.heroes.map(h => [h.id, 1])),
-      equipped: Object.fromEntries(D.heroes.map(h => [h.id, { weapon: null, armor: null, mount: null, trinket: null }])),
-      bag: [
-        { uid: "eq_init_1", tplId: "wpn_wood_stick", name: "啃一半木棍", slot: "weapon", ico: "🪵", rarity: "common", star: 1, fixed: { atk: 1 }, random: [{ key: "crit", val: 0.05 }] },
-        { uid: "eq_init_2", tplId: "trk_chicken", name: "尖叫橡膠雞", slot: "trinket", ico: "🐔", rarity: "common", star: 1, fixed: { crit: 0.06 }, random: [{ key: "atk", val: 1 }] }
-      ],
-      lifeXp: { smith: 0, scholar: 0, cook: 0, drill: 0, govern: 0 },
-      // 初始犬村精簡起步：僅帶「主公府」與「鮮肉烤坊」，其餘工坊、宿舍、溫泉、市集、馬路與樹林都由主公親手蓋成模擬城市！
-      buildings: [
-        { uid: "b_hall", id: "hall", x: 14, y: 12, lv: 1, pending: 4, workerId: "liubei",   workerState: "working", slackGrace: 90, slackReason: "" },
-        { uid: "b_bbq",  id: "bbq",  x: 11, y: 16, lv: 1, pending: 6, workerId: "zhangfei", workerState: "working", slackGrace: 90, slackReason: "" }
-      ],
-      villageTiles: { "15,15": "path", "15,16": "path", "15,17": "path", "14,16": "path", "16,16": "path" },
-      villageProps: { "12,12": "peach", "18,12": "pine", "14,15": "lantern", "16,15": "lantern" },
-      dogsVillage: ["guanyu","zhangfei","zhaoyun","machao","huangzhong","zhuge","liubei","caocao","simayi","zhouyu","sunquan","lubu"].map((hid, i) => ({
-        heroId: hid, x: 10.8 + (i % 6) * 1.75, y: 15.2 + Math.floor(i / 6) * 1.8, vx: (i % 2 ? 0.55 : -0.55),
-        fightTimer: 0, demonAfterglow: 0
-      })),
-      villageLogs: ["歡迎來到《真•犬國無雙》v0.4.8！神話無雙昇華、煉獄魔王狂暴與三國平衡重調上線！"],
-      daySec: 70,
-      talents: {}
-    };
-  }
+  const makeBoard = (stageForDrums) => SAVE.makeBoard(stageForDrums);
+  const starterBlueprints = () => SAVE.starterBlueprints();
+  const freshSave = () => SAVE.freshSave();
+  const loadSave = () => SAVE.loadSave();
 
   let save = loadSave();
   let devUnlocked = false; // 僅限當次連線，絕不存入 localStorage，重開必重新輸入 888
@@ -109,53 +51,7 @@
   let lastFramePaint = 0;
   let timeSec = 0;
 
-  function loadSave() {
-    try {
-      const raw = localStorage.getItem(D.storageKey);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        const base = freshSave();
-        const merged = Object.assign(base, parsed);
-        if (!merged.equipped) merged.equipped = base.equipped;
-        for (const h of D.heroes) {
-          if (!merged.equipped[h.id]) merged.equipped[h.id] = { weapon: null, armor: null, mount: null, trinket: null };
-          if (!merged.heroLv[h.id]) merged.heroLv[h.id] = 1;
-        }
-        if (!Array.isArray(merged.bag)) merged.bag = base.bag;
-        if (!Array.isArray(merged.blueprints) || !merged.blueprints.length) merged.blueprints = starterBlueprints();
-        else starterBlueprints().forEach(id => { if (!merged.blueprints.includes(id)) merged.blueprints.push(id); });
-        if (!merged.res.medals) merged.res.medals = 0;
-        if (merged.res.forgeTickets == null) merged.res.forgeTickets = 1;
-        if (merged.res.mythicCores == null) merged.res.mythicCores = 0;
-        if (merged.bentoPendingPct == null) merged.bentoPendingPct = 0;
-        if (!merged.faction || !D.FACTIONS[merged.faction]) merged.faction = "shu";
-        if (!merged.diffId) merged.diffId = "novice";
-        if (merged.bpPity == null) merged.bpPity = 0;
-        if (!Array.isArray(merged.redeemedGifts)) merged.redeemedGifts = [];
-        if (!merged.lastAdminCmdId) merged.lastAdminCmdId = 0;
-        if (merged.cloudPin == null) merged.cloudPin = "";
-        if (merged.res.snacks == null) merged.res.snacks = 8;
-        if (!merged.villageTiles || typeof merged.villageTiles !== "object") merged.villageTiles = { "15,15": "path", "15,16": "path", "15,17": "path", "14,16": "path", "16,16": "path" };
-        if (!merged.villageProps || typeof merged.villageProps !== "object") merged.villageProps = { "12,12": "peach", "18,12": "pine", "14,15": "lantern", "16,15": "lantern" };
-        const defWorkers = { hall: "liubei", bbq: "zhangfei", forge: "guanyu", academy: "zhuge", barracks: "zhaoyun", kennel: "huatuo", dorm: "lubu", onsen: "zhouyu", market: "sunquan" };
-        merged.buildings.forEach((b, idx) => {
-          if (!b.uid) b.uid = "b_" + b.id + "_" + idx;
-          if (b.workerId === undefined && defWorkers[b.id]) b.workerId = defWorkers[b.id];
-          if (!b.workerState) b.workerState = "working";
-          if (b.slackGrace == null) b.slackGrace = 60;
-        });
-        if (!merged.squads) merged.squads = { shu: [...D.DEFAULT_SQUADS.shu], wei: [...D.DEFAULT_SQUADS.wei], wu: [...D.DEFAULT_SQUADS.wu] };
-        ['shu','wei','wu'].forEach(f => { if (!Array.isArray(merged.squads[f]) || !merged.squads[f].length) merged.squads[f] = [...D.DEFAULT_SQUADS[f]]; else if (merged.squads[f].length > 8) merged.squads[f] = merged.squads[f].slice(0, 8); });
-        const hadStaleDev = Object.prototype.hasOwnProperty.call(parsed, "devUnlocked");
-        delete merged.devUnlocked;
-        merged.buildings.forEach((b, idx) => { if (!b.uid) b.uid = "b_" + b.id + "_" + idx; });
-        if (hadStaleDev) { try { localStorage.setItem(D.storageKey, JSON.stringify(merged)); } catch (e) {} }
-        return merged;
-      }
-    } catch (e) {}
-    return freshSave();
-  }
-  function persist() { try { delete save.devUnlocked; localStorage.setItem(D.storageKey, JSON.stringify(save)); } catch (e) {} }
+  function persist() { SAVE.persist(save); }
   function pushLog(msg) {
     save.villageLogs.unshift(msg);
     save.villageLogs = save.villageLogs.slice(0, 28);
@@ -232,25 +128,9 @@
   }
 
   function hasBarracks() { return save.buildings.some(b => b.id === "barracks"); }
-  function isDrumTile(board, c, r) {
-    return !!(board && board.drumTiles && board.drumTiles.includes(`${c},${r}`));
-  }
-  function isNearDrum(board, c, r) {
-    if (!board || !board.drumTiles || !board.drumTiles.length || isDrumTile(board, c, r)) return false;
-    return board.drumTiles.some(k => {
-      const [dc, dr] = k.split(",").map(Number);
-      return Math.abs(c - dc) <= 1 && Math.abs(r - dr) <= 1;
-    });
-  }
-  const ROLE_SORT_ORDER = { "群攻": 1, "破甲": 2, "碎盾": 3, "對空": 4, "控場": 5, "法師": 6, "輔助": 7 };
-  function sortHeroesByRole(arr) {
-    return [...arr].sort((a, b) => {
-      const ra = ROLE_SORT_ORDER[a.role] || 99;
-      const rb = ROLE_SORT_ORDER[b.role] || 99;
-      if (ra !== rb) return ra - rb;
-      return (a.cost || 0) - (b.cost || 0);
-    });
-  }
+  const isDrumTile = (board, c, r) => CALC.isDrumTile(board, c, r);
+  const isNearDrum = (board, c, r) => CALC.isNearDrum(board, c, r);
+  const sortHeroesByRole = (arr) => CALC.sortHeroesByRole(arr);
   function maxSquadPick() { return 8; }
   function maxDeployCap() {
     const hall = save.buildings.find(b => b.id === "hall");
@@ -277,211 +157,16 @@
     if (now.lv > prev) UI.toast(`✨ 生活技能晉升！【${now.name}】達到【${now.title}】！`);
   }
 
-  // ==================== 裝備與武將數值計算 ====================
-  function getEquipStats(item) {
-    const out = { atk: 0, atkPct: 0, spd: 0, crit: 0, critDmg: 0, elemBonus: 0, shieldBonus: 0, bossBonus: 0, solLife: 0 };
-    if (!item) return out;
-    const starMul = (1 + ((item.star || 1) - 1) * 0.16) * (item.rarity === "mythic" ? 1.30 : 1.0);
-    for (const [k, v] of Object.entries(item.fixed || {})) {
-      out[k] = (out[k] || 0) + (k === "atk" || k === "solLife" ? Math.round(v * starMul) : v * starMul);
-    }
-    for (const r of (item.random || [])) out[r.key] = (out[r.key] || 0) + r.val;
-    return out;
-  }
-  function formatEquipStatsLine(item) {
-    const st = getEquipStats(item), parts = [];
-    if (st.atk) parts.push(`攻+${st.atk}`);
-    if (st.atkPct) parts.push(`攻幅+${Math.round(st.atkPct * 100)}%`);
-    if (st.spd) parts.push(`速+${Math.round(st.spd * 100)}%`);
-    if (st.crit) parts.push(`暴+${Math.round(st.crit * 100)}%`);
-    if (st.critDmg) parts.push(`暴傷+${Math.round(st.critDmg * 100)}%`);
-    if (st.elemBonus) parts.push(`剋屬+${Math.round(st.elemBonus * 100)}%`);
-    if (st.shieldBonus) parts.push(`碎盾+${Math.round(st.shieldBonus * 100)}%`);
-    if (st.bossBonus) parts.push(`打王+${Math.round(st.bossBonus * 100)}%`);
-    if (st.solLife) parts.push(`兵時+${st.solLife}s`);
-    return parts.join(" · ") || "基礎屬性";
-  }
-  function getItemHolder(uid) {
-    for (const h of D.heroes) {
-      const eq = save.equipped[h.id];
-      if (!eq) continue;
-      for (const s of Object.keys(eq)) if (eq[s] === uid) return h;
-    }
-    return null;
-  }
-  function scoreEquipForHero(item, hero) {
-    if (!item || !hero) return 0;
-    const st = getEquipStats(item), tpl = D.EQUIP_TEMPLATES.find(t => t.id === item.tplId);
-    let score = st.atk * 10 + st.atkPct * 95 + st.spd * 65 + st.crit * 75 + st.critDmg * 35 + st.elemBonus * 45 + st.shieldBonus * 25 + st.bossBonus * 25 + st.solLife * 3;
-    if (item.rarity === "mythic") score += 35;
-    if (hero.role === "碎盾") score += st.shieldBonus * 80 + st.spd * 30;
-    if (hero.role === "破甲") score += st.bossBonus * 80 + st.atk * 5 + st.crit * 30;
-    if (hero.role === "群攻") score += st.atk * 6 + st.elemBonus * 35;
-    if (hero.role === "法師") score += st.elemBonus * 75 + st.crit * 25;
-    if (hero.role === "輔助") score += st.solLife * 14 + st.spd * 25 + st.crit * 20;
-    if (tpl && tpl.prefRoles && tpl.prefRoles.includes(hero.role)) score += 18;
-    if (tpl && tpl.prefElem && tpl.prefElem === hero.elem) score += 22;
-    return Math.round(score);
-  }
-  function getTalentStats(heroId) {
-    const h = D.heroes.find(x => x.id === heroId);
-    const picked = new Set(save.talents[heroId] || []);
-    const out = { flatAtk: 0, atkPct: 0, spd: 0, crit: 0, critDmg: 0, targets: 0, solLife: 0, elemBonus: 0, shieldBonus: 0, bossBonus: 0, demonDmg: 0, auraPct: 0, auraCrit: 0, solCdPct: 0, solSpd: 0, buffDur: 0 };
-    if (!h) return out;
-    for (const n of h.tree) {
-      if (!picked.has(n.id) || !n.fx) continue;
-      for (const [k, v] of Object.entries(n.fx)) out[k] = (out[k] || 0) + v;
-    }
-    return out;
-  }
-  function getHeroFullStats(heroId, inBattleLv) {
-    const h = D.heroes.find(x => x.id === heroId);
-    const metaLv = save.heroLv[heroId] || 1;
-    const ts = getTalentStats(heroId);
-    const eqRec = save.equipped[heroId] || {};
-    const eqSum = { atk: 0, atkPct: 0, spd: 0, crit: 0, critDmg: 0, elemBonus: 0, shieldBonus: 0, bossBonus: 0, solLife: 0 };
-    for (const slot of Object.keys(D.EQUIP_SLOTS)) {
-      const uid = eqRec[slot];
-      const it = uid ? save.bag.find(x => x.uid === uid) : null;
-      if (!it) continue;
-      const st = getEquipStats(it);
-      for (const k of Object.keys(eqSum)) eqSum[k] += st[k];
-    }
-    // 平衡化乘法成長：局內升等每級提供顯著倍率(普通+17%/鬼神+20%)，同步放大局外與裝備攻擊且避免二次膨脹
-    const bLv = inBattleLv || 1;
-    const baseFlat = h.atk + Math.floor((metaLv - 1) * 0.4) + ts.flatAtk + eqSum.atk;
-    const metaMul = 1 + Math.min(0.45, (metaLv - 1) * 0.045);
-    const battleLvMul = 1 + (bLv - 1) * (h.isBossHero ? 0.20 : 0.17);
-    const atkPctMul = 1 + eqSum.atkPct + (ts.atkPct || 0);
-    const totalAtk = h.isSupport ? 0 : Math.max(1, Math.round(baseFlat * metaMul * battleLvMul * atkPctMul));
-    const totalSpdPct = ts.spd + eqSum.spd + (bLv - 1) * 0.04;
-    const realCd = Math.max(0.30, h.cd / (1 + totalSpdPct));
-
-    // 輔助武將專屬加成：局外培養、4槽神裝與專屬天賦全部轉化為全隊光環與後勤效能！
-    const supBaseAura = 0.12 + (bLv - 1) * 0.04;
-    const supMetaAura = Math.min(0.12, (metaLv - 1) * 0.01);
-    const supEqAura = Math.min(0.16, eqSum.atk * 0.008 + eqSum.atkPct * 0.25 + eqSum.elemBonus * 0.12);
-    const supAura = h.isSupport ? Math.min(0.55, supBaseAura + supMetaAura + supEqAura + (ts.auraPct || 0)) : 0;
-    const supAuraCrit = h.isSupport ? Math.min(0.20, (ts.auraCrit || 0) + eqSum.crit * 0.25) : 0;
-    const supSolCd = h.isSupport ? Math.max(14, Math.round(36 / (1 + (ts.solCdPct || 0) + eqSum.spd * 0.55 + eqSum.solLife * 0.03))) : 36;
-    const supSolSpd = h.isSupport ? Number((2.15 * (1 + (ts.solSpd || 0))).toFixed(2)) : 2.15;
-    const supBuffDur = h.isSupport ? Number((6.0 + (ts.buffDur || 0) + eqSum.solLife * 0.25).toFixed(1)) : 6.0;
-
-    return {
-      metaLv, baseAtk: h.atk + Math.floor((metaLv - 1) * 0.4), eqAtk: eqSum.atk, talAtk: ts.flatAtk,
-      totalAtk, realCd, spdPct: totalSpdPct,
-      crit: Math.min(0.88, (h.crit || 0) + ts.crit + eqSum.crit),
-      critDmg: (h.critDmg || 1.6) + (ts.critDmg || 0) + eqSum.critDmg,
-      elemBonus: ts.elemBonus + eqSum.elemBonus,
-      shieldBonus: (ts.shieldBonus || 0) + eqSum.shieldBonus,
-      bossBonus: (ts.bossBonus || 0) + eqSum.bossBonus,
-      solLife: ts.solLife + eqSum.solLife,
-      demonDmg: ts.demonDmg,
-      targets: (h.targets || 1) + ts.targets,
-      supAura, supAuraCrit, supSolCd, supSolSpd, supBuffDur
-    };
-  }
-  function rangeBadgeText(h) {
-    if (h.isSupport) return "👑全";
-    return (h.dmgType === "magic" ? "🔮" : "⚔️") + (h.rangeTier || 1);
-  }
-
-  // ==================== 即時計算「相鄰元素合成」＋「不限形狀群體羈絆」＋「五行共鳴」 ====================
-  function recomputeBoardSynergies(board) {
-    const links = [];
-    const comboMap = new Map();
-    const bondMap = new Map();
-    const bondedUids = new Set();
-    const activeCombos = [];
-    const activeBonds = [];
-
-    board.units.forEach(u => {
-      comboMap.set(u.uid, []);
-      bondMap.set(u.uid, { dmg: 0, spd: 0, crit: 0, mpen: 0, goldBonus: 0, rageAdd: 0, names: [] });
-    });
-
-    // 1. 相鄰不同元素合成（上下左右相鄰距離 == 1）
-    const seenComboIds = new Set();
-    for (let i = 0; i < board.units.length; i++) {
-      for (let j = i + 1; j < board.units.length; j++) {
-        const a = board.units[i], b = board.units[j];
-        if (Math.abs(a.c - b.c) + Math.abs(a.r - b.r) === 1) {
-          const ha = D.heroes.find(x => x.id === a.heroId), hb = D.heroes.find(x => x.id === b.heroId);
-          if (!ha || !hb) continue;
-          const cb = D.getElemCombo(ha.elem, hb.elem);
-          if (cb) {
-            links.push({ c1: a.c, r1: a.r, c2: b.c, r2: b.r, cA: D.ELEMENTS[ha.elem].color, cB: D.ELEMENTS[hb.elem].color, combo: cb });
-            comboMap.get(a.uid).push(cb);
-            comboMap.get(b.uid).push(cb);
-            if (!seenComboIds.has(cb.id)) { seenComboIds.add(cb.id); activeCombos.push(cb); }
-          }
-        }
-      }
-    }
-
-    // 2. 附近群體羈絆（不限形狀，只要成員在 2 格內相連成群即觸發！）
-    for (const bond of D.GROUP_BONDS) {
-      const mems = board.units.filter(u => bond.members.includes(u.heroId));
-      if (mems.length < 2) continue;
-      const visited = new Set();
-      let bestClusterTier = null;
-      for (const m of mems) {
-        if (visited.has(m.uid)) continue;
-        const cluster = [], q = [m];
-        visited.add(m.uid);
-        while (q.length) {
-          const cur = q.shift(); cluster.push(cur);
-          for (const other of mems) {
-            if (!visited.has(other.uid) && Math.hypot(cur.c - other.c, cur.r - other.r) <= 2.3) {
-              visited.add(other.uid); q.push(other);
-            }
-          }
-        }
-        const uniq = new Set(cluster.map(x => x.heroId)).size;
-        let tier = null;
-        for (const t of bond.tiers) if (uniq >= t.need) tier = t;
-        if (tier) {
-          if (!bestClusterTier || tier.need > bestClusterTier.need) bestClusterTier = tier;
-          for (const u of cluster) {
-            bondedUids.add(u.uid);
-            const bm = bondMap.get(u.uid);
-            bm.dmg += tier.dmg || 0; bm.spd += tier.spd || 0; bm.crit += tier.crit || 0;
-            bm.mpen += tier.mpen || 0; bm.goldBonus += tier.goldBonus || 0; bm.rageAdd += tier.rageAdd || 0;
-            if (!bm.names.includes(`${bond.ico}${tier.label}`)) bm.names.push(`${bond.ico}${tier.label}`);
-          }
-        }
-      }
-      if (bestClusterTier) activeBonds.push({ ico: bond.ico, label: bestClusterTier.label, css: bond.css, goldBonus: bestClusterTier.goldBonus || 0 });
-    }
-
-    board.comboLinks = links;
-    board.activeCombos = activeCombos;
-    board.activeBonds = activeBonds;
-    board.bondedUids = bondedUids;
-    board.unitComboMap = comboMap;
-    board.unitBondMap = bondMap;
-  }
-
-  // ==================== 動態判斷「本場對哪個屬性最差」並派柴犬外送員飆車送剋屬便當！ ====================
-  function detectWeakestElement(board) {
-    // 1. 優先看本場漏怪最多或受阻（被剋）最多的敵軍屬性
-    let worstElem = null, worstScore = -1;
-    for (const el of D.ELEM_CYCLE) {
-      const rec = board.elemDmgStats[el] || { weak: 0, leaks: 0 };
-      const sc = rec.leaks * 100 + rec.weak;
-      if (sc > worstScore && sc > 0) { worstScore = sc; worstElem = el; }
-    }
-    if (worstElem) return worstElem;
-    // 2. 若都沒漏怪，分析我方場上最缺乏「能剋制它的武將」的敵軍屬性
-    const myElems = new Set(board.units.filter(u => !u.isSupport).map(u => {
-      const h = D.heroes.find(x => x.id === u.heroId); return h ? h.elem : null;
-    }).filter(Boolean));
-    for (const el of D.ELEM_CYCLE) {
-      const counter = Object.values(D.ELEMENTS).find(x => x.beats === el);
-      if (counter && !myElems.has(counter.id)) return el;
-    }
-    return (board.curWaveDef && board.curWaveDef.elem) || "ice";
-  }
+  // ==================== 裝備、天賦、羈絆與屬性計算（委派至 js/combat_calc.js） ====================
+  const getEquipStats = (item) => CALC.getEquipStats(item);
+  const formatEquipStatsLine = (item) => CALC.formatEquipStatsLine(item);
+  const getItemHolder = (uid) => CALC.getItemHolder(save, uid);
+  const scoreEquipForHero = (item, hero) => CALC.scoreEquipForHero(item, hero);
+  const getTalentStats = (heroId) => CALC.getTalentStats(save, heroId);
+  const getHeroFullStats = (heroId, inBattleLv) => CALC.getHeroFullStats(save, heroId, inBattleLv);
+  const rangeBadgeText = (h) => CALC.rangeBadgeText(h);
+  const recomputeBoardSynergies = (board) => CALC.recomputeBoardSynergies(board);
+  const detectWeakestElement = (board) => CALC.detectWeakestElement(board);
 
   function dispatchDeliveryShiba(board, stage, label, onArrive) {
     board.deliveries.push({
@@ -1694,7 +1379,7 @@
         e.speed = Number((e.speed * 1.22).toFixed(3));
         e.armor = Math.min(0.58, (e.armor || 0) + 0.12);
         e.mdef = Math.min(0.55, (e.mdef || 0) + 0.12);
-        AUD.playSfx("demon");
+        AUD.playSfx("boss_rage");
         board.vfx.push({ kind: "demonBurst", c2: curC, r2: curR, color: "#ff2e63", life: 0.65, maxLife: 0.65 });
         board.fxTexts.push({ cx: curC, cy: curR, ox: 0, oy: -28, text: "💀魔王二階狂暴!", color: "#ff5c7a", big: true, isCrit: true, life: 1.8 });
         UI.toast(`💀 【${stage.bossName || "大王"}】血量低於 50%，進入二階段狂暴！再生護盾並加速衝鋒！`, 4200);
@@ -1873,7 +1558,7 @@
         save.stageIdx = Math.min(D.stages.length - 1, save.stageIdx + 1);
         playerBoard = makeBoard(activeStage()); clearSelection(); persist(); UI.closeModal(); enterView("march", "solo", true);
       });
-      UI.onTap(b.querySelector("#btnVicVillage"), () => { UI.closeModal(); enterView("village"); });
+      UI.onTap(b.querySelector("#btnVicVillage"), () => { UI.closeModal(); enterView("village"); EVT.maybeTriggerPostBattleEvent(eventCtx(), 20); });
       UI.onTap(b.querySelector("#btnVicReplay"), () => { playerBoard = makeBoard(activeStage()); clearSelection(); UI.closeModal(); renderHudAndDocks(true); });
     });
   }
@@ -1913,77 +1598,17 @@
       </div>
     `, (b) => {
       UI.onTap(b.querySelector("#btnDefRetry"), () => { playerBoard = makeBoard(activeStage()); clearSelection(); UI.closeModal(); renderHudAndDocks(true); });
-      UI.onTap(b.querySelector("#btnDefVillage"), () => { playerBoard = makeBoard(activeStage()); clearSelection(); UI.closeModal(); enterView("village"); });
+      UI.onTap(b.querySelector("#btnDefVillage"), () => { playerBoard = makeBoard(activeStage()); clearSelection(); UI.closeModal(); enterView("village"); EVT.maybeTriggerPostBattleEvent(eventCtx(), waveReached); });
     });
   }
 
 
-  // ==================== 🍥 搞笑隨機事件插畫視窗（卡卡西通靈／寵物美容車／神秘門鈴） ====================
-  function openFunnyEventModal(kind) {
-    const cfgs = {
-      kakashi: {
-        title: "🍥 白髮忍者犬・通靈之術亂入！",
-        img: "assets/props/event_kakashi.jpg",
-        desc: "一陣白煙炸開！白髮遮眼的神秘忍者犬結印召喚出一根替身木頭人，順手把關羽抓去隔壁棚客串 12 秒，並塞給你外派回禮！",
-        rewardText: "🪵 木材 +25 · 🍖 鮮肉 +10",
-        apply: () => { save.res.wood += 25; save.res.meat += 10; pushLog("🍥 白髮忍者犬通靈亂入！留替身木頭人並送 🪵+25 🍖+10！"); }
-      },
-      grooming: {
-        title: "🚐 移動寵物美容車・突襲犬村！",
-        img: "assets/props/event_grooming.jpg",
-        desc: "「洗澡剪指甲時間到囉～」柴犬張飛當場尖叫逃竄，灰貴賓關羽硬著頭皮洗完吹澎香噴噴，烤坊士氣大振！",
-        rewardText: "🍖 鮮肉 +30 · 🐾 毛球 +4",
-        apply: () => { save.res.meat += 30; save.res.fur += 4; pushLog("🚐 寵物美容車突襲！洗出蓬鬆神犬，獲得 🍖+30 🐾+4！"); }
-      },
-      doorbell: {
-        title: "🔔 神秘門鈴響起・全村狂吠警報！",
-        img: "assets/props/event_doorbell.jpg",
-        desc: "叮咚——不知哪隻黃巾鼠按完門鈴就跑，全村犬將齊聲狂吠震飛宵小，在門口撿到對方嚇掉的玄鐵袋！",
-        rewardText: "🔩 玄鐵 +20 · 🪵 木材 +12",
-        apply: () => { save.res.iron += 20; save.res.wood += 12; pushLog("🔔 神秘門鈴響起！全村狂吠嚇退宵小，撿到 🔩+20 🪵+12！"); }
-      }
-    };
-    const ev = cfgs[kind] || cfgs.kakashi;
-    ev.apply(); persist(); renderHudAndDocks(true); AUD.playSfx("coin");
-    UI.openModal(ev.title, `
-      <div class="resultBannerBox">
-        <img src="${ev.img}" alt="${ev.title}" onerror="this.style.display='none'">
-        <div class="resultBannerGrad"></div>
-        <div class="resultBannerOverlay">
-          <div class="resultBannerTitle">${ev.title}</div>
-        </div>
-      </div>
-      <div class="cardPanel" style="line-height:1.65">${ev.desc}</div>
-      <div class="cardPanel" style="border-color:#ffe084;color:#ffe084;font-weight:900">🎁 事件收穫：${ev.rewardText}</div>
-      <button id="btnCloseFunnyEv" class="mBtn jade" style="width:100%" type="button">🤣 收下回禮</button>
-    `, (b) => {
-      UI.onTap(b.querySelector("#btnCloseFunnyEv"), () => UI.closeModal());
-    });
-  }
+  // ==================== 🍥 搞笑隨機事件插畫視窗＆犬村繁榮度（委派至 js/funny_events.js & js/combat_calc.js） ====================
+  function eventCtx() { return { save, UI, AUD, pushLog, persist, renderHudAndDocks }; }
+  function openFunnyEventModal(kind) { EVT.openFunnyEventModal(eventCtx(), kind); }
 
-  // ==================== 犬村模擬城市：繁榮度・武將進駐・偷懶摸魚・零食叫工・鋪路種樹 ====================
   const SLACK_REASONS = ["偷溜出去追蝴蝶", "躲在樹下打瞌睡", "跑去偷聞烤肉串", "溜出來閒晃曬太陽", "偷偷跑去散步放風"];
-
-  function computeVillageProsperity() {
-    let score = 0;
-    for (const b of save.buildings) {
-      const def = D.buildings.find(x => x.id === b.id);
-      if (def) score += (def.prosperity || 20) * (1 + ((b.lv || 1) - 1) * 0.45);
-    }
-    for (const val of Object.values(save.villageTiles || {})) {
-      const br = D.VILLAGE_BRUSHES.find(x => x.kind === "tile" && x.val === val);
-      if (br) score += br.pros || 0;
-    }
-    for (const val of Object.values(save.villageProps || {})) {
-      const br = D.VILLAGE_BRUSHES.find(x => x.kind === "prop" && x.val === val);
-      if (br) score += br.pros || 0;
-    }
-    score = Math.round(score);
-    let tier = D.PROSPERITY_TIERS[0];
-    for (const t of D.PROSPERITY_TIERS) if (score >= t.min) tier = t;
-    return { score, tier };
-  }
-
+  const computeVillageProsperity = () => CALC.computeVillageProsperity(save);
 
   function openSnackGuideModal() {
     const hasMarket = save.buildings.some(b => b.id === "market");
@@ -2165,6 +1790,7 @@
 
   function stepVillage(dt) {
     save.daySec += dt;
+    EVT.tickVillageEvent(eventCtx(), dt, screen === "village" && !placeMode && !brushMode);
     const cookMul = 1 + (getLifeSkillInfo("cook").lv - 1) * 0.22;
     const govMul = 1 + (getLifeSkillInfo("govern").lv - 1) * 0.12;
     const prosMul = 1 + computeVillageProsperity().tier.bonus;
@@ -2764,7 +2390,7 @@
           const pick = pool.find(a => a.key === "atkPct") || pool[Math.floor(Math.random() * pool.length)];
           it.random = [...(it.random || []), { key: pick.key, val: pick.isInt ? pick.max : Number(pick.max.toFixed(2)) }];
         }
-        addLifeXp("smith", 55); AUD.playSfx("demon");
+        addLifeXp("smith", 55); AUD.playSfx("ascend");
         persist(); renderHudAndDocks(true);
         UI.toast(`🔥 神話降臨！【${it.name}】昇華為神話無雙金紅神兵（主屬1.3×＋第3頂配詞條）！`, 5200);
         openForgeModal(bObj, "bag");
@@ -3173,24 +2799,8 @@
 
 
   // ==================== 🎁 指定主公賜寶禮包碼系統（開發者生成 → 指定主公名號專屬兌換） ====================
-  function encodeLordGift(lordName, tplId, star) {
-    const payload = JSON.stringify({ n: (lordName || "").trim(), t: tplId, s: Number(star) || 5, k: Date.now() % 99999 });
-    const bytes = new TextEncoder().encode(payload);
-    let bin = "";
-    bytes.forEach(b => bin += String.fromCharCode(b));
-    return "SHIN-" + btoa(bin).replace(/=+$/g, "").split("+").join("-").split("/").join("_");
-  }
-  function decodeLordGift(code) {
-    try {
-      let s = (code || "").trim();
-      if (!s.startsWith("SHIN-")) return null;
-      s = s.slice(5).replace(/-/g, "+").replace(/_/g, "/");
-      while (s.length % 4) s += "=";
-      const bin = atob(s);
-      const bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
-      return JSON.parse(new TextDecoder().decode(bytes));
-    } catch (e) { return null; }
-  }
+  const encodeLordGift = (lordName, tplId, star) => CALC.encodeLordGift(lordName, tplId, star);
+  const decodeLordGift = (code) => CALC.decodeLordGift(code);
   function createSpecificEquip(tplId, star) {
     const tpl = D.EQUIP_TEMPLATES.find(t => t.id === tplId) || D.EQUIP_TEMPLATES[0];
     const afxCount = (tpl.rarity === "legend" || tpl.rarity === "epic") ? 2 : 1;
