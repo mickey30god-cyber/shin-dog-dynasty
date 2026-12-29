@@ -50,6 +50,9 @@
   let lastCoopRallyTs = 0;
   let lastFramePaint = 0;
   let timeSec = 0;
+  let chapterStep1Open = false;
+  let heroFilterOpen = false;
+  const isDesktopSolo = () => battleMode === "solo" && window.innerWidth >= 960;
 
   function persist() { SAVE.persist(save); }
   function pushLog(msg) {
@@ -197,6 +200,10 @@
     document.getElementById("stageMarch").classList.toggle("active", screen === "march");
     document.getElementById("stageVillage").classList.toggle("active", screen === "village");
     document.getElementById("elemStripBar").classList.toggle("hidden", screen !== "march");
+    const vResRow = document.getElementById("villageResRow");
+    if (vResRow) vResRow.classList.toggle("hidden", screen !== "village");
+    const deskShell = document.getElementById("marchDesktopShell");
+    if (deskShell) deskShell.classList.toggle("is-multi", battleMode !== "solo");
     document.getElementById("btnVilHome").classList.toggle("hidden", screen !== "village");
     document.getElementById("btnVilBattle").classList.toggle("hidden", screen !== "village");
     document.getElementById("btnAutoWave").classList.toggle("hidden", screen !== "march");
@@ -226,6 +233,8 @@
   function setBattleMode(mode, silent) {
     battleMode = mode;
     document.getElementById("battleArenaWrap").className = "battleArenaWrap mode-" + mode;
+    const deskShell = document.getElementById("marchDesktopShell");
+    if (deskShell) deskShell.classList.toggle("is-multi", mode !== "solo");
     document.getElementById("partnerBoardPane").classList.toggle("hidden", mode === "solo");
     document.getElementById("versusStrip").classList.toggle("hidden", mode === "solo");
     const vsBtn = document.getElementById("btnPvpSend");
@@ -297,56 +306,66 @@
         </div>
       ` : ""}
 
-      <div class="secStepHead">
-        <span class="secStepTitle">🚩 第一步：選擇本場出戰國家（鎖定本國10將＋4客卿，絕不全開！）</span>
-      </div>
-      <div class="facPickGrid">
-        ${Object.values(D.FACTIONS).map(f => `
-          <button class="facPickBtn facWarFlag ${f.id} ${save.faction === f.id ? "active" : ""}" data-pick-fac="${f.id}" type="button">
-            <span class="flagPoleTop" aria-hidden="true"></span>
-            <span class="flagBody">
-              <span class="flagSealCrest">${f.seal}</span>
-              <b>${f.name}</b>
-              <small>${f.desc}</small>
-            </span>
-          </button>
-        `).join("")}
+      <div class="step1SummaryBar">
+        <div style="min-width:0">
+          <div style="font-size:13px;font-weight:900;color:#ffe699">🚩 ${curFac.seal}・${curFac.name} ｜ 精銳 ${sqIds.length}/${maxSquadPick()} 位（上限${maxDeployCap()}席）</div>
+          <div style="font-size:11px;color:#cbbda3;margin-top:2px">勢力主公技：${(D.FACTION_SKILLS[curFac.id] || D.FACTION_SKILLS.shu).ico} ${(D.FACTION_SKILLS[curFac.id] || D.FACTION_SKILLS.shu).name}</div>
+        </div>
+        <button id="btnToggleStep1" class="btnTealCarved" type="button">${chapterStep1Open ? "▲ 收合" : "🔧 換國／編隊"}</button>
       </div>
 
-      <div class="squadCabinet">
-        <div class="cardRow" style="margin-bottom:5px">
-          <div>
-            <b style="font-size:14px;color:#f7e2a8">🎖️ 精銳點將名單 (${sqIds.length}/${maxSquadPick()} 位)</b><br>
-            <small style="color:#c8bfa9">選 8 位進戰場點將；進場最多可召喚 ${maxDeployCap()} 隻且不限同名重複！</small>
-          </div>
-          <button id="btnToggleSquadEdit" class="btnTealCarved" type="button">🔧 調整編隊</button>
+      <div id="step1Wrap" class="${chapterStep1Open ? "" : "hidden"}">
+        <div class="secStepHead">
+          <span class="secStepTitle">🚩 第一步：選擇本場出戰國家（鎖定本國10將＋4客卿）</span>
         </div>
-        <div id="squadPreviewRow" class="squadMiniGrid">
-          ${sortHeroesByRole(sqIds.map(id => D.heroes.find(x => x.id === id)).filter(Boolean)).map(hh => {
-            const el = D.ELEMENTS[hh.elem] || D.ELEMENTS.wind;
-            return `<div class="sqHeroChip el-${hh.elem}">
-              <span class="sqHeroAv"><img src="${hh.imgBattle}" alt="${hh.name}" onerror="this.style.display='none'"></span>
-              <span class="sqHeroName">${hh.name}</span>
-              <span class="sqHeroEl">${el.ico}</span>
-            </div>`;
-          }).join("")}
-        </div>
-        <div id="squadEditGrid" class="squadChipGrid hidden">
-          ${D.heroes.filter(h => h.faction === curFac.id || h.faction === "neutral").map(h => {
-            const on = sqIds.includes(h.id);
-            return `<button class="squadPickBtn ${on ? "on" : ""}" data-sq-id="${h.id}" type="button">
-              <span style="display:flex;align-items:center;gap:5px">
-                <span class="sqHeroAv sm"><img src="${h.imgBattle}" alt="${h.name}" onerror="this.style.display='none'"></span>
-                <span>${D.ELEMENTS[h.elem].ico} ${h.name} <small style="color:#b8ad96">(${h.role})</small></span>
+        <div class="facPickGrid">
+          ${Object.values(D.FACTIONS).map(f => `
+            <button class="facPickBtn facWarFlag ${f.id} ${save.faction === f.id ? "active" : ""}" data-pick-fac="${f.id}" type="button">
+              <span class="flagPoleTop" aria-hidden="true"></span>
+              <span class="flagBody">
+                <span class="flagSealCrest">${f.seal}</span>
+                <b>${f.name}</b>
+                <small>${f.desc}</small>
               </span>
-              <span>${on ? "✅" : "＋"}</span>
-            </button>`;
-          }).join("")}
+            </button>
+          `).join("")}
+        </div>
+
+        <div class="squadCabinet">
+          <div class="cardRow" style="margin-bottom:5px">
+            <div>
+              <b style="font-size:14px;color:#f7e2a8">🎖️ 精銳點將名單 (${sqIds.length}/${maxSquadPick()} 位)</b><br>
+              <small style="color:#c8bfa9">選 8 位進戰場點將；進場最多可召喚 ${maxDeployCap()} 隻且不限同名重複！</small>
+            </div>
+            <button id="btnToggleSquadEdit" class="btnTealCarved" type="button">🔧 調整編隊</button>
+          </div>
+          <div id="squadPreviewRow" class="squadMiniGrid">
+            ${sortHeroesByRole(sqIds.map(id => D.heroes.find(x => x.id === id)).filter(Boolean)).map(hh => {
+              const el = D.ELEMENTS[hh.elem] || D.ELEMENTS.wind;
+              return `<div class="sqHeroChip el-${hh.elem}">
+                <span class="sqHeroAv"><img src="${hh.imgBattle}" alt="${hh.name}" onerror="this.style.display='none'"></span>
+                <span class="sqHeroName">${hh.name}</span>
+                <span class="sqHeroEl">${el.ico}</span>
+              </div>`;
+            }).join("")}
+          </div>
+          <div id="squadEditGrid" class="squadChipGrid hidden">
+            ${D.heroes.filter(h => h.faction === curFac.id || h.faction === "neutral").map(h => {
+              const on = sqIds.includes(h.id);
+              return `<button class="squadPickBtn ${on ? "on" : ""}" data-sq-id="${h.id}" type="button">
+                <span style="display:flex;align-items:center;gap:5px">
+                  <span class="sqHeroAv sm"><img src="${h.imgBattle}" alt="${h.name}" onerror="this.style.display='none'"></span>
+                  <span>${D.ELEMENTS[h.elem].ico} ${h.name} <small style="color:#b8ad96">(${h.role})</small></span>
+                </span>
+                <span>${on ? "✅" : "＋"}</span>
+              </button>`;
+            }).join("")}
+          </div>
         </div>
       </div>
 
-      <div class="secStepHead" style="margin-top:10px">
-        <span class="secStepTitle">🔥 第二步：選擇戰役難度</span>
+      <div class="secStepHead" style="margin-top:8px">
+        <span class="secStepTitle">🔥 選擇戰役難度</span>
         <button id="btnModalAutoWave" class="toggleSwitchPill ${save.autoWave ? "on" : ""}" type="button">
           <span class="tsTxt">🔁 連續出波：${save.autoWave ? "開" : "關"}</span>
           <span class="tsTrack"><span class="tsThumb"></span></span>
@@ -362,7 +381,7 @@
       </div>
 
       <div class="secStepHead" style="margin-top:10px">
-        <span class="secStepTitle">🗺️ 第三步：選擇戰役關卡（逐章通關解鎖）</span>
+        <span class="secStepTitle">🗺️ 選擇戰役關卡（逐章通關解鎖）</span>
         <button id="btnOpenStoryArc" class="btnBronzeCarved" type="button">📜 劇情回顧</button>
       </div>
       ${D.stages.map((st, idx) => {
@@ -403,6 +422,8 @@
       </div>
     `;
     UI.openModal("⚔️ 選國・選難度・選擇出征關卡", html, (body) => {
+      const s1Btn = body.querySelector("#btnToggleStep1");
+      if (s1Btn) UI.onTap(s1Btn, () => { chapterStep1Open = !chapterStep1Open; openChapterSelectModal(true); });
       const stArc = body.querySelector("#btnOpenStoryArc");
       if (stArc) UI.onTap(stArc, openStoryArchiveModal);
       const resBtn = body.querySelector("#btnResumeMarch");
@@ -478,47 +499,71 @@
     }, false, !!preserveScroll);
   }
 
-  // ==================== 頂部狀態、元素相剋環、即時點亮、底部不擋怪控制列 ====================
+  // ==================== 頂部狀態、元素相剋環、威脅預警、桌機三欄同步、底部控制列 ====================
+  function makeWaveThreatBadges(wd) {
+    if (!wd) return "";
+    const tags = [];
+    if (wd.isBoss) tags.push(`<span class="threatBadge boss">👹魔王</span>`);
+    if (wd.flying) tags.push(`<span class="threatBadge air">🦇飛怪</span>`);
+    if ((wd.shield || 0) > 0) tags.push(`<span class="threatBadge shield">💎護盾</span>`);
+    if ((wd.armor || 0) >= 0.45) tags.push(`<span class="threatBadge">🛡️高物防</span>`);
+    if ((wd.mdef || 0) >= 0.45) tags.push(`<span class="threatBadge">🔮高魔防</span>`);
+    return tags.join("");
+  }
+
   function renderElemStrip(st) {
     const curW = Math.max(1, playerBoard.wave || 1);
     const curDef = st.waves[Math.min(st.waves.length - 1, curW - 1)];
     const nxtDef = st.waves[Math.min(st.waves.length - 1, curW)];
-    const sig = `${curDef.elem}|${curDef.defTag}|${nxtDef ? nxtDef.elem : ""}|${playerBoard.wave}|${playerBoard.running}|${playerBoard.activeBentoElem}|${save.bentoPendingPct}`;
+    const sig = `${curDef.elem}|${curDef.defTag}|${curDef.flying}|${curDef.shield}|${curDef.isBoss}|${nxtDef ? nxtDef.elem + "|" + nxtDef.flying + "|" + nxtDef.shield : ""}|${playerBoard.wave}|${playerBoard.running}|${playerBoard.activeBentoElem}|${save.bentoPendingPct}`;
     if (sig === lastElemSig) return;
     lastElemSig = sig;
 
-    const cycEl = document.getElementById("elemCycleWrap");
-    cycEl.innerHTML = D.ELEM_CYCLE.map((eid, idx) => {
+    const ringHtml = D.ELEM_CYCLE.map((eid, idx) => {
       const e = D.ELEMENTS[eid];
       const isCounter = e.beats === curDef.elem;
       return `<span class="ecNode el-${eid} ${isCounter ? "hl" : ""}">${e.ico}</span>${idx < D.ELEM_CYCLE.length - 1 ? `<span class="ecArr">▶</span>` : ""}`;
     }).join("");
+    const cycEl = document.getElementById("elemCycleWrap");
+    if (cycEl) cycEl.innerHTML = ringHtml;
 
-    const defHint = curDef.defTag ? `<span style="color:#ffd078;font-size:9.5px">${curDef.defTag}</span>` : "";
+    const curThreats = makeWaveThreatBadges(curDef);
+    const nxtThreats = nxtDef && curW < 20 ? makeWaveThreatBadges(nxtDef) : "";
+    const defHint = curThreats || (curDef.defTag ? `<span style="color:#ffd078;font-size:9.5px">${curDef.defTag}</span>` : "");
     const bentoPill2 = (playerBoard.activeBentoElem && playerBoard.activeBentoPct > 0)
       ? `<span style="color:#86ffbd;font-size:10px;font-weight:900">🍱剋${D.ELEMENTS[playerBoard.activeBentoElem].ico}+${Math.round(playerBoard.activeBentoPct * 100)}%</span>`
       : (save.bentoPendingPct > 0 ? `<span style="color:#ffe078;font-size:10px;font-weight:900">🛵便當</span>` : "");
     const wb = document.getElementById("waveElemBadge");
-    wb.innerHTML = `${bentoPill2}` + `<span>本</span>${D.elemBadgeHtml(curDef.elem)}${defHint}${nxtDef && curW < 20 ? `<span style="opacity:0.65">下</span>${D.elemBadgeHtml(nxtDef.elem)}` : ""}`;
+    if (wb) wb.innerHTML = `${bentoPill2}<span>本</span>${D.elemBadgeHtml(curDef.elem)}${defHint}${nxtDef && curW < 20 ? `<span style="opacity:0.68">下</span>${D.elemBadgeHtml(nxtDef.elem)}${nxtDef.flying ? "🦇" : (nxtDef.shield > 0 ? "💎" : (nxtDef.isBoss ? "👹" : ""))}` : ""}`;
+
+    const dRing = document.getElementById("deskElemRing");
+    if (dRing) dRing.innerHTML = ringHtml;
+    const dWave = document.getElementById("deskWaveInfo");
+    if (dWave) {
+      dWave.innerHTML = `
+        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap"><b>本波 W${curW}：</b>${D.elemBadgeHtml(curDef.elem)} ${curThreats || `<small style="color:#c8bda6">${curDef.defTag || "常規軍勢"}</small>`}</div>
+        ${nxtDef && curW < 20 ? `<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;opacity:0.86"><span>下波 W${curW + 1}：</span>${D.elemBadgeHtml(nxtDef.elem)} ${nxtThreats || `<small style="color:#b8ad96">${nxtDef.defTag || "常規"}</small>`}</div>` : `<div style="color:#ffe084;font-weight:800">🏆 最終決戰波！</div>`}
+        ${bentoPill2 ? `<div>${bentoPill2}</div>` : ""}
+      `;
+    }
   }
 
   function refreshLiveAffordance() {
+    const refreshScope = (root) => {
+      if (!root) return;
+      root.querySelectorAll("[data-cost]").forEach(btn => {
+        const ok = playerBoard.gold >= Number(btn.dataset.cost);
+        btn.classList.toggle("poor", !ok);
+        btn.classList.toggle("canAfford", ok);
+      });
+    };
     const pop = document.getElementById("gridPopover");
-    if (pop && !pop.classList.contains("hidden")) {
-      pop.querySelectorAll("[data-cost]").forEach(btn => {
-        const ok = playerBoard.gold >= Number(btn.dataset.cost);
-        btn.classList.toggle("poor", !ok);
-        btn.classList.toggle("canAfford", ok);
-      });
-    }
+    if (pop && !pop.classList.contains("hidden")) refreshScope(pop);
     const uBar = document.getElementById("unitDockBar");
-    if (uBar && !uBar.classList.contains("hidden")) {
-      uBar.querySelectorAll("[data-cost]").forEach(btn => {
-        const ok = playerBoard.gold >= Number(btn.dataset.cost);
-        btn.classList.toggle("poor", !ok);
-        btn.classList.toggle("canAfford", ok);
-      });
-    }
+    if (uBar && !uBar.classList.contains("hidden")) refreshScope(uBar);
+    const dRight = document.getElementById("deskRightBody");
+    if (dRight && isDesktopSolo()) refreshScope(dRight);
+
     const dr = document.getElementById("buildDrawer");
     if (dr && !dr.classList.contains("hidden")) {
       dr.querySelectorAll("[data-bw]").forEach(btn => {
@@ -533,13 +578,17 @@
     const st = activeStage();
     const ph = VIL.getDayPhase(save.daySec);
     const distinctElems = new Set(playerBoard.units.filter(u => !u.isSupport && D.heroes.find(x => x.id === u.heroId).elem !== "light").map(u => D.heroes.find(x => x.id === u.heroId).elem)).size;
+    const readyDemonCnt = playerBoard.units.filter(u => !u.isSupport && !u.demon && (u.rage || 0) >= 100).length;
+    const fCdCeil = Math.ceil(playerBoard.factionSkillCd || 0);
+    const cardCnt = (playerBoard.runCards || []).length;
     const hudSig = screen === "march"
-      ? `M|${st.id}|${playerBoard.wave}|${partnerBoard.wave}|${playerBoard.units.length}|${playerBoard.hp}|${partnerBoard.hp}|${Math.floor(playerBoard.gold)}|${playerBoard.running}|${playerBoard.enemies.length + playerBoard.spawnLeft}|${save.autoWave}|${playerBoard.activeBentoElem}|${save.bentoPendingPct}|${partnerBoard.hp}|${distinctElems}`
+      ? `M|${st.id}|${save.faction}|${battleMode}|${playerBoard.wave}|${partnerBoard.wave}|${playerBoard.units.length}|${playerBoard.hp}|${partnerBoard.hp}|${Math.floor(playerBoard.gold)}|${playerBoard.running}|${playerBoard.enemies.length + playerBoard.spawnLeft}|${save.autoWave}|${playerBoard.activeBentoElem}|${save.bentoPendingPct}|${distinctElems}|${readyDemonCnt}|${fCdCeil}|${cardCnt}`
       : `V|${ph.label}|${Math.floor(save.res.wood)}|${Math.floor(save.res.meat)}|${Math.floor(save.res.iron)}|${Math.floor(save.res.snacks || 0)}|${save.buildings.length}|${Object.keys(save.villageProps || {}).length}`;
 
     if (force || hudSig !== lastHudSig) {
       lastHudSig = hudSig;
       const topInfo = document.getElementById("topLeftInfo");
+      const vResRow = document.getElementById("villageResRow");
       if (screen === "march") {
         topInfo.innerHTML = `
           <span class="statPill">W${playerBoard.wave}/20</span>
@@ -547,6 +596,7 @@
           <span class="statPill hp">❤️${playerBoard.hp}</span>
           <span class="statPill gold">💰${Math.floor(playerBoard.gold)}</span>
         `;
+        if (vResRow) vResRow.classList.add("hidden");
         const aw = document.getElementById("btnAutoWave");
         aw.classList.toggle("on", !!save.autoWave);
         aw.textContent = save.autoWave ? "🔁連:開" : "🔁連:關";
@@ -559,22 +609,54 @@
         const hpCapTxt = (battleMode === "coop" && NET && NET.isOnline()) ? `${playerBoard.hp}/30` : `${playerBoard.hp}`;
         document.getElementById("playerBadgeStat").textContent = `W${playerBoard.wave} · ❤️${hpCapTxt} · ${playerBoard.units.length}將`;
         document.getElementById("partnerBadgeStat").textContent = `W${partnerBoard.wave} · ❤️${partnerBoard.hp} · ${partnerBoard.units.length}將`;
+
+        // v0.5.0：三國勢力主公技、一鍵全軍魔化、軍師錦囊檢視
+        const facId = save.faction || "shu";
+        const fSkill = (D.FACTION_SKILLS && D.FACTION_SKILLS[facId]) || { id: "shu", ico: "🍑", name: "桃園結義", cost: 35, cd: 45 };
+        const cMods = CALC.getRunCardMods(playerBoard.runCards);
+        const skCost = Math.max(10, fSkill.cost - (cMods.skillCostDisc || 0));
+        const skTxt = fCdCeil > 0 ? `${fSkill.ico} ${fSkill.name} (${fCdCeil}s)` : `${fSkill.ico} ${fSkill.name} 💰${skCost}`;
+        const skReady = fCdCeil <= 0 && playerBoard.gold >= skCost;
+        for (const id of ["btnFactionSkill", "btnDeskFactionSkill"]) {
+          const btn = document.getElementById(id);
+          if (!btn) continue;
+          if (id === "btnFactionSkill") btn.classList.toggle("hidden", battleMode !== "solo");
+          btn.textContent = skTxt;
+          btn.classList.toggle("wei", facId === "wei");
+          btn.classList.toggle("wu", facId === "wu");
+          btn.classList.toggle("cd", !skReady);
+          btn.title = fSkill.desc || "";
+        }
+        for (const id of ["btnAllDemon", "btnDeskAllDemon"]) {
+          const btn = document.getElementById(id);
+          if (!btn) continue;
+          btn.classList.toggle("hidden", readyDemonCnt <= 0);
+          btn.textContent = `🩸 一鍵魔化 (${readyDemonCnt})`;
+        }
+        const rcBtn = document.getElementById("btnRunCardsView");
+        if (rcBtn) {
+          rcBtn.classList.toggle("hidden", cardCnt <= 0);
+          rcBtn.textContent = `📜 錦囊(${cardCnt})`;
+        }
         renderElemStrip(st);
       } else {
         const pros = computeVillageProsperity();
-        topInfo.innerHTML = `
-          <span class="statPill buff">🏙️${pros.tier.name}(${pros.score})</span>
-          <span class="statPill">🪵${Math.floor(save.res.wood)}</span>
-          <span class="statPill">🍖${Math.floor(save.res.meat)}</span>
-          <span class="statPill">🔩${Math.floor(save.res.iron)}</span>
-          <button id="btnSnackHelpPill" class="statPill gold snackPillBtn" type="button" title="點擊查看零食取得方式">🦴${Math.floor(save.res.snacks || 0)} ❔</button>
-        `;
+        topInfo.innerHTML = `<span class="statPill buff">🏙️${pros.tier.name}(${pros.score})</span>`;
+        if (vResRow) {
+          vResRow.classList.remove("hidden");
+          vResRow.innerHTML = `
+            <span class="statPill">🪵${Math.floor(save.res.wood)}</span>
+            <span class="statPill">🍖${Math.floor(save.res.meat)}</span>
+            <span class="statPill">🔩${Math.floor(save.res.iron)}</span>
+            <button id="btnSnackHelpPill" class="statPill gold snackPillBtn" type="button" title="點擊查看零食取得方式">🦴${Math.floor(save.res.snacks || 0)} ❔</button>
+          `;
+        }
       }
       refreshLiveAffordance();
     }
 
-    // 底部羈絆與合成即時條
-    const bSig = `${distinctElems}|${playerBoard.activeCombos.map(c => c.id).join(",")}|${playerBoard.activeBonds.map(b => b.label).join(",")}`;
+    // 底部羈絆與合成即時條（同步至桌機左側欄）
+    const bSig = `${distinctElems}|${playerBoard.activeCombos.map(c => c.id).join(",")}|${playerBoard.activeBonds.map(b => b.label).join(",")}|${(playerBoard.runCards || []).join(",")}`;
     if (force || bSig !== lastBondSig) {
       lastBondSig = bSig;
       const strip = document.getElementById("bondLiveStrip");
@@ -584,20 +666,169 @@
       playerBoard.activeBonds.forEach(b => chips.push(`<span class="bondChip ${b.css}">${b.ico}${b.label}</span>`));
       playerBoard.activeCombos.forEach(c => chips.push(`<span class="bondChip combo">${c.ico}${c.name}</span>`));
       strip.innerHTML = chips.length ? chips.join("") : `<span class="bondHint">點空高台招將（主公也在高台・相鄰異屬合成新元素！）</span>`;
+
+      const dBond = document.getElementById("deskBondList");
+      if (dBond) {
+        const cardChips = (playerBoard.runCards || []).map(cid => {
+          const cd = (D.TACTICAL_CARDS || []).find(x => x.id === cid);
+          return cd ? `<span class="bondChip tiger" title="${cd.desc}">${cd.ico}${cd.name}</span>` : "";
+        }).filter(Boolean);
+        dBond.innerHTML = [...chips, ...cardChips].join("") || `<span class="bondHint">相鄰異屬可合成新元素，W5/W10/W15 抽軍師錦囊！</span>`;
+      }
     }
 
-    // 若底部正在顯示某隻已上陣武將的操作卡，即時刷新魔氣百分比與倒數
+    // 若正在顯示某隻已上陣武將的操作卡，即時刷新魔氣百分比與倒數
     if (selUnitUid && screen === "march") {
       const u = playerBoard.units.find(x => x.uid === selUnitUid);
       if (u) updateSelectedUnitRageBtn(u);
     }
   }
 
+  function cancelReposition() {
+    if (playerBoard) playerBoard.repositionUid = null;
+    const rb = document.getElementById("repositionBanner");
+    if (rb) rb.classList.add("hidden");
+  }
+
   function clearSelection() {
     selCell = null; selUnitUid = null;
+    cancelReposition();
     UI.hidePopover();
     document.getElementById("unitDockBar").classList.add("hidden");
     document.getElementById("marchNormalDock").classList.remove("hidden");
+    const dRight = document.getElementById("deskRightBody");
+    if (dRight && isDesktopSolo()) {
+      dRight.innerHTML = `<div class="deskRightEmpty">點擊棋盤空高台招將，或點擊已上陣武將進行升等、🔄移位、🎯切換索敵與🩸魔化！</div>`;
+    }
+  }
+
+  function triggerAllDemonBurst() {
+    const readyUnits = playerBoard.units.filter(u => !u.isSupport && !u.demon && (u.rage || 0) >= 100);
+    if (!readyUnits.length) { UI.toast("目前尚無蓄魔滿 100% 的武將！"); return; }
+    const cMods = CALC.getRunCardMods(playerBoard.runCards);
+    const dur = 14 + (cMods.demonDurAdd || 0);
+    for (const u of readyUnits) {
+      u.demon = true; u.rage = 0; u.demonTimer = dur;
+      playerBoard.vfx.push({ kind: "demonBurst", c2: u.c, r2: u.r, color: "#ff2e63", life: 0.50, maxLife: 0.50 });
+    }
+    AUD.playSfx("demon");
+    UI.toast(`🩸 一鍵全軍魔化！${readyUnits.length} 位名將同步覺醒 ${dur} 秒！`, 3400);
+    if (selUnitUid) {
+      const selU = playerBoard.units.find(x => x.uid === selUnitUid);
+      if (selU) openUnitDockBar(selU);
+    }
+    renderHudAndDocks(true);
+  }
+
+  function triggerFactionSkill() {
+    if (battleMode !== "solo") { UI.toast("雙人模式請使用專用鼓舞／干擾計策！"); return; }
+    const facId = save.faction || "shu";
+    const fSkill = D.FACTION_SKILLS && D.FACTION_SKILLS[facId];
+    if (!fSkill) return;
+    const cMods = CALC.getRunCardMods(playerBoard.runCards);
+    const skCost = Math.max(10, fSkill.cost - (cMods.skillCostDisc || 0));
+    const skCd = Math.max(18, Math.round(fSkill.cd * (1 - (cMods.skillCdDisc || 0))));
+    if ((playerBoard.factionSkillCd || 0) > 0) {
+      UI.toast(`⏳ 【${fSkill.name}】冷卻中（剩 ${Math.ceil(playerBoard.factionSkillCd)} 秒）`);
+      return;
+    }
+    if (playerBoard.gold < skCost) { UI.toast(`銅錢不足 💰${skCost}`); return; }
+    if (facId !== "shu" && !playerBoard.enemies.length) {
+      UI.toast("⚔️ 場上目前沒有敵軍，等敵軍進場再施放吧！");
+      return;
+    }
+    playerBoard.gold -= skCost;
+    playerBoard.factionSkillCd = skCd;
+    const st = activeStage();
+
+    if (facId === "shu") {
+      for (const u of playerBoard.units) {
+        if (u.isSupport) continue;
+        u.buffTimer = Math.max(u.buffTimer || 0, 6.0);
+        u.buffType = "shuSkill";
+        u.buffSource = "桃園結義";
+        if (!u.demon) u.rage = Math.min(100, (u.rage || 0) + 25);
+        u.healFlash = 0.45;
+        playerBoard.vfx.push({ kind: "levelup", c2: u.c, r2: u.r, color: "#6ef2b4", life: 0.45, maxLife: 0.45 });
+      }
+      AUD.playSfx("demon");
+      UI.toast(`🍑 【桃園結義】發動！全軍 6 秒 +30% 攻速並立刻 +25 魔氣！`, 3400);
+    } else if (facId === "wei") {
+      for (const e of playerBoard.enemies) {
+        e.stun = Math.max(e.stun || 0, 2.2);
+        e.vulnT = Math.max(e.vulnT || 0, 5.0);
+        const [ec, er] = st.path[Math.min(st.path.length - 1, Math.floor(e.pathIdx))];
+        playerBoard.vfx.push({ kind: "magic_ice", c2: ec, r2: er, color: "#78d8ff", life: 0.36, maxLife: 0.36 });
+      }
+      AUD.playSfx("shatter");
+      UI.toast(`❄️ 【寒冰封路】發動！全場敵軍定身 2.2 秒＋易傷 5 秒！`, 3400);
+    } else {
+      for (const e of playerBoard.enemies) {
+        const [ec, er] = st.path[Math.min(st.path.length - 1, Math.floor(e.pathIdx))];
+        if (e.shield > 0) {
+          const shCut = Math.max(1, Math.round(e.shield * 0.50));
+          e.shield = Math.max(0, e.shield - shCut);
+          e.shieldHit = 1.0;
+        }
+        const hpCut = Math.max(1, Math.round(e.hp * 0.15));
+        e.hp = Math.max(1, e.hp - hpCut);
+        e.burnT = Math.max(e.burnT || 0, 6.0);
+        e.burnDps = Math.max(e.burnDps || 0, Math.max(3, Math.round(e.maxHp * 0.025)));
+        playerBoard.vfx.push({ kind: "fire", c2: ec, r2: er, color: "#ff784c", life: 0.38, maxLife: 0.38 });
+        playerBoard.fxTexts.push({ cx: ec, cy: er, ox: 0, oy: -18, text: `🔥-${hpCut}`, color: "#ff9b54", big: true, isCrit: false, life: 0.9 });
+      }
+      AUD.playSfx("demon");
+      UI.toast(`🔥 【赤壁連營】發動！全場敵軍破半盾、削血 15% 並持續灼燒 6 秒！`, 3400);
+    }
+    renderHudAndDocks(true);
+  }
+
+  function openTacticalCardModal(waveNum) {
+    const owned = new Set(playerBoard.runCards || []);
+    const pool = (D.TACTICAL_CARDS || []).filter(c => !owned.has(c.id));
+    if (!pool.length) return;
+    const shuffled = [...pool].sort(() => Math.random() - 0.5);
+    const picks = shuffled.slice(0, 3);
+    playerBoard.pendingCardPick = true;
+    const html = `
+      <div class="cardPanel" style="border-color:#ffe084;background:rgba(95,70,22,0.22)">
+        <b>📜 第 ${waveNum} 波凱旋・軍師三選一錦囊！</b><br>
+        <small style="color:#d8ccb5">選擇一張本局生效的戰術秘策，打造專屬流派！（連續出波已自動暫停）</small>
+      </div>
+      <div class="tactCardGrid">
+        ${picks.map(c => `
+          <button class="tactCardBtn rar-${c.rar || "common"}" data-pick-card="${c.id}" type="button">
+            <div class="tactCardHead"><span>${c.ico}</span><span>${c.name}</span></div>
+            <div class="tactCardDesc">${c.desc}</div>
+          </button>
+        `).join("")}
+      </div>
+    `;
+    UI.openModal(`📜 軍師錦囊（W${waveNum} 三選一）`, html, (body) => {
+      body.querySelectorAll("[data-pick-card]").forEach(btn => UI.onTap(btn, () => {
+        const cid = btn.dataset.pickCard;
+        const card = (D.TACTICAL_CARDS || []).find(x => x.id === cid);
+        if (!card) return;
+        playerBoard.runCards = playerBoard.runCards || [];
+        playerBoard.runCards.push(card.id);
+        playerBoard.pendingCardPick = false;
+        if (card.fx && card.fx.instantHeal) {
+          playerBoard.hp = Math.min(20, playerBoard.hp + card.fx.instantHeal);
+        }
+        AUD.playSfx("coin");
+        UI.closeModal(true);
+        UI.toast(`📜 已獲得軍師錦囊【${card.ico}${card.name}】！${card.desc}`, 3800);
+        renderHudAndDocks(true);
+      }));
+    }, true);
+  }
+
+  function openRunCardsOverviewModal() {
+    const cards = (playerBoard.runCards || []).map(cid => (D.TACTICAL_CARDS || []).find(x => x.id === cid)).filter(Boolean);
+    const html = cards.length
+      ? `<div class="tactCardGrid">${cards.map(c => `<div class="tactCardBtn rar-${c.rar || "common"}"><div class="tactCardHead"><span>${c.ico}</span><span>${c.name}</span></div><div class="tactCardDesc">${c.desc}</div></div>`).join("")}</div>`
+      : `<div class="cardPanel">本局尚未抽取軍師錦囊（通關第 5、10、15 波可三選一）。</div>`;
+    UI.openModal(`📜 本局已啟用軍師錦囊 (${cards.length})`, html);
   }
 
   function updateSelectedUnitRageBtn(u) {
@@ -611,14 +842,24 @@
       : (ready ? `🩸 啟動魔化!` : `🩸 蓄魔 ${Math.floor(u.rage || 0)}%`);
   }
 
-  // 點已上陣武將：停靠在底部外框（100% 不遮擋棋盤、攻擊範圍與怪物！）
+  // 點已上陣武將：手機停靠底部外框／桌機停靠右側欄（100% 不遮擋棋盤、攻擊範圍與怪物！）
   function openUnitDockBar(existing) {
     UI.hidePopover();
+    cancelReposition();
     selUnitUid = existing.uid;
     const h = D.heroes.find(x => x.id === existing.heroId);
     const st = getHeroFullStats(h.id, existing.lv);
-    const upCost = Math.round((45 + existing.lv * 35) * (h.upCostMul || 1));
+    const cMods = CALC.getRunCardMods(playerBoard.runCards);
+    const upCost = Math.max(20, Math.round((45 + existing.lv * 35) * (h.upCostMul || 1) * (1 - (cMods.upCostDisc || 0))));
     const ok = playerBoard.gold >= upCost;
+    const reposCost = 15;
+    const reposOk = playerBoard.gold >= reposCost;
+    const invested = existing.investedGold || h.cost;
+    const refundGold = Math.round(invested * 0.75);
+    const curMode = existing.targetMode || (h.isRangedPhys ? "farthest" : "first");
+    const modeIds = h.isRangedPhys ? ["farthest", "first", "strongest", "flying"] : ["first", "strongest", "shield", "flying"];
+    const modeDefs = modeIds.map(id => (D.TARGET_MODES || []).find(m => m.id === id)).filter(Boolean);
+
     const cbs = (playerBoard.unitComboMap && playerBoard.unitComboMap.get(existing.uid)) || [];
     const bm = (playerBoard.unitBondMap && playerBoard.unitBondMap.get(existing.uid)) || { names: [] };
     const supUnits = playerBoard.units.filter(x => x.isSupport);
@@ -627,9 +868,11 @@
     const supTagHtml = (!h.isSupport && !existing.demon && supPct > 0)
       ? [`<span class="bondChip tiger">👑${supNames}光環 +${supPct}%攻</span>`]
       : [];
-    const buffDesc = existing.buffType === "huatuo"
-      ? "+25%速/+25%暴傷"
-      : (existing.buffType === "rally" ? "+25%速/+15%暴" : (existing.buffType === "caocao" ? "+20%速/+12%暴" : "+20%速/+10%暴"));
+    const buffDesc = existing.buffType === "shuSkill"
+      ? "+30%攻速"
+      : (existing.buffType === "huatuo"
+        ? "+25%速/+25%暴傷"
+        : (existing.buffType === "rally" ? "+25%速/+15%暴" : (existing.buffType === "caocao" ? "+20%速/+12%暴" : "+20%速/+10%暴")));
     const bentoTagHtml = (!h.isSupport && (existing.buffTimer || 0) > 0)
       ? [`<span class="bondChip combo">🍱${existing.buffSource || "輔助激勵"} ${buffDesc} (${existing.buffTimer.toFixed(1)}s)</span>`]
       : [];
@@ -648,9 +891,7 @@
     const callLogiCost = 25;
     const canCallLogi = playerBoard.gold >= callLogiCost && !(existing.soldier && existing.soldier.active) && ((existing.manualLogiCd || 0) <= 0);
 
-    document.getElementById("marchNormalDock").classList.add("hidden");
-    const bar = document.getElementById("unitDockBar");
-    bar.innerHTML = `
+    const cardHtml = `
       <div class="udTopRow">
         <div class="udMeta">
           <b style="font-size:14px">${h.name} Lv.${existing.lv}</b>
@@ -661,51 +902,93 @@
         <button class="popClose" id="btnCloseUnitBar" type="button">✕</button>
       </div>
       <div class="udSpecLine">🎯 ${specTxt}${extraTags ? `<div style="margin-top:3px;display:flex;gap:4px;flex-wrap:wrap">${extraTags}</div>` : ""}</div>
-      <div class="udBtnRow">
+      ${!h.isSupport ? `
+        <div class="udTargetRow">
+          <span class="udTargetLabel">🎯索敵</span>
+          ${modeDefs.map(m => `<button class="tModeBtn ${curMode === m.id ? "active" : ""}" data-tmode="${m.id}" title="${m.desc}" type="button">${m.ico}${m.label}</button>`).join("")}
+        </div>
+      ` : ""}
+      <div class="udBtnRow udActionRow">
         <button class="popActBtn up ${ok ? "canAfford" : "poor"}" data-cost="${upCost}" id="popUp" type="button">⬆️ 升等 💰${upCost}</button>
+        <button class="popActBtn repos ${reposOk ? "canAfford" : "poor"}" data-cost="${reposCost}" id="popRepos" type="button">🔄 移位 💰${reposCost}</button>
         ${h.isSupport
           ? `<button class="popActBtn demon ${canCallLogi ? "canAfford" : "poor"}" data-cost="${callLogiCost}" id="popCallLogi" type="button">🚩 急派 💰${callLogiCost}${(existing.manualLogiCd || 0) > 0 ? ` (${Math.ceil(existing.manualLogiCd)}s)` : ""}</button>`
           : `<button class="popActBtn demon ${!existing.demon && (existing.rage || 0) < 100 ? "poor" : "canAfford"}" id="popDemon" type="button">🩸 蓄魔 ${Math.floor(existing.rage || 0)}%</button>`}
-        <button class="popActBtn sell" id="popSell" type="button">↩️ 撤退 +💰${Math.round(h.cost * 0.7)}</button>
+        <button class="popActBtn sell" id="popSell" type="button">↩️ 撤退 +💰${refundGold}</button>
       </div>
     `;
-    bar.classList.remove("hidden");
 
-    UI.onTap(bar.querySelector("#btnCloseUnitBar"), clearSelection);
-    UI.onTap(bar.querySelector("#popUp"), () => {
+    let container;
+    if (isDesktopSolo()) {
+      document.getElementById("unitDockBar").classList.add("hidden");
+      document.getElementById("marchNormalDock").classList.remove("hidden");
+      container = document.getElementById("deskRightBody");
+      container.innerHTML = `<div class="deskPanelCard" style="display:flex;flex-direction:column;gap:7px">${cardHtml}</div>`;
+    } else {
+      document.getElementById("marchNormalDock").classList.add("hidden");
+      container = document.getElementById("unitDockBar");
+      container.innerHTML = cardHtml;
+      container.classList.remove("hidden");
+    }
+
+    UI.onTap(container.querySelector("#btnCloseUnitBar"), clearSelection);
+    container.querySelectorAll("[data-tmode]").forEach(btn => UI.onTap(btn, () => {
+      existing.targetMode = btn.dataset.tmode;
+      const mDef = (D.TARGET_MODES || []).find(x => x.id === existing.targetMode);
+      UI.toast(`🎯 ${h.name} 改為【${mDef ? mDef.ico + mDef.label : existing.targetMode}】優先索敵！`, 2000);
+      openUnitDockBar(existing);
+    }));
+    UI.onTap(container.querySelector("#popUp"), () => {
       if (playerBoard.gold < upCost) { UI.toast("銅錢不足"); return; }
-      playerBoard.gold -= upCost; existing.lv++; AUD.playSfx("coin");
+      playerBoard.gold -= upCost;
+      existing.investedGold = (existing.investedGold || h.cost) + upCost;
+      existing.lv++; AUD.playSfx("coin");
       playerBoard.vfx.push({ kind: "levelup", c2: existing.c, r2: existing.r, color: "#ffe078", life: 0.48, maxLife: 0.48 });
       UI.toast(`${h.name} 升至 Lv.${existing.lv}！`);
       openUnitDockBar(existing); renderHudAndDocks(true);
     });
-    const dBtn = bar.querySelector("#popDemon");
+    UI.onTap(container.querySelector("#popRepos"), () => {
+      if (playerBoard.gold < reposCost) { UI.toast(`移位需要 💰${reposCost} 銅錢！`); return; }
+      playerBoard.repositionUid = existing.uid;
+      document.getElementById("unitDockBar").classList.add("hidden");
+      document.getElementById("marchNormalDock").classList.remove("hidden");
+      const rb = document.getElementById("repositionBanner");
+      const rTxt = document.getElementById("repositionBannerTxt");
+      if (rTxt) rTxt.textContent = `🔄 點任一高台將【${h.name}】移位或與他將互換 (💰${reposCost})`;
+      if (rb) rb.classList.remove("hidden");
+      UI.toast(`🔄 請點擊棋盤上的目標高台完成移位或互換！`, 2600);
+    });
+    const dBtn = container.querySelector("#popDemon");
     if (dBtn) UI.onTap(dBtn, () => {
       if (existing.demon) { UI.toast(`🩸 ${h.name} 魔化中（剩 ${Math.ceil(existing.demonTimer || 0)}s）`); return; }
       if ((existing.rage || 0) < 100) { UI.toast(`魔氣尚未滿 100%（目前 ${Math.floor(existing.rage || 0)}%）`); return; }
-      existing.demon = true; existing.rage = 0; existing.demonTimer = 14; AUD.playSfx("demon");
+      const dur = 14 + (cMods.demonDurAdd || 0);
+      existing.demon = true; existing.rage = 0; existing.demonTimer = dur; AUD.playSfx("demon");
       playerBoard.vfx.push({ kind: "demonBurst", c2: existing.c, r2: existing.r, color: "#ff2e63", life: 0.45, maxLife: 0.45 });
-      UI.toast(`🩸 ${h.name} 魔化覺醒 14 秒！`);
+      UI.toast(`🩸 ${h.name} 魔化覺醒 ${dur} 秒！`);
       openUnitDockBar(existing); renderHudAndDocks(true);
     });
-    const lBtn = bar.querySelector("#popCallLogi");
+    const lBtn = container.querySelector("#popCallLogi");
     if (lBtn) UI.onTap(lBtn, () => {
       if (existing.soldier && existing.soldier.active) { UI.toast(`${h.soldier} 正在全線奔跑支援中！`); return; }
       if ((existing.manualLogiCd || 0) > 0) { UI.toast(`⏳ 急派冷卻中（剩 ${Math.ceil(existing.manualLogiCd)} 秒）`); return; }
       if (playerBoard.gold < callLogiCost) { UI.toast(`銅錢不足 💰${callLogiCost}`); return; }
       playerBoard.gold -= callLogiCost;
       existing.manualLogiCd = 16;
-      existing.solCd = st.supSolCd;
+      existing.solCd = Math.max(10, Math.round(st.supSolCd / (1 + (cMods.supCdMul || 0))));
       spawnSoldier(playerBoard, existing, activeStage());
       AUD.playSfx("coin"); UI.toast(`🚩 花費 💰${callLogiCost} 急派【${h.soldier}】全線出動！`);
       openUnitDockBar(existing); renderHudAndDocks(true);
     });
-    UI.onTap(bar.querySelector("#popSell"), () => {
-      playerBoard.gold += Math.round(h.cost * 0.7);
+    UI.onTap(container.querySelector("#popSell"), () => {
+      playerBoard.gold += refundGold;
       playerBoard.units = playerBoard.units.filter(u => u.uid !== existing.uid);
       recomputeBoardSynergies(playerBoard);
+      AUD.playSfx("coin");
+      UI.toast(`↩️ ${h.name} 已撤退，返還 75% 總投資 💰+${refundGold}！`);
       clearSelection(); renderHudAndDocks(true);
     });
+    updateSelectedUnitRageBtn(existing);
   }
 
   // ==================== 頭像填滿式點將卡片（含已召喚小數字圈、⚔️1/2/3、絕不被下波關閉！） ====================
@@ -762,7 +1045,6 @@
       return;
     }
 
-    // 關閉底部武將卡，顯示智慧閃避招將面板（含全部武將＋主公輔助！）
     selUnitUid = null;
     document.getElementById("unitDockBar").classList.add("hidden");
     document.getElementById("marchNormalDock").classList.remove("hidden");
@@ -790,9 +1072,9 @@
 
     const html = `
       <div class="popHead">
-        <span>🚩 ${curFac.name}精銳點將（席位 ${playerBoard.units.length}/${cap}）</span>
+        <span>🚩 ${curFac.name}點將 (${c},${r})・${playerBoard.units.length}/${cap}</span>
         <div style="display:flex;gap:5px;align-items:center">
-          <button class="peBtn ${popShowAll ? "active" : ""}" id="btnTogglePopAll" type="button">${popShowAll ? "🎴 只看精銳" : "📖 全部本國"}</button>
+          <button class="peBtn popHeadToggle ${popShowAll ? "active" : ""}" id="btnTogglePopAll" type="button">${popShowAll ? "🎴 只看精銳" : "📖 全部本國"}</button>
           <button class="popClose" id="btnPopClose" type="button">✕</button>
         </div>
       </div>
@@ -828,7 +1110,8 @@
         }).join("")}
       </div>
     `;
-    UI.showPopoverSmart(stageEl, tapY, html, (pop) => {
+
+    const bindSummonPanel = (pop) => {
       UI.onTap(pop.querySelector("#btnPopClose"), clearSelection);
       const togAll = pop.querySelector("#btnTogglePopAll");
       if (togAll) UI.onTap(togAll, () => { popShowAll = !popShowAll; openCellPopover(c, r, tapY); });
@@ -841,12 +1124,13 @@
       pop.querySelectorAll("[data-sum]").forEach(btn => {
         UI.onTap(btn, () => {
           const h = D.heroes.find(x => x.id === btn.dataset.sum);
-
           if (playerBoard.units.length >= maxDeployCap()) { UI.toast(`👥 已達上陣上限 ${maxDeployCap()} 席，請先升等或撤退！`); return; }
           if (playerBoard.gold < h.cost) { UI.toast("銅錢不足"); return; }
           playerBoard.gold -= h.cost; AUD.playSfx("coin");
           playerBoard.units.push({
             uid: Date.now() + Math.random(), heroId: h.id, c, r, lv: 1,
+            investedGold: h.cost,
+            targetMode: h.isRangedPhys ? "farthest" : "first",
             isSupport: !!h.isSupport, demon: false, rage: 0, demonTimer: 0,
             hp: 320, maxHp: 320, ghostHp: 320, healFlash: 0, buffTimer: 0,
             cdTimer: 0.15, solCd: h.isSupport ? 10 : 14, atkAnim: 0, atkDirX: 0, atkDirY: 0,
@@ -863,7 +1147,16 @@
           clearSelection(); renderHudAndDocks(true);
         });
       });
-    });
+    };
+
+    if (isDesktopSolo()) {
+      UI.hidePopover();
+      const dRight = document.getElementById("deskRightBody");
+      dRight.innerHTML = `<div class="deskPanelCard">${html}</div>`;
+      bindSummonPanel(dRight);
+    } else {
+      UI.showPopoverSmart(stageEl, tapY, html, bindSummonPanel);
+    }
   }
 
   // ==================== 20 波戰鬥引擎（不關閉點將視窗、物魔雙防、遠距距離縮放、元素合成、群體羈絆、全程後勤與外送員） ====================
@@ -946,20 +1239,22 @@
     if (!u.isSupport && !hasBarracks()) return;
     const h = D.heroes.find(x => x.id === u.heroId);
     const st = getHeroFullStats(u.heroId, u.lv);
+    const rMods = CALC.getRunCardMods(board.runCards);
     const drillBonus = (getLifeSkillInfo("drill").lv - 1) * 2;
     const startIdx = u.isSupport
       ? stage.path.length - 1
       : Math.min(stage.path.length - 2, Math.max(1, Math.floor((u.r / stage.rows) * (stage.path.length - 2))));
     u.soldier = {
       active: true, kind: h.soldier, pathIdx: startIdx,
-      life: u.isSupport ? 999 : (13 + st.solLife + drillBonus),
-      returning: false, blockId: null, actCd: 0.4, actAnim: 0
+      life: u.isSupport ? 999 : (13 + st.solLife + drillBonus + (rMods.solLifeAdd || 0)),
+      returning: false, blockId: null, blockIds: [], actCd: 0.4, actAnim: 0
     };
   }
 
   function stepBoard(board, stage, dt, isPlayer) {
+    if (board.factionSkillCd > 0) board.factionSkillCd = Math.max(0, board.factionSkillCd - dt);
     const isCoopGuest = battleMode === "coop" && NET && NET.isOnline() && !NET.getState().isHost;
-    if (isPlayer && !isCoopGuest && !board.running && save.autoWave && board.wave > 0 && board.wave < 20 && board.hp > 0) {
+    if (isPlayer && !isCoopGuest && !board.running && !board.pendingCardPick && save.autoWave && board.wave > 0 && board.wave < 20 && board.hp > 0) {
       board.autoNextTimer += dt;
       if (board.autoNextTimer >= 1.8) { launchNextWave(false); return; }
     }
@@ -981,7 +1276,8 @@
           flying: wd.flying, isBoss: isTrueBossUnit, isElite: wd.isElite || (wd.isBoss && !isTrueBossUnit),
           stealthed: false, stealthTimer: 0,
           goldVal: isTrueBossUnit ? wd.goldPerKill : (wd.isBoss ? 6 : wd.goldPerKill),
-          isPvpSent: false, hitFlash: 0, hitShake: 0, shieldHit: 0, stun: 0, slowT: 0, vulnT: 0, shredT: 0
+          isPvpSent: false, hitFlash: 0, hitShake: 0, shieldHit: 0, stun: 0, slowT: 0, vulnT: 0, shredT: 0,
+          burnT: 0, burnDps: 0, burnAcc: 0
         });
         board.spawnLeft--;
       }
@@ -1004,6 +1300,7 @@
       if (board.oilPuddles[i].life <= 0) board.oilPuddles.splice(i, 1);
     }
 
+    const rMods = isPlayer ? CALC.getRunCardMods(board.runCards) : CALC.getRunCardMods([]);
     const distinctElems = new Set(board.units.filter(u => !u.isSupport).map(u => {
       const hh = D.heroes.find(x => x.id === u.heroId); return hh && hh.elem !== "light" ? hh.elem : null;
     }).filter(Boolean)).size;
@@ -1016,14 +1313,14 @@
       if (!s.isSupport) continue;
       if (isPlayer) {
         const sst = getHeroFullStats(s.heroId, s.lv);
-        supAuraSum += sst.supAura;
+        supAuraSum += sst.supAura + (rMods.supAuraAdd || 0);
         supCritSum += sst.supAuraCrit;
       } else {
         supAuraSum += 0.12 + ((s.lv || 1) - 1) * 0.04;
       }
     }
-    const supportAura = 1 + Math.min(1.25, supAuraSum);
-    const supportCritAura = Math.min(0.28, supCritSum);
+    const supportAura = 1 + Math.min(1.40, supAuraSum);
+    const supportCritAura = Math.min(0.32, supCritSum);
     board.supAuraPct = supportAura - 1;
 
     for (const u of board.units) {
@@ -1035,7 +1332,7 @@
       if (u.spawnAnim > 0) u.spawnAnim = Math.max(0, u.spawnAnim - dt * 3.8);
       if (u.demon) {
         u.demonTimer = Math.max(0, (u.demonTimer || 0) - dt);
-        if (u.demonTimer <= 0) { u.demon = false; u.rage = 0; }
+        if (u.demonTimer <= 0) { u.demon = false; u.rage = rMods.demonRefund || 0; }
       }
 
       // 小兵與全程後勤犬（加快移速＋真實動作動畫！）
@@ -1048,7 +1345,8 @@
             const canSpawnNow = u.isSupport ? (activeLogi < 1) : (activeCombat < 2);
             if (canSpawnNow) {
               spawnSoldier(board, u, stage);
-              u.solCd = u.isSupport ? (isPlayer ? getHeroFullStats(u.heroId, u.lv).supSolCd : 36) : 42;
+              const baseSupCd = isPlayer ? getHeroFullStats(u.heroId, u.lv).supSolCd : 36;
+              u.solCd = u.isSupport ? Math.max(10, Math.round(baseSupCd / (1 + (rMods.supCdMul || 0)))) : 42;
             } else {
               u.solCd = 1.5;
             }
@@ -1069,7 +1367,6 @@
             const lvScale = 1 + (u.lv - 1) * 0.22;
             const bDur = supSt.supBuffDur || 6.0;
             if (u.heroId === "liubei") {
-              // 劉備便當犬：朝附近高台武將拋便當（補魔氣＋攻速+20%/暴擊+10%）
               const nearAllies = board.units.filter(a => !a.isSupport && Math.hypot(a.c - sc, a.r - sr) <= 3.2);
               const tgt = nearAllies[0] || board.units.find(a => !a.isSupport);
               if (tgt) {
@@ -1079,7 +1376,6 @@
                 board.fxTexts.push({ cx: tgt.c, cy: tgt.r, ox: 0, oy: -18, text: "🍱+魔速", color: "#68ffb4", big: false, isCrit: false, life: 0.65 });
               }
             } else if (u.heroId === "huatuo") {
-              // 華佗神醫犬：施放青囊麻沸散（範圍破隱＋高台 +25% 攻速 / +25% 暴傷）
               board.units.forEach(a => {
                 if (!a.isSupport && Math.hypot(a.c - sc, a.r - sr) <= 3.2) {
                   a.buffTimer = Math.max(a.buffTimer || 0, bDur); a.buffType = "huatuo"; a.buffSource = "華佗青囊"; a.healFlash = 0.35;
@@ -1091,12 +1387,10 @@
               board.vfx.push({ kind: "earth", c2: sc, r2: sr, color: "#5effad", life: 0.30, maxLife: 0.30 });
               board.fxTexts.push({ cx: sc, cy: sr, ox: 0, oy: -16, text: "💊青囊暴傷!", color: "#7affc8", big: false, isCrit: false, life: 0.65 });
             } else if (u.heroId === "caocao") {
-              // 曹操督戰犬：揮旗鼓舞附近武將（+20%攻速/+12%暴擊）＋給路過敵人掛 20% 易傷！
               board.units.forEach(a => { if (!a.isSupport && Math.hypot(a.c - sc, a.r - sr) <= 3.2) { a.buffTimer = Math.max(a.buffTimer || 0, bDur); a.buffType = "caocao"; a.buffSource = "曹操督戰"; } });
               board.enemies.forEach(e => { if (Math.abs(e.pathIdx - s.pathIdx) <= 2.4) e.vulnT = 4.0; });
               board.vfx.push({ kind: "earth", c2: sc, r2: sr, color: "#7ba7ff", life: 0.28, maxLife: 0.28 });
             } else if (u.heroId === "sunquan") {
-              // 孫權押鏢犬：進帳銅錢＋在腳下潑香油緩速帶！
               const gain = Math.round(3 * (1 + (u.lv - 1) * 0.14));
               board.gold += gain;
               board.oilPuddles.push({ pathIdx: s.pathIdx, life: 6.5 });
@@ -1113,14 +1407,12 @@
                 NET.send({ type: "coop_heal", amt: 1 });
               }
             } else if (u.heroId === "huatuo") {
-              // 華佗滿血走到底：轉贈全隊武將 +22 魔氣！
               board.units.forEach(a => { if (!a.isSupport && !a.demon) a.rage = Math.min(100, (a.rage || 0) + 22); });
               board.fxTexts.push({ cx: sc, cy: sr, ox: 0, oy: -18, text: "💊全軍+22魔!", color: "#78ffd6", big: true, isCrit: false, life: 0.95 });
             }
             s.active = false;
           }
         } else {
-          // 戰鬥犬兵：走路加速、遇敵揮刀／突刺／拉弓發光攻擊、時間到快跑回營下班！
           s.life -= dt;
           if (s.life <= 0) s.returning = true;
           if (!s.returning) {
@@ -1139,7 +1431,8 @@
                 board.vfx.push({ kind: "earth", c2: sc, r2: sr, color: "#6ec8ff", life: 0.22, maxLife: 0.22 });
               }
             }
-            if (!s.blockId) s.pathIdx = Math.min(stage.path.length - 2, s.pathIdx + dt * 0.98);
+            const hasBlocking = (s.blockIds && s.blockIds.length > 0) || !!s.blockId;
+            if (!hasBlocking) s.pathIdx = Math.min(stage.path.length - 2, s.pathIdx + dt * 0.98);
           } else {
             s.pathIdx = Math.min(stage.path.length - 1, s.pathIdx + dt * 2.9);
             if (s.pathIdx >= stage.path.length - 1) s.active = false;
@@ -1155,39 +1448,33 @@
         const bm = (board.unitBondMap && board.unitBondMap.get(u.uid)) || { dmg: 0, spd: 0, crit: 0, mpen: 0, goldBonus: 0, rageAdd: 0 };
         const cbs = (board.unitComboMap && board.unitComboMap.get(u.uid)) || [];
         const cbSpd = cbs.reduce((acc, c) => acc + (c.spdBonus || 0), 0);
-        const cbDmg = Math.min(0.45, cbs.reduce((acc, c) => acc + (c.dmgMul || 0), 0));
+        const cbCap = 0.45 + (rMods.comboCapAdd || 0);
+        const cbDmg = Math.min(cbCap, cbs.reduce((acc, c) => acc + (c.dmgMul || 0), 0) + (cbs.length ? (rMods.comboDmgAdd || 0) : 0));
         const cbShield = cbs.reduce((acc, c) => acc + (c.shieldMul || 0), 0);
         const cbArmPen = cbs.reduce((acc, c) => acc + (c.armorPen || 0), 0);
         const cbCritDmg = cbs.reduce((acc, c) => acc + (c.critDmg || 0), 0);
         const cbRage = cbs.reduce((acc, c) => acc + (c.rageAdd || 0), 0);
         const hasSplashCombo = cbs.some(c => c.splash);
         const onDrum = isNearDrum(board, u.c, u.r);
-        const activeBuffSpd = u.buffTimer > 0 ? ((u.buffType === "huatuo" || u.buffType === "rally") ? 0.25 : 0.20) : 0;
-        const activeBuffCrit = u.buffTimer > 0 ? (u.buffType === "rally" ? 0.15 : (u.buffType === "caocao" ? 0.12 : (u.buffType === "huatuo" ? 0.05 : 0.10))) : 0;
+        const activeBuffSpd = u.buffTimer > 0 ? (u.buffType === "shuSkill" ? 0.30 : ((u.buffType === "huatuo" || u.buffType === "rally") ? 0.25 : 0.20)) : 0;
+        const activeBuffCrit = u.buffTimer > 0 ? (u.buffType === "rally" ? 0.15 : (u.buffType === "caocao" ? 0.12 : (u.buffType === "huatuo" ? 0.05 : (u.buffType === "shuSkill" ? 0.05 : 0.10)))) : 0;
         const activeBuffCritDmg = (u.buffTimer > 0 && u.buffType === "huatuo") ? 0.25 : 0;
-        const buffSpd = activeBuffSpd + (onDrum ? 0.30 : 0);
+        const buffSpd = activeBuffSpd + (onDrum ? 0.30 : 0) + (rMods.spdAll || 0);
         const drumAtkMul = onDrum ? 1.15 : 1.0;
 
         const inRng = board.enemies.filter(e => {
           const [ec, er] = stage.path[Math.min(stage.path.length - 1, Math.floor(e.pathIdx))];
           const d = Math.hypot(ec - u.c, er - u.r);
           if (d > h.range + 0.35) return false;
-          if (e.stealthed && h.isRangedPhys && !onDrum) return false;
+          if (e.stealthed && h.isRangedPhys && !onDrum && !(rMods.antiStealthRanged > 0)) return false;
           return true;
         });
         if (inRng.length) {
-          u.cdTimer = Math.max(0.28, st.realCd / (1 + bm.spd + cbSpd + buffSpd)) / (u.demon ? 1.28 : 1);
+          u.cdTimer = Math.max(0.26, st.realCd / (1 + bm.spd + cbSpd + buffSpd)) / (u.demon ? 1.28 : 1);
           u.atkAnim = 1;
-          if (!u.demon) u.rage = Math.min(100, (u.rage || 0) + 10 + bm.rageAdd + cbRage);
+          if (!u.demon) u.rage = Math.min(100, (u.rage || 0) + Math.round((10 + bm.rageAdd + cbRage) * (1 + (rMods.rageMul || 0))));
           const cnt = Math.max(1, st.targets + (u.demon && h.role === "群攻" ? 2 : (u.demon && h.isBossHero ? 1 : 0)));
-          // 物理遠距優先瞄準最遠射程目標（越遠越痛！）
-          const list = h.isRangedPhys
-            ? inRng.sort((a, b) => {
-                const [ac, ar] = stage.path[Math.min(stage.path.length - 1, Math.floor(a.pathIdx))];
-                const [bc, br] = stage.path[Math.min(stage.path.length - 1, Math.floor(b.pathIdx))];
-                return Math.hypot(bc - u.c, br - u.r) - Math.hypot(ac - u.c, ar - u.r);
-              }).slice(0, cnt)
-            : inRng.sort((a, b) => b.pathIdx - a.pathIdx).slice(0, cnt);
+          const list = CALC.sortTargetsByMode(inRng, u, h, stage).slice(0, cnt);
 
           const elDef = D.ELEMENTS[h.elem] || D.ELEMENTS.wind;
           if (list.length) {
@@ -1200,7 +1487,6 @@
           for (const e of list) {
             const [ec, er] = stage.path[Math.min(stage.path.length - 1, Math.floor(e.pathIdx))];
             const dist = Math.hypot(ec - u.c, er - u.r);
-            // 遠距物理距離縮放（法師免除衰減）：越遠越痛 (1.55x)、越近越不痛 (0.72x)！
             const distMul = h.isRangedPhys
               ? (dist <= 1.35 ? 0.72 : (dist >= h.range * 0.68 ? 1.55 : 1.08))
               : 1.0;
@@ -1209,19 +1495,19 @@
             if (isPlayer && em.state === "weak" && board.elemDmgStats[e.elem]) board.elemDmgStats[e.elem].weak++;
 
             const bentoMul = (isPlayer && board.activeBentoPct > 0 && board.activeBentoElem === e.elem) ? (1 + board.activeBentoPct) : 1;
-            const elemExtra = em.state === "strong" ? (1 + st.elemBonus + synElemExtra) : 1;
-            const flyMul = e.flying ? (h.role === "對空" ? 1.75 : (h.dmgType === "magic" ? 1.05 : 0.72)) : 1.0;
-            const bossMul = (e.isBoss || e.isElite) ? (1 + st.bossBonus) : 1.0;
-            const critChance = Math.min(0.88, st.crit + bm.crit + (u.demon ? 0 : supportCritAura) + activeBuffCrit + (u.demon ? 0.12 : 0));
+            const elemExtra = em.state === "strong" ? (1 + st.elemBonus + synElemExtra + (rMods.elemStrongAdd || 0)) : 1;
+            const flyMul = e.flying ? ((h.role === "對空" ? 1.75 : (h.dmgType === "magic" ? 1.05 : 0.72)) + (rMods.airDmgAdd || 0)) : 1.0;
+            const bossMul = (e.isBoss || e.isElite) ? (1 + st.bossBonus + (rMods.bossMulAdd || 0)) : 1.0;
+            const critChance = Math.min(0.92, st.crit + bm.crit + (u.demon ? 0 : supportCritAura) + activeBuffCrit + (u.demon ? 0.12 : 0) + (rMods.critAll || 0));
             const crit = Math.random() < critChance;
-            const demonMul = u.demon ? (1.45 + st.demonDmg) : 1.0;
+            const demonMul = u.demon ? (1.45 + st.demonDmg + (rMods.demonDmgAdd || 0)) : 1.0;
             const effAura = u.demon ? synMul : (supportAura * synMul);
             const inMudTgt = !e.flying && !!(stage.special && stage.special.mud && stage.special.mud.includes(`${ec},${er}`));
-            const vulnMul = (e.vulnT > 0 ? 1.20 : 1.0) * (inMudTgt ? 1.18 : 1.0);
+            const vulnMul = (e.vulnT > 0 ? 1.25 : 1.0) * (inMudTgt ? 1.18 : 1.0);
+            const cardAtkMul = 1 + (rMods.atkPctAll || 0);
 
-            const raw = st.totalAtk * drumAtkMul * effAura * (1 + bm.dmg + cbDmg) * bentoMul * distMul * em.mult * elemExtra * flyMul * bossMul * demonMul * vulnMul * (crit ? (st.critDmg + cbCritDmg + activeBuffCritDmg) : 1);
+            const raw = st.totalAtk * cardAtkMul * drumAtkMul * effAura * (1 + bm.dmg + cbDmg) * bentoMul * distMul * em.mult * elemExtra * flyMul * bossMul * demonMul * vulnMul * (crit ? (st.critDmg + cbCritDmg + activeBuffCritDmg + (rMods.critDmgAll || 0)) : 1);
 
-            // 合成元素附帶控制與雙破效果（遍歷全部已觸發合成，不再漏掉第2種以上合成！）
             if (cbs.length) {
               for (const cb of cbs) {
                 if (cb.slow) {
@@ -1237,7 +1523,6 @@
               }
             }
 
-            // 嚴格區分：物理近戰(刀斬/長槍突刺/重錘砸地) vs 物理遠距(飛箭) vs 純法師(元素法術)！
             let vKind = "melee_slash";
             if (h.isRangedPhys) {
               vKind = "arrow";
@@ -1256,7 +1541,7 @@
             }
 
             if (e.shield > 0) {
-              const sMul = (h.role === "碎盾" ? 2.35 : (h.isBossHero ? 0.68 : 0.28)) * (1 + st.shieldBonus + cbShield);
+              const sMul = (h.role === "碎盾" ? 2.35 : (h.isBossHero ? 0.68 : 0.28)) * (1 + st.shieldBonus + cbShield + (rMods.shieldMulAdd || 0));
               const sDmg = Math.max(1, Math.round(raw * sMul));
               e.shield = Math.max(0, e.shield - sDmg);
               e.shieldHit = 1.0;
@@ -1268,15 +1553,13 @@
                 board.fxTexts.push({ cx: ec, cy: er, ox: (Math.random() - 0.5) * 14, oy: -16, text: `-${sDmg}`, color: sMul > 1 ? "#74f2ff" : "#9aa4ad", big: sMul > 1, isCrit: false, isWeak: sMul < 1, life: 0.55 });
               }
             } else {
-              // 物理防禦 vs 魔法防禦
-              const shred = e.shredT > 0 ? 0.28 : 0;
+              const shred = (e.shredT > 0 ? 0.28 : 0) + (rMods.defPenAll || 0);
               const defVal = h.dmgType === "magic"
                 ? Math.max(0, (e.mdef || 0) - bm.mpen - shred)
                 : (h.role === "破甲" ? 0 : Math.max(0, (e.armor || 0) - cbArmPen - shred));
               const finalDmg = Math.max(1, Math.round(raw * (1 - defVal)));
               e.hp -= finalDmg;
               u.dmgDealt = (u.dmgDealt || 0) + finalDmg; e.hitFlash = 0.14;
-              // 烈風合成（火＋風）：範圍灼燒擴散，對周圍最多 2 隻敵軍造成 35% 濺射傷害！
               if (hasSplashCombo) {
                 const splashDmg = Math.max(1, Math.round(finalDmg * 0.35));
                 let spCnt = 0;
@@ -1297,7 +1580,6 @@
               if (h.stun && Math.random() < h.stun) e.stun = 0.7;
               const snipeTag = (h.isRangedPhys && distMul >= 1.4) ? "🎯" : "";
               const defResist = defVal >= 0.32;
-              // 打對屬性(1.5×剋制)專用高飽和霓虹色，與普攻白字、被剋灰字一眼拉開差距！
               const STRONG_COLORS = { fire: "#ff5c28", ice: "#38f2ff", wind: "#36ff98", earth: "#ffd238", thunder: "#df82ff" };
               const isStrongHit = em.state === "strong";
               const isWeakHit = em.state === "weak" || defResist;
@@ -1330,6 +1612,15 @@
       if (e.slowT > 0) { e.slowT -= dt; if (e.slowT <= 0) e.slowVal = 0; }
       if (e.vulnT > 0) e.vulnT -= dt;
       if (e.shredT > 0) e.shredT -= dt;
+      if (e.burnT > 0) {
+        e.burnT -= dt;
+        e.burnAcc = (e.burnAcc || 0) + (e.burnDps || 4) * dt;
+        if (e.burnAcc >= 1) {
+          const bTick = Math.floor(e.burnAcc);
+          e.burnAcc -= bTick;
+          e.hp -= bTick;
+        }
+      }
       if (e.stun > 0) { e.stun -= dt; continue; }
 
       const [curC, curR] = stage.path[Math.min(stage.path.length - 1, Math.floor(e.pathIdx))];
@@ -1364,10 +1655,15 @@
 
       const inOil = board.oilPuddles.some(op => Math.abs(op.pathIdx - e.pathIdx) < 0.75);
       let blocked = false;
+      const maxBlock = 1 + (rMods.shieldBlockAdd || 0);
       for (const u of board.units) {
         const s = u.soldier;
         if (!u.isSupport && s && s.active && !s.returning && s.kind === "重盾犬" && !e.flying) {
-          if ((!s.blockId || s.blockId === e.id) && Math.abs(s.pathIdx - e.pathIdx) < 0.55) { s.blockId = e.id; blocked = true; break; }
+          s.blockIds = (s.blockIds || (s.blockId ? [s.blockId] : [])).filter(bid => board.enemies.some(en => en.id === bid && en.hp > 0));
+          if (Math.abs(s.pathIdx - e.pathIdx) < 0.55) {
+            if (s.blockIds.includes(e.id)) { blocked = true; break; }
+            if (s.blockIds.length < maxBlock) { s.blockIds.push(e.id); s.blockId = s.blockIds[0]; blocked = true; break; }
+          }
         }
       }
       // 煉獄魔潮專屬：魔王半血二階段狂暴（回30%魔盾＋移速+22%＋雙防+12%）！
@@ -1391,7 +1687,7 @@
       if (e.hp <= 0) {
         const bondGoldBonus = (board.activeBonds || []).reduce((acc, b) => Math.max(acc, b.goldBonus || 0), 0);
         const diffGoldMul = isPlayer ? (activeDifficulty().goldMul || 1.0) : 1.0;
-        const jgBonus = (1 + bondGoldBonus) * diffGoldMul;
+        const jgBonus = (1 + bondGoldBonus + (rMods.goldKillMul || 0)) * diffGoldMul;
         board.gold += Math.round((e.goldVal || 8) * jgBonus);
         if (isPlayer && battleMode === "coop" && NET && NET.isOnline()) {
           coopKillCounter++;
@@ -1402,7 +1698,14 @@
             board.fxTexts.push({ cx: kc, cy: kr, ox: 0, oy: -24, text: "🤝分隊友$3", color: "#88ffd0", big: false, isCrit: false, life: 1.0 });
           }
         }
-        for (const u of board.units) if (u.soldier && u.soldier.blockId === e.id) u.soldier.blockId = null;
+        for (const u of board.units) {
+          if (!u.soldier) continue;
+          if (u.soldier.blockId === e.id) u.soldier.blockId = null;
+          if (u.soldier.blockIds) {
+            u.soldier.blockIds = u.soldier.blockIds.filter(bid => bid !== e.id);
+            u.soldier.blockId = u.soldier.blockIds[0] || null;
+          }
+        }
         board.enemies.splice(i, 1);
       } else if (e.pathIdx >= stage.path.length - 1) {
         const leakDmg = e.isBoss ? 5 : 1;
@@ -1434,14 +1737,30 @@
       return;
     }
 
-    // 波次守住 ＋ 里程碑掉落「神兵製作圖」＋ 第 20 波直接彈出「16:9 凱旋結算畫面（免戰後劇情）」！
+    // 波次守住 ＋ 里程碑掉落「神兵製作圖」＋ W5/W10/W15 軍師三選一錦囊 ＋ 第 20 波凱旋結算！
     if (board.running && board.spawnLeft === 0 && board.enemies.length === 0) {
       board.running = false;
       if (isPlayer) {
         const diffNow = activeDifficulty();
         const diffResMul = diffNow.resMul || 1.0;
         const diffGoldMul = diffNow.goldMul || 1.0;
-        if (board.wave < 20) board.gold += Math.round((18 + board.wave * 1.5) * diffGoldMul);
+        if (board.wave < 20) {
+          board.gold += Math.round((18 + board.wave * 1.5) * diffGoldMul);
+          if (rMods.waveInterest > 0) {
+            const interest = Math.min(35, Math.floor(board.gold * rMods.waveInterest));
+            if (interest > 0) {
+              board.gold += interest;
+              UI.toast(`💰 富國強兵利息 +${interest} 銅錢！`, 2000);
+            }
+          }
+          if (rMods.regenEvery5 > 0 && board.wave % 5 === 0) {
+            const maxHpNow = (battleMode === "coop" && NET && NET.isOnline()) ? 30 : 20;
+            if (board.hp < maxHpNow) {
+              board.hp = Math.min(maxHpNow, board.hp + rMods.regenEvery5);
+              UI.toast(`❤️ 固若金湯自動修復犬村防禦 +${rMods.regenEvery5}！`, 2200);
+            }
+          }
+        }
         const msKey = "w" + board.wave;
         if (stage.rewards && stage.rewards[msKey] && !board.claimedMilestones[msKey]) {
           board.claimedMilestones[msKey] = true;
@@ -1479,6 +1798,12 @@
             });
           }
           pushLog(`🎁 出征【${stage.name}】W${board.wave}：🪵${gotW} 🍖${gotM} 🔩${gotI}${bpMsg}`);
+        }
+        // v0.5.0：單人模式第 5 / 10 / 15 波通關彈出「軍師錦囊三選一」
+        board.claimedCards = board.claimedCards || {};
+        if (battleMode === "solo" && (board.wave === 5 || board.wave === 10 || board.wave === 15) && !board.claimedCards[msKey]) {
+          board.claimedCards[msKey] = true;
+          openTacticalCardModal(board.wave);
         }
         if (board.wave >= 20) {
           save.clearedStages[stage.id] = true;
@@ -2008,11 +2333,14 @@
 
   function renderBuildDrawer() {
     const el = document.getElementById("buildDrawer");
-    const tabsHtml = `
-      <div class="buildDrawerTabs">
-        <button class="buildTabBtn ${buildDrawerTab === "core" ? "active" : ""}" data-btab="core" type="button">🏛️ 軍政核心</button>
-        <button class="buildTabBtn ${buildDrawerTab === "civic" ? "active" : ""}" data-btab="civic" type="button">🛏️ 民生社區</button>
-        <button class="buildTabBtn ${buildDrawerTab === "brush" ? "active" : ""}" data-btab="brush" type="button">🛣️ 鋪路種樹</button>
+    const headHtml = `
+      <div class="buildDrawerHead">
+        <div class="buildDrawerTabs">
+          <button class="buildTabBtn ${buildDrawerTab === "core" ? "active" : ""}" data-btab="core" type="button">🏛️ 軍政核心</button>
+          <button class="buildTabBtn ${buildDrawerTab === "civic" ? "active" : ""}" data-btab="civic" type="button">🛏️ 民生社區</button>
+          <button class="buildTabBtn ${buildDrawerTab === "brush" ? "active" : ""}" data-btab="brush" type="button">🛣️ 鋪路種樹</button>
+        </div>
+        <button class="popClose" id="btnCloseBuildDrawer" type="button" title="關閉建設抽屜">✕</button>
       </div>
     `;
 
@@ -2027,21 +2355,23 @@
       `).join("")}</div>`;
     } else {
       const list = D.buildings.filter(d => d.cat === buildDrawerTab);
-      bodyHtml = list.map(def => {
+      bodyHtml = `<div class="buildCardGrid">${list.map(def => {
         const ex = !def.multi ? save.buildings.find(b => b.id === def.id) : null;
         const builtCnt = save.buildings.filter(b => b.id === def.id).length;
         const cw = ex ? def.wood * ex.lv : def.wood, cm = ex ? def.meat * ex.lv : def.meat;
         const ok = save.res.wood >= cw && save.res.meat >= cm;
         const badge = def.multi ? `(已蓋${builtCnt}棟 · ${def.w}×${def.h})` : (ex ? `Lv.${ex.lv}→${ex.lv + 1}` : `(${def.w}×${def.h} 自由選位)`);
-        return `<button class="bShopCard ${ok ? "canAfford" : "poor"}" data-bid="${def.id}" type="button">
+        return `<button class="bShopCard ${ok ? "canAfford" : "poor"}" data-bid="${def.id}" data-bw="${cw}" data-bm="${cm}" type="button">
           <b>${def.ico} ${def.name} ${badge}</b>
           <small>${def.desc}</small>
           <small style="color:#ffe084">🪵${cw} 🍖${cm} · 🏙️繁榮+${def.prosperity}</small>
         </button>`;
-      }).join("");
+      }).join("")}</div>`;
     }
 
-    el.innerHTML = tabsHtml + bodyHtml;
+    el.innerHTML = `${headHtml}<div class="buildDrawerScroll">${bodyHtml}</div>`;
+    const clsBtn = el.querySelector("#btnCloseBuildDrawer");
+    if (clsBtn) UI.onTap(clsBtn, () => el.classList.add("hidden"));
     el.querySelectorAll("[data-btab]").forEach(btn => UI.onTap(btn, () => { buildDrawerTab = btn.dataset.btab; renderBuildDrawer(); }));
     el.querySelectorAll("[data-brush]").forEach(btn => UI.onTap(btn, () => startBrushPaint(btn.dataset.brush)));
     el.querySelectorAll("[data-bid]").forEach(btn => {
@@ -2518,6 +2848,7 @@
       `;
     }
 
+    const elemLbl = heroMgrElem === "全部" ? "全屬性" : (D.ELEMENTS[heroMgrElem].ico + D.ELEMENTS[heroMgrElem].name);
     const html = `
       ${bObj ? makeGarrisonBarHtml(bObj) : `<div class="garrisonBar slacking"><b>🏗️ 尚未興建【🔭 觀星演武院】</b><div style="font-size:11.5px;margin-top:2px;color:#ffbab0">目前可瀏覽屬性與換裝；請先在犬村點「🏗️ 建設」蓋好觀星演武院即可特訓升等與點天賦！</div></div>`}
       <div class="cardRow" style="margin-bottom:6px">
@@ -2527,13 +2858,27 @@
         </div>
         <div style="display:flex;gap:5px;flex-wrap:wrap">${makeBuildingUpgradeBtnHtml(bObj)}${bObj ? `<button id="btnMoveAcad" class="mBtn" type="button">📦 搬家</button>` : ""}</div>
       </div>
-      <div class="subTabs">${facTabs.map(ft => `<button class="subTabBtn ${heroMgrFaction === ft ? "active" : ""}" data-hfac="${ft}" type="button">${ft}</button>`).join("")}</div>
-      <div class="subTabs">${roles.map(r => `<button class="subTabBtn ${heroMgrFilter === r ? "active" : ""}" data-hrole="${r}" type="button">${r}</button>`).join("")}</div>
-      <div class="subTabs">${elems.map(el => `<button class="subTabBtn ${heroMgrElem === el ? "active" : ""}" data-helem="${el}" type="button">${el === "全部" ? "全屬性" : D.ELEMENTS[el].ico + D.ELEMENTS[el].name}</button>`).join("")}</div>
-      <div class="subTabs">${filtered.map(x => `<button class="subTabBtn ${x.id === h.id ? "active" : ""}" data-hid="${x.id}" type="button">${D.ELEMENTS[x.elem].ico}${x.name} Lv.${save.heroLv[x.id] || 1}</button>`).join("") || "<small>無符合武將</small>"}</div>
+      <div class="heroFilterToggleRow">
+        <button id="btnToggleHeroFilters" class="heroFilterSummaryBtn" type="button">🔍 篩選：${heroMgrFaction} · ${heroMgrFilter} · ${elemLbl}（共 ${filtered.length} 將） ${heroFilterOpen ? "▲" : "▼"}</button>
+      </div>
+      <div class="heroFilterDrawer ${heroFilterOpen ? "" : "hidden"}">
+        <div class="subTabs">${facTabs.map(ft => `<button class="subTabBtn ${heroMgrFaction === ft ? "active" : ""}" data-hfac="${ft}" type="button">${ft}</button>`).join("")}</div>
+        <div class="subTabs">${roles.map(r => `<button class="subTabBtn ${heroMgrFilter === r ? "active" : ""}" data-hrole="${r}" type="button">${r}</button>`).join("")}</div>
+        <div class="subTabs" style="margin-bottom:0">${elems.map(el => `<button class="subTabBtn ${heroMgrElem === el ? "active" : ""}" data-helem="${el}" type="button">${el === "全部" ? "全屬性" : D.ELEMENTS[el].ico + D.ELEMENTS[el].name}</button>`).join("")}</div>
+      </div>
+      <div class="heroRosterStrip">
+        ${filtered.map(x => `<button class="heroStripCard ${x.id === h.id ? "active" : ""}" data-hid="${x.id}" type="button">
+          <img src="${x.imgBattle}" alt="${x.name}" onerror="this.style.display='none'">
+          <span>${D.ELEMENTS[x.elem].ico}${x.name}</span>
+          <small>Lv.${save.heroLv[x.id] || 1}</small>
+        </button>`).join("") || "<small style='padding:8px'>無符合武將</small>"}
+      </div>
       ${bodySection}
     `;
-    UI.openModal(`🥋 武將培養・觀星演武院 (${sk.title})`, html, (body) => {
+    const modalTitleTxt = bObj ? `🥋 武將培養・觀星演武院 (${sk.title})` : `🥋 武將圖鑑與配裝（未蓋觀星演武院）`;
+    UI.openModal(modalTitleTxt, html, (body) => {
+      const fTog = body.querySelector("#btnToggleHeroFilters");
+      if (fTog) UI.onTap(fTog, () => { heroFilterOpen = !heroFilterOpen; openHeroCultivateModal(bObj); });
       body.querySelectorAll("[data-htab]").forEach(b => UI.onTap(b, () => { heroMgrTab = b.dataset.htab; openHeroCultivateModal(bObj); }));
       body.querySelectorAll("[data-hskin]").forEach(b => UI.onTap(b, () => { heroMgrSkin = b.dataset.hskin; openHeroCultivateModal(bObj); }));
       body.querySelectorAll("[data-hfac]").forEach(b => UI.onTap(b, () => { heroMgrFaction = b.dataset.hfac; openHeroCultivateModal(bObj); }));
@@ -3708,7 +4053,7 @@
   UI.onTap(document.getElementById("btnVilHome"), () => enterView("title"));
   UI.onTap(document.getElementById("btnVilBattle"), openChapterSelectModal);
   UI.onTap(document.getElementById("btnOpenSettings"), () => openSettingsModal("sys"));
-  document.getElementById("topLeftInfo").addEventListener("click", (ev) => { if (ev.target && ev.target.closest && ev.target.closest("#btnSnackHelpPill")) openSnackGuideModal(); });
+  document.getElementById("topCompactBar").addEventListener("click", (ev) => { if (ev.target && ev.target.closest && ev.target.closest("#btnSnackHelpPill")) openSnackGuideModal(); });
   UI.onTap(document.getElementById("btnCloseModal"), () => UI.closeModal(false));
   document.getElementById("modalOverlay").addEventListener("click", (e) => { if (e.target.id === "modalOverlay") UI.closeModal(false); });
 
@@ -3742,12 +4087,51 @@
     if (c < 0 || c >= st.cols || r < 0 || r >= st.rows) { clearSelection(); return; }
     if (st.path.some(([pc, pr]) => pc === c && pr === r)) { clearSelection(); UI.toast("路面給敵軍、犬兵與外送員走，請點隆起高台！"); return; }
     if (isDrumTile(playerBoard, c, r)) { clearSelection(); UI.toast("🥁 這是本場隨機生成的【戰鼓攻速台】（無法放武將）！把武將擺在它周圍 8 格即可享 +30% 攻速、+15% 攻擊＋擴大反隱！"); return; }
+
+    // v0.5.0：移位／互換高台模式（花費 💰15）
+    if (playerBoard.repositionUid) {
+      const mover = playerBoard.units.find(u => u.uid === playerBoard.repositionUid);
+      if (!mover) { cancelReposition(); return; }
+      if (mover.c === c && mover.r === r) { cancelReposition(); openUnitDockBar(mover); return; }
+      const reposCost = 15;
+      if (playerBoard.gold < reposCost) { UI.toast(`銅錢不足 💰${reposCost}`); cancelReposition(); return; }
+      const target = playerBoard.units.find(u => u.c === c && u.r === r);
+      const oldC = mover.c, oldR = mover.r;
+      playerBoard.gold -= reposCost;
+      mover.c = c; mover.r = r;
+      if (target) { target.c = oldC; target.r = oldR; }
+      recomputeBoardSynergies(playerBoard);
+      AUD.playSfx("coin");
+      playerBoard.vfx.push({ kind: "levelup", c2: c, r2: r, color: "#88e2ff", life: 0.45, maxLife: 0.45 });
+      if (target) playerBoard.vfx.push({ kind: "levelup", c2: oldC, r2: oldR, color: "#88e2ff", life: 0.45, maxLife: 0.45 });
+      const mH = D.heroes.find(x => x.id === mover.heroId);
+      const tH = target ? D.heroes.find(x => x.id === target.heroId) : null;
+      UI.toast(tH ? `🔄 【${mH.name}】與【${tH.name}】互換高台成功（-💰${reposCost}）！` : `🔄 【${mH.name}】已移位至 (${c},${r})（-💰${reposCost}）！`);
+      cancelReposition();
+      selCell = { c, r };
+      openUnitDockBar(mover);
+      renderHudAndDocks(true);
+      return;
+    }
+
     selCell = { c, r };
     openCellPopover(c, r, my);
   }
   document.getElementById("marchCanvas").addEventListener("click", handleMarchTap);
 
   UI.onTap(document.getElementById("btnWaveStart"), () => launchNextWave(false));
+  for (const id of ["btnFactionSkill", "btnDeskFactionSkill"]) {
+    const el = document.getElementById(id);
+    if (el) UI.onTap(el, triggerFactionSkill);
+  }
+  for (const id of ["btnAllDemon", "btnDeskAllDemon"]) {
+    const el = document.getElementById(id);
+    if (el) UI.onTap(el, triggerAllDemonBurst);
+  }
+  const rcViewEl = document.getElementById("btnRunCardsView");
+  if (rcViewEl) UI.onTap(rcViewEl, openRunCardsOverviewModal);
+  const cancelRepEl = document.getElementById("btnCancelRepos");
+  if (cancelRepEl) UI.onTap(cancelRepEl, () => { cancelReposition(); UI.toast("已取消移位"); });
   UI.onTap(document.getElementById("btnPvpSend"), () => {
     const nowMs = Date.now();
     if (nowMs - lastVsSendTs < 2500) {

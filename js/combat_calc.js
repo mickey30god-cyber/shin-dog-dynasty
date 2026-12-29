@@ -265,11 +265,51 @@ window.SHIN_CALC = (function () {
     } catch (e) { return null; }
   }
 
+  function getRunCardMods(runCards) {
+    const out = {
+      comboCapAdd: 0, comboDmgAdd: 0, rageMul: 0, demonDurAdd: 0, airDmgAdd: 0,
+      antiStealthRanged: 0, upCostDisc: 0, shieldBlockAdd: 0, solLifeAdd: 0,
+      waveInterest: 0, atkPctAll: 0, spdAll: 0, critAll: 0, critDmgAll: 0,
+      shieldMulAdd: 0, bossMulAdd: 0, supAuraAdd: 0, supCdMul: 0, goldKillMul: 0,
+      elemStrongAdd: 0, defPenAll: 0, regenEvery5: 0, skillCdDisc: 0, skillCostDisc: 0,
+      demonDmgAdd: 0, demonRefund: 0
+    };
+    for (const cid of (runCards || [])) {
+      const card = (D.TACTICAL_CARDS || []).find(c => c.id === cid);
+      if (!card || !card.fx) continue;
+      for (const [k, v] of Object.entries(card.fx)) out[k] = (out[k] || 0) + v;
+    }
+    return out;
+  }
+
+  function sortTargetsByMode(enemies, u, h, stage) {
+    const mode = u.targetMode || (h.isRangedPhys ? "farthest" : "first");
+    const arr = [...enemies];
+    if (mode === "farthest") {
+      return arr.sort((a, b) => {
+        const [ac, ar] = stage.path[Math.min(stage.path.length - 1, Math.floor(a.pathIdx))];
+        const [bc, br] = stage.path[Math.min(stage.path.length - 1, Math.floor(b.pathIdx))];
+        return Math.hypot(bc - u.c, br - u.r) - Math.hypot(ac - u.c, ar - u.r);
+      });
+    }
+    if (mode === "strongest") {
+      return arr.sort((a, b) => ((b.isBoss ? 1e7 : 0) + (b.hp || 0) + (b.shield || 0)) - ((a.isBoss ? 1e7 : 0) + (a.hp || 0) + (a.shield || 0)));
+    }
+    if (mode === "shield") {
+      return arr.sort((a, b) => ((b.shield > 0 ? 1 : 0) - (a.shield > 0 ? 1 : 0)) || (b.shield - a.shield) || (b.pathIdx - a.pathIdx));
+    }
+    if (mode === "flying") {
+      return arr.sort((a, b) => ((b.flying ? 1 : 0) - (a.flying ? 1 : 0)) || (b.pathIdx - a.pathIdx));
+    }
+    return arr.sort((a, b) => b.pathIdx - a.pathIdx);
+  }
+
   return {
     isDrumTile, isNearDrum, sortHeroesByRole,
     getEquipStats, formatEquipStatsLine, getItemHolder, scoreEquipForHero,
     getTalentStats, getHeroFullStats, rangeBadgeText,
     recomputeBoardSynergies, detectWeakestElement, computeVillageProsperity,
-    encodeLordGift, decodeLordGift
+    encodeLordGift, decodeLordGift,
+    getRunCardMods, sortTargetsByMode
   };
 })();

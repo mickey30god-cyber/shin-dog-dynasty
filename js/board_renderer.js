@@ -353,6 +353,20 @@ window.SHIN_BOARD_GFX = (function () {
       }
     }
 
+    // 5.2 移位／互換目標高亮環
+    if (board.repositionUid) {
+      const mv = (board.units || []).find(u => u.uid === board.repositionUid);
+      if (mv) {
+        const pulse = 0.55 + 0.45 * Math.sin(timeSec * 8);
+        ctx.save();
+        ctx.strokeStyle = `rgba(116, 232, 255, ${pulse})`;
+        ctx.lineWidth = 3;
+        ctx.setLineDash([5, 4]);
+        ctx.strokeRect(lay.ox + mv.c * lay.cell + 2, lay.oy + mv.r * lay.cell + 2, lay.cell - 4, lay.cell - 4);
+        ctx.restore();
+      }
+    }
+
     // 5.5 相鄰不同元素合成光橋＋合成新元素浮動圖示！
     for (const lnk of (board.comboLinks || [])) {
       const x1 = lay.ox + (lnk.c1 + 0.5) * lay.cell, y1 = lay.oy + (lnk.r1 + 0.5) * lay.cell - depth * 0.3;

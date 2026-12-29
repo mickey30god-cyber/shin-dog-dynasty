@@ -7,11 +7,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#35271a">
-  <title>真•犬國無雙 v0.4.9</title>
+  <title>真•犬國無雙 v0.5.0</title>
   <link rel="manifest" href="manifest.json?v=0.1.8">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=0.1.8">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=0.1.8">
-  <link rel="stylesheet" href="css/style.css?v=0.4.9">
+  <link rel="stylesheet" href="css/style.css?v=0.5.0">
 </head>
 <body>
   <div id="app">
@@ -23,10 +23,10 @@
         <div class="titleHeroStage" id="titleHeroStage" aria-hidden="true"></div>
         <div class="titleTopTag">
           <span class="sealBadge" id="titleLordBadge">👤 封測主公</span>
-          <span class="verBadge" id="titleVerBadge">v0.4.9</span>
+          <span class="verBadge" id="titleVerBadge">v0.5.0</span>
         </div>
         <h1 class="titleLogo">真•犬國無雙</h1>
-        <p class="titleSub">物魔雙防 × 元素合成 × 五虎羈絆 × 32×32自由犬村</p>
+        <p class="titleSub">物魔雙防 × 元素合成 × 軍師錦囊 × 32×32自由犬村</p>
 
         <div class="titleHeroModes">
           <button id="btnTitleSolo" class="heroModeBtn jade" type="button">
@@ -60,63 +60,104 @@
 
     <!-- ==================== 滿版無框遊戲舞台 ==================== -->
     <div id="gameShell" class="gameShell hidden">
-      <header class="topCompactBar">
-        <div id="topLeftInfo" class="topInfoCluster"></div>
-        <div class="topRightControls">
-          <button id="btnVilHome" class="ctlPillBtn vilNav hidden" type="button" title="返回主畫面">🏠首頁</button>
-          <button id="btnVilBattle" class="ctlPillBtn vilGo hidden" type="button" title="開始出征戰鬥">⚔️出征</button>
-          <button id="btnAutoWave" class="ctlPillBtn hidden" type="button" title="連續出怪開關">🔁連波:關</button>
-          <button id="btnSpeed" class="ctlIconBtn hidden" type="button" title="倍速">1x</button>
-          <button id="btnOpenSettings" class="ctlIconBtn" type="button" title="設定・百科・音量">⚙️</button>
+      <header class="topCompactBar" id="topCompactBar">
+        <div class="topBarRow1">
+          <div id="topLeftInfo" class="topInfoCluster"></div>
+          <div class="topRightControls">
+            <button id="btnVilHome" class="ctlPillBtn vilNav hidden" type="button" title="返回主畫面">🏠首頁</button>
+            <button id="btnVilBattle" class="ctlPillBtn vilGo hidden" type="button" title="開始出征戰鬥">⚔️出征</button>
+            <button id="btnAutoWave" class="ctlPillBtn hidden" type="button" title="連續出怪開關">🔁連:關</button>
+            <button id="btnSpeed" class="ctlIconBtn hidden" type="button" title="倍速">1x</button>
+            <button id="btnOpenSettings" class="ctlIconBtn" type="button" title="設定・百科・音量">⚙️</button>
+          </div>
         </div>
+        <div id="villageResRow" class="villageResRow hidden"></div>
       </header>
 
-      <!-- 戰場專用：常駐五元素相剋環 ＋ 本波／下波屬性與物魔防提示 -->
+      <!-- 戰場專用：常駐五元素相剋環 ＋ 本波／下波屬性與飛怪護盾預警 -->
       <div id="elemStripBar" class="elemStripBar hidden">
         <div id="elemCycleWrap" class="elemCycleWrap" title="五元素相剋：火剋冰→冰剋風→風剋岩→岩剋雷→雷剋火（1.5x 剋傷 / 0.58x 被剋）"></div>
         <div id="waveElemBadge" class="waveElemBadge"></div>
       </div>
 
-      <!-- ========== 舞台 1：無框滿版出征棋盤（底部無帥帳，視覺全給棋盤！） ========== -->
+      <!-- ========== 舞台 1：無框滿版出征棋盤（手機滿版／桌機三欄不遮棋盤！） ========== -->
       <main id="stageMarch" class="stageViewport active">
-        <div id="battleArenaWrap" class="battleArenaWrap mode-solo">
-          <div id="partnerBoardPane" class="boardPane partnerPane hidden">
-            <div class="paneBadge">
-              <span id="partnerBadgeName">🤝 隊友AI</span>
-              <span id="partnerBadgeStat">❤️20 · 0將</span>
+        <div class="marchDesktopShell" id="marchDesktopShell">
+          <!-- 桌機左側戰況與計策欄（>=960px 顯示） -->
+          <aside id="deskLeftPanel" class="deskSidePanel deskLeftPanel" aria-label="戰況與計策面板">
+            <div class="deskPanelCard">
+              <div class="deskPanelTitle">☯️ 五行相剋與敵情</div>
+              <div id="deskElemRing" class="deskElemRing"></div>
+              <div id="deskWaveInfo" class="deskWaveInfo"></div>
             </div>
-            <div class="canvasStage">
-              <canvas id="partnerCanvas"></canvas>
+            <div class="deskPanelCard">
+              <div class="deskPanelTitle">✨ 羈絆・合成・軍師錦囊</div>
+              <div id="deskBondList" class="deskBondList"></div>
+            </div>
+            <div class="deskPanelActions">
+              <button id="btnDeskFactionSkill" class="skillActBtn faction" type="button">🍑 桃園結義 💰35</button>
+              <button id="btnDeskAllDemon" class="skillActBtn demonAll hidden" type="button">🩸 一鍵全軍魔化</button>
+            </div>
+          </aside>
+
+          <div id="battleArenaWrap" class="battleArenaWrap mode-solo">
+            <div id="partnerBoardPane" class="boardPane partnerPane hidden">
+              <div class="paneBadge">
+                <span id="partnerBadgeName">🤝 隊友AI</span>
+                <span id="partnerBadgeStat">❤️20 · 0將</span>
+              </div>
+              <div class="canvasStage">
+                <canvas id="partnerCanvas"></canvas>
+              </div>
+            </div>
+
+            <div id="versusStrip" class="versusStrip hidden">
+              <span id="vsModeTag">🤝 協力防線</span>
+              <div class="vsActions">
+                <button id="btnPvpSend" class="vsActionBtn hidden" type="button">👹送魔怪 💰55</button>
+                <button id="btnCoopRally" class="vsActionBtn coopRally hidden" type="button">🥁鼓舞 $40</button>
+                <button id="btnEmotePing" class="vsEmoteBtn" type="button">📣喊話</button>
+              </div>
+            </div>
+
+            <div id="playerBoardPane" class="boardPane playerPane">
+              <div class="paneBadge soloHide">
+                <span>🛡️ 我方陣地</span>
+                <span id="playerBadgeStat">❤️20 · 0將</span>
+              </div>
+              <div class="canvasStage" id="playerCanvasStage">
+                <canvas id="marchCanvas"></canvas>
+                <div id="repositionBanner" class="repositionBanner hidden">
+                  <span id="repositionBannerTxt">🔄 點任一高台移動或與他將互換 (💰15)</span>
+                  <button id="btnCancelRepos" class="pActBtn no" type="button">✕ 取消</button>
+                </div>
+                <!-- 選空高台招將面板（自動閃避所選格，且絕不被下一波關掉） -->
+                <div id="gridPopover" class="gridPopover hidden"></div>
+              </div>
             </div>
           </div>
 
-          <div id="versusStrip" class="versusStrip hidden">
-            <span id="vsModeTag">🤝 協力防線</span>
-            <div class="vsActions">
-              <button id="btnPvpSend" class="vsActionBtn hidden" type="button">👹送魔怪 💰55</button>
-              <button id="btnCoopRally" class="vsActionBtn coopRally hidden" type="button">🥁鼓舞 $40</button>
-              <button id="btnEmotePing" class="vsEmoteBtn" type="button">📣喊話</button>
+          <!-- 桌機右側武將操控與點將提示欄（>=960px 顯示） -->
+          <aside id="deskRightPanel" class="deskSidePanel deskRightPanel" aria-label="武將調遣面板">
+            <div class="deskPanelTitle">🎖️ 武將調遣與點將</div>
+            <div id="deskRightBody" class="deskRightBody">
+              <div class="deskRightEmpty">點擊棋盤空高台招將，或點擊已上陣武將進行升等、移位、切換索敵優先權與魔化！</div>
             </div>
-          </div>
-
-          <div id="playerBoardPane" class="boardPane playerPane">
-            <div class="paneBadge soloHide">
-              <span>🛡️ 我方陣地</span>
-              <span id="playerBadgeStat">❤️20 · 0將</span>
-            </div>
-            <div class="canvasStage" id="playerCanvasStage">
-              <canvas id="marchCanvas"></canvas>
-              <!-- 選空高台招將面板（自動閃避所選格，且絕不被下一波關掉） -->
-              <div id="gridPopover" class="gridPopover hidden"></div>
-            </div>
-          </div>
+          </aside>
         </div>
 
-        <!-- 底部極精簡列：平常顯示「羈絆/合成狀態＋開波大鈕」；點選已上陣武將時原地切換為「不擋棋盤操作卡」！ -->
+        <!-- 底部極精簡列：平常顯示「羈絆/合成狀態＋勢力技/一鍵魔化＋開波大鈕」；點選已上陣武將時原地切換為「不擋棋盤操作卡」！ -->
         <footer class="marchDock" id="marchDock">
           <div id="marchNormalDock" class="marchNormalDock">
-            <div id="bondLiveStrip" class="bondLiveStrip">
-              <span class="bondHint">點任意高台招將（主公也在高台・相鄰異屬觸發合成！）</span>
+            <div class="marchDockLeft">
+              <div class="marchQuickActions" id="marchQuickActions">
+                <button id="btnFactionSkill" class="quickActPill faction" type="button">🍑 桃園結義 💰35</button>
+                <button id="btnAllDemon" class="quickActPill demonAll hidden" type="button">🩸 全軍魔化!</button>
+                <button id="btnRunCardsView" class="quickActPill cards hidden" type="button">📜 錦囊(0)</button>
+              </div>
+              <div id="bondLiveStrip" class="bondLiveStrip">
+                <span class="bondHint">點任意高台招將（主公也在高台・相鄰異屬觸發合成！）</span>
+              </div>
             </div>
             <button id="btnWaveStart" class="dockWaveBtn" type="button">
               <span class="dwTop" id="dwTopTxt">⚔️ 第 1 波</span>
@@ -207,18 +248,18 @@
       }, true);
     })();
   </script>
-  <script src="js/data_terms.js?v=0.4.9"></script>
-  <script src="js/audio_engine.js?v=0.4.9"></script>
-  <script src="js/save_manager.js?v=0.4.9"></script>
-  <script src="js/combat_calc.js?v=0.4.9"></script>
-  <script src="js/funny_events.js?v=0.4.9"></script>
-  <script src="js/board_renderer.js?v=0.4.9"></script>
-  <script src="js/village_engine.js?v=0.4.9"></script>
-  <script src="js/ui_shell.js?v=0.4.9"></script>
-  <script src="js/autotest_sim.js?v=0.4.9"></script>
-  <script src="js/net_multiplayer.js?v=0.4.9"></script>
-  <script src="js/cloud_admin.js?v=0.4.9"></script>
-  <script src="js/game.js?v=0.4.9"></script>
+  <script src="js/data_terms.js?v=0.5.0"></script>
+  <script src="js/audio_engine.js?v=0.5.0"></script>
+  <script src="js/save_manager.js?v=0.5.0"></script>
+  <script src="js/combat_calc.js?v=0.5.0"></script>
+  <script src="js/funny_events.js?v=0.5.0"></script>
+  <script src="js/board_renderer.js?v=0.5.0"></script>
+  <script src="js/village_engine.js?v=0.5.0"></script>
+  <script src="js/ui_shell.js?v=0.5.0"></script>
+  <script src="js/autotest_sim.js?v=0.5.0"></script>
+  <script src="js/net_multiplayer.js?v=0.5.0"></script>
+  <script src="js/cloud_admin.js?v=0.5.0"></script>
+  <script src="js/game.js?v=0.5.0"></script>
   <script>
     setTimeout(function () {
       var stage = document.getElementById("titleHeroStage");

@@ -1,5 +1,5 @@
 window.SHIN_DATA = (function () {
-  const version = "v0.4.9";
+  const version = "v0.5.0";
   const storageKey = "shinDog_v1_save";
 
   const ELEMENTS = {
@@ -641,10 +641,48 @@ window.SHIN_DATA = (function () {
     };
   }
 
+  // ==================== v0.5.0：索敵優先權、三國勢力主公計策、18 張局內軍師錦囊 ====================
+  const TARGET_MODES = [
+    { id: "first",     label: "最前", ico: "🎯", desc: "優先攻擊最接近犬村的敵軍" },
+    { id: "strongest", label: "最強", ico: "💪", desc: "優先鎖定總血盾最高目標／大王" },
+    { id: "shield",    label: "碎盾", ico: "💎", desc: "優先攻擊帶有水藍護盾的敵軍" },
+    { id: "flying",    label: "對空", ico: "🦇", desc: "優先攔截飛翼黑鴉等飛行敵軍" },
+    { id: "farthest",  label: "遠狙", ico: "🏹", desc: "優先瞄準射程最遠目標吃滿 1.55×" }
+  ];
+
+  const FACTION_SKILLS = {
+    shu: { id: "shu", name: "桃園結義", ico: "🍑", cd: 45, cost: 35, color: "#3ad691", desc: "全軍 6 秒內攻速 +30%、立刻補充全隊 +25 魔氣！" },
+    wei: { id: "wei", name: "寒冰封路", ico: "❄️", cd: 45, cost: 35, color: "#6ec5ff", desc: "全場敵軍強制定身 2.2 秒，並掛上 5 秒 +25% 易傷！" },
+    wu:  { id: "wu",  name: "赤壁連營", ico: "🔥", cd: 45, cost: 35, color: "#ff784c", desc: "全場敵軍扣除 15% 當前血量、直接削去 50% 藍盾並留 6 秒灼燒！" }
+  };
+
+  const TACTICAL_CARDS = [
+    { id: "card_combo_cap",   ico: "🔗", name: "連環火計", rar: "epic",   desc: "元素合成增傷上限由 45% 提升至 70%，並額外 +12% 合成傷", fx: { comboCapAdd: 0.25, comboDmgAdd: 0.12 } },
+    { id: "card_rage_surge",  ico: "🩸", name: "破釜沉舟", rar: "epic",   desc: "全軍蓄魔速度 +50%，魔化持續時間延長至 18 秒", fx: { rageMul: 0.50, demonDurAdd: 4 } },
+    { id: "card_sky_eye",     ico: "🦅", name: "飛矢破霧", rar: "rare",   desc: "對空傷害 +35%，遠距物理可直接鎖定草叢潛行敵軍", fx: { airDmgAdd: 0.35, antiStealthRanged: 1 } },
+    { id: "card_fast_up",     ico: "⚡", name: "兵貴神速", rar: "rare",   desc: "本局全軍升等費用永久 -20%", fx: { upCostDisc: 0.20 } },
+    { id: "card_shield_wall", ico: "🛡️", name: "重盾鐵壁", rar: "rare",   desc: "路面重盾犬可同時阻擋 2 隻敵軍，全犬兵壽命 +5 秒", fx: { shieldBlockAdd: 1, solLifeAdd: 5 } },
+    { id: "card_interest",    ico: "💰", name: "富國強兵", rar: "epic",   desc: "每波通關額外獲得 10% 當前銅錢利息（上限 +35💰）", fx: { waveInterest: 0.10 } },
+    { id: "card_iron_blades", ico: "⚔️", name: "百煉鋒芒", rar: "common", desc: "全軍總攻擊力 +14%", fx: { atkPctAll: 0.14 } },
+    { id: "card_wind_drums",  ico: "🥁", name: "疾風戰鼓", rar: "common", desc: "全軍攻速 +16%", fx: { spdAll: 0.16 } },
+    { id: "card_sharp_eye",   ico: "💥", name: "鷹眼鎖喉", rar: "rare",   desc: "全軍暴擊率 +10%、暴擊傷害 +25%", fx: { critAll: 0.10, critDmgAll: 0.25 } },
+    { id: "card_shatter_pro", ico: "💎", name: "裂盾重鎚", rar: "rare",   desc: "全軍對水藍護盾傷害額外 +45%", fx: { shieldMulAdd: 0.45 } },
+    { id: "card_boss_slayer", ico: "👑", name: "斬將奪旗", rar: "epic",   desc: "對精英怪與章節大王傷害 +28%", fx: { bossMulAdd: 0.28 } },
+    { id: "card_royal_aura",  ico: "🏯", name: "仁王號令", rar: "rare",   desc: "輔助光環額外 +12% 攻，後勤犬派兵速度 +25%", fx: { supAuraAdd: 0.12, supCdMul: 0.25 } },
+    { id: "card_bounty_hunt", ico: "🪙", name: "懸賞軍餉", rar: "common", desc: "擊殺敵軍銅錢 +18%", fx: { goldKillMul: 0.18 } },
+    { id: "card_elem_master", ico: "🌈", name: "五行真訣", rar: "epic",   desc: "元素剋制傷害額外 +28%", fx: { elemStrongAdd: 0.28 } },
+    { id: "card_armor_crack", ico: "🪓", name: "穿甲破軍", rar: "rare",   desc: "全軍無視敵軍 15% 物防與魔防", fx: { defPenAll: 0.15 } },
+    { id: "card_mend_gate",   ico: "❤️", name: "固若金湯", rar: "common", desc: "立刻修復犬村防禦 +3，每 5 波自動回血 +1", fx: { instantHeal: 3, regenEvery5: 1 } },
+    { id: "card_lord_tactic", ico: "🚩", name: "妙計連發", rar: "rare",   desc: "勢力主公計策冷卻 -35%、發動費用減免 💰15", fx: { skillCdDisc: 0.35, skillCostDisc: 15 } },
+    { id: "card_demon_over",  ico: "👹", name: "修羅降臨", rar: "epic",   desc: "魔化期間增傷再 +35%，且魔化結束返還 30% 魔氣", fx: { demonDmgAdd: 0.35, demonRefund: 30 } }
+  ];
+
   return {
     version, storageKey, ELEMENTS, ELEM_CYCLE, ELEM_COMBOS, GROUP_BONDS,
     getElemMult, getElemCombo, elemBadgeHtml,
     FACTIONS, DIFFICULTIES, RARITY_META, BIOMES, LIFE_SKILLS, EQUIP_SLOTS, EQUIP_TEMPLATES, AFFIX_POOL, LAND_TIERS,
-    DEFAULT_SQUADS, getHeroSpecialty, rollRandomDrums, VILLAGE_BRUSHES, PROSPERITY_TIERS, heroes, buildings, stages, generateRandomStage, ENCYCLOPEDIA
+    DEFAULT_SQUADS, getHeroSpecialty, rollRandomDrums, VILLAGE_BRUSHES, PROSPERITY_TIERS,
+    TARGET_MODES, FACTION_SKILLS, TACTICAL_CARDS,
+    heroes, buildings, stages, generateRandomStage, ENCYCLOPEDIA
   };
 })();

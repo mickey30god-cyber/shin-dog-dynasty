@@ -2070,3 +2070,623 @@ html, body {
   text-align: center;
   padding: 9px 10px !important;
 }
+
+
+/* ==================== v0.5.0 UI/UX 全面改版（雙層犬村頂列＋獨立抽屜頁籤＋摺疊培養＋高對比熱區＋桌機三欄戰場） ==================== */
+
+/* 1. 頂部列雙層化（犬村資源完全獨立第二排，徹底消除 390px 零食按鈕重疊！） */
+.topCompactBar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: calc(5px + var(--safe-t)) calc(8px + var(--safe-r)) 5px calc(8px + var(--safe-l));
+}
+.topBarRow1 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+.topInfoCluster {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+}
+.topInfoCluster::-webkit-scrollbar { display: none; }
+.villageResRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  width: 100%;
+  padding-top: 3px;
+  border-top: 1px solid rgba(234, 185, 85, 0.16);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.villageResRow::-webkit-scrollbar { display: none; }
+.villageResRow .statPill {
+  flex: 1 0 auto;
+  justify-content: center;
+  min-height: 28px;
+  padding: 3px 8px;
+  font-size: 11.5px;
+}
+.villageResRow .snackPillBtn {
+  min-height: 30px;
+  padding: 3px 9px;
+  font-weight: 900;
+  color: #fff2b2;
+  background: linear-gradient(180deg, #523b16, #2e1f0a);
+  border-color: #ffd978;
+}
+
+/* 2. 統一高頻行動端觸控熱區 ≥ 38~40px ＋ 強化對比度 */
+.ctlIconBtn, .ctlPillBtn {
+  min-height: 38px;
+  height: 38px;
+  min-width: 38px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.popClose {
+  min-width: 38px;
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 900;
+}
+.popHeadToggle {
+  min-height: 36px !important;
+  padding: 4px 10px !important;
+  font-size: 11.5px !important;
+}
+.toggleSwitchPill, .btnTealCarved, .btnBronzeCarved {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+/* 強化開波按鈕與魔化按鈕文字對比度 */
+.dockWaveBtn {
+  color: #062112 !important;
+  background: linear-gradient(180deg, #6ef7b5, #25a56b) !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.dockWaveBtn.busy {
+  color: #e8e0cf !important;
+  background: linear-gradient(180deg, #3c372f, #221f1a) !important;
+  text-shadow: none;
+}
+.popActBtn.demon {
+  color: #fff0f4 !important;
+  background: linear-gradient(180deg, #c9335b, #6f142d) !important;
+}
+.popActBtn.demon.poor {
+  opacity: 0.72 !important;
+  filter: none !important;
+  color: #ffdce4 !important;
+  background: linear-gradient(180deg, #5a2736, #35141e) !important;
+  border-color: rgba(255, 146, 174, 0.55) !important;
+}
+.popActBtn.repos {
+  background: linear-gradient(180deg, #318cb5, #18516e);
+  border: 1.3px solid #8ce0ff;
+  color: #f0fbff;
+}
+.popActBtn.tmode {
+  background: linear-gradient(180deg, #4b4030, #292218);
+  border: 1.3px solid #e6c27a;
+  color: #fff2ce;
+}
+
+/* 3. 戰鬥 Toast 改顯示於棋盤下緣偏上，絕不遮擋頂部「敵門」 */
+.toast {
+  top: auto !important;
+  bottom: calc(92px + var(--safe-b)) !important;
+  left: 10px;
+  right: 10px;
+  max-width: 440px;
+  margin: 0 auto;
+  pointer-events: none;
+}
+.toastItem {
+  font-size: 12px;
+  padding: 7px 12px;
+  background: rgba(18, 16, 13, 0.94);
+  border: 1.3px solid rgba(234, 185, 85, 0.65);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+}
+
+/* 4. 戰鬥底部快捷技能列（勢力主公技／一鍵全軍魔化／錦囊檢視）＋ 移位橫幅 */
+.marchNormalDock {
+  display: grid;
+  grid-template-columns: 1fr 116px;
+  gap: 7px;
+  align-items: stretch;
+}
+.marchDockLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.marchQuickActions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.marchQuickActions::-webkit-scrollbar { display: none; }
+.quickActPill {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #fff;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.quickActPill:active { transform: translateY(2px); }
+.quickActPill.faction {
+  background: linear-gradient(180deg, #2e9a6c, #17543a);
+  border: 1.3px solid #8ef5c6;
+}
+.quickActPill.faction.wei {
+  background: linear-gradient(180deg, #3b74c7, #1c3d70);
+  border-color: #9cd4ff;
+}
+.quickActPill.faction.wu {
+  background: linear-gradient(180deg, #d65532, #7a2512);
+  border-color: #ffb294;
+}
+.quickActPill.faction.cd {
+  opacity: 0.62;
+  filter: grayscale(0.35);
+}
+.quickActPill.demonAll {
+  background: linear-gradient(180deg, #e02f5e, #7e1130);
+  border: 1.4px solid #ffadc2;
+  animation: glowPulseRed 1.4s infinite;
+}
+.quickActPill.cards {
+  background: linear-gradient(180deg, #6e4bc4, #3c227a);
+  border: 1.3px solid #d4b8ff;
+}
+@keyframes glowPulseRed {
+  0%, 100% { box-shadow: 0 3px 0 #4d081c, 0 0 8px rgba(255, 76, 120, 0.45); }
+  50% { box-shadow: 0 3px 0 #4d081c, 0 0 18px rgba(255, 110, 150, 0.9); }
+}
+
+.repositionBanner {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  z-index: 42;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: rgba(16, 36, 48, 0.96);
+  border: 1.6px solid #88e2ff;
+  color: #e8f9ff;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.72);
+}
+
+/* 選中武將操作列精簡＋支援 4 鍵（升等／移位／魔化／撤退）＋ 索敵列 */
+.udActionRow {
+  display: grid;
+  grid-template-columns: 1.15fr 0.9fr 1.1fr 0.95fr;
+  gap: 5px;
+}
+.udTargetRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.udTargetRow::-webkit-scrollbar { display: none; }
+.udTargetLabel {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #d6c8ad;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.tModeBtn {
+  flex: 1 0 auto;
+  min-height: 30px;
+  padding: 3px 7px;
+  border-radius: 8px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #d8cdb8;
+  background: linear-gradient(180deg, #2d261f, #1a1612);
+  border: 1px solid rgba(234, 185, 85, 0.35);
+  white-space: nowrap;
+}
+.tModeBtn.active {
+  background: linear-gradient(180deg, #f3c867, #be831f);
+  color: #191205;
+  border-color: #fff2be;
+}
+.udSpecToggle {
+  font-size: 11px;
+  color: #d9ceb7;
+  line-height: 1.35;
+}
+.gridPopover {
+  max-height: min(370px, 68dvh);
+  display: flex;
+  flex-direction: column;
+}
+.popHeroGrid {
+  max-height: 256px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* 5. 犬村建設抽屜：頂部獨立橫排 3 頁籤＋右側關閉鈕，下方獨立卡片網格（完全修復頁籤擠壓！） */
+.buildDrawer:not(.hidden) {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  max-height: 58% !important;
+  overflow: hidden !important;
+  padding: 10px !important;
+}
+.buildDrawerHead {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+.buildDrawerTabs {
+  flex: 1 1 auto;
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 5px;
+  width: 100%;
+}
+.buildTabBtn {
+  min-height: 38px !important;
+  padding: 6px 4px !important;
+  font-size: 11.5px !important;
+  white-space: nowrap !important;
+  text-align: center;
+  border-radius: 10px;
+}
+.buildDrawerScroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 6px;
+}
+.buildCardGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+@media (min-width: 760px) {
+  .buildDrawer {
+    max-width: 760px;
+    margin: 0 auto;
+  }
+  .buildCardGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* 6. 武將培養彈窗：摺疊篩選條＋單列橫向滑動頭像條（390px 首屏直接完整看到立繪與升等裝備！） */
+.heroFilterToggleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.heroFilterSummaryBtn {
+  flex: 1 1 auto;
+  min-height: 38px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 800;
+  color: #f6e7c4;
+  background: linear-gradient(180deg, #322b22, #1c1813);
+  border: 1.2px solid rgba(234, 185, 85, 0.5);
+}
+.heroFilterDrawer {
+  background: #14110e;
+  border: 1px solid rgba(234, 185, 85, 0.3);
+  border-radius: 11px;
+  padding: 8px;
+  margin-bottom: 8px;
+}
+.heroRosterStrip {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  margin-bottom: 8px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+.heroStripCard {
+  flex: 0 0 66px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 3px 5px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #2b251e, #161310);
+  border: 1.4px solid rgba(234, 185, 85, 0.32);
+  color: #f4ebd8;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+.heroStripCard.active {
+  border-color: #ffe28a;
+  background: linear-gradient(180deg, #563e18, #2b1e0a);
+  box-shadow: 0 0 10px rgba(234, 185, 85, 0.45);
+}
+.heroStripCard img {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  object-position: 50% 18%;
+  border-radius: 8px;
+  background: #111;
+}
+.heroStripCard small {
+  font-size: 9.5px;
+  color: #ffe084;
+}
+
+/* 7. 章節選擇彈窗：修復 3 字名截斷（諸葛亮）、統一難度卡高度、Step 1 可收合摘要讓開窗即見出征鈕！ */
+.squadMiniGrid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+}
+.sqHeroChip {
+  padding: 4px 4px !important;
+  gap: 3px !important;
+  min-width: 0;
+}
+.sqHeroName {
+  font-size: 11px !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  letter-spacing: -0.3px;
+}
+.step1SummaryBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #2b241b, #171410);
+  border: 1.4px solid rgba(234, 185, 85, 0.52);
+  margin-bottom: 8px;
+}
+.diffPickGrid {
+  align-items: stretch;
+}
+.diffPickBtn {
+  min-height: 76px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.diffPickBtn b {
+  white-space: nowrap;
+  font-size: 12.5px;
+}
+
+/* 8. 軍師錦囊 3 選 1 卡片浮窗樣式 */
+.tactCardGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 9px;
+  margin-top: 8px;
+}
+.tactCardBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 14px;
+  text-align: left;
+  color: #fff8e8;
+  background: linear-gradient(175deg, #2d251b, #16130f);
+  border: 1.6px solid rgba(234, 185, 85, 0.55);
+  box-shadow: 0 5px 0 #0a0907, inset 0 1px 0 rgba(255, 240, 200, 0.22);
+}
+.tactCardBtn:hover { filter: brightness(1.08); transform: translateY(-2px); }
+.tactCardBtn:active { transform: translateY(2px); }
+.tactCardBtn.rar-rare { border-color: #5beea8; background: linear-gradient(175deg, #1b3229, #111916); }
+.tactCardBtn.rar-epic { border-color: #c48aff; background: linear-gradient(175deg, #2e2042, #15101d); }
+.tactCardHead { display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 900; color: #ffe494; }
+.tactCardDesc { font-size: 12px; line-height: 1.5; color: #e2d7c1; }
+
+/* 9. 桌機版（>=960px）三欄響應式戰場佈局（消滅左右空白、側欄常駐不遮擋棋盤！） */
+.marchDesktopShell {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  overflow: hidden;
+}
+.deskSidePanel {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .topCompactBar, .elemStripBar, .marchDock {
+    width: 100%;
+    max-width: 1220px;
+    margin: 0 auto;
+    border-left: 1px solid rgba(234, 185, 85, 0.18);
+    border-right: 1px solid rgba(234, 185, 85, 0.18);
+  }
+  .elemStripBar { display: none !important; } /* 桌機由左側欄完整顯示五行與敵情 */
+  .marchDesktopShell {
+    max-width: 1220px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 270px minmax(420px, 1fr) 310px;
+    gap: 10px;
+    padding: 8px 10px;
+    align-items: stretch;
+  }
+  .marchDesktopShell.is-multi {
+    grid-template-columns: 1fr;
+    padding: 0;
+  }
+  .marchDesktopShell.is-multi .deskSidePanel {
+    display: none !important;
+  }
+  .deskSidePanel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 10px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(28, 24, 19, 0.96), rgba(16, 14, 11, 0.98));
+    border: 1.5px solid rgba(234, 185, 85, 0.42);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  }
+  .deskPanelCard {
+    background: rgba(15, 13, 11, 0.72);
+    border: 1px solid rgba(234, 185, 85, 0.24);
+    border-radius: 12px;
+    padding: 9px;
+  }
+  .deskPanelTitle {
+    font-size: 13px;
+    font-weight: 900;
+    color: var(--gold);
+    margin-bottom: 6px;
+    letter-spacing: 0.5px;
+  }
+  .deskElemRing {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px;
+    margin-bottom: 7px;
+  }
+  .deskWaveInfo {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .deskBondList {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    font-size: 11px;
+  }
+  .deskPanelActions {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .skillActBtn {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 900;
+    color: #fff;
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  }
+  .skillActBtn.faction {
+    background: linear-gradient(180deg, #32ab77, #16593c);
+    border: 1.5px solid #8ef5c6;
+  }
+  .skillActBtn.faction.wei {
+    background: linear-gradient(180deg, #3c79d1, #1b3f75);
+    border-color: #9cd4ff;
+  }
+  .skillActBtn.faction.wu {
+    background: linear-gradient(180deg, #db5834, #7e2511);
+    border-color: #ffb294;
+  }
+  .skillActBtn.faction.cd { opacity: 0.58; filter: grayscale(0.35); }
+  .skillActBtn.demonAll {
+    background: linear-gradient(180deg, #e53060, #821030);
+    border: 1.5px solid #ffb0c5;
+    animation: glowPulseRed 1.4s infinite;
+  }
+  .deskRightBody {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .deskRightEmpty {
+    padding: 18px 12px;
+    border-radius: 12px;
+    border: 1px dashed rgba(234, 185, 85, 0.3);
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.65;
+    text-align: center;
+  }
+  .deskRightPanel .popHeroGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-height: none;
+  }
+  .deskRightPanel .udActionRow {
+    grid-template-columns: 1fr 1fr;
+  }
+  /* 桌機獨奏時底部只留開波大鈕＋精簡狀態，避免與側欄重複 */
+  .marchDesktopShell:not(.is-multi) ~ .marchDock .marchQuickActions { display: none; }
+  .marchDesktopShell:not(.is-multi) ~ .marchDock #unitDockBar { display: none !important; }
+  .marchDesktopShell:not(.is-multi) ~ .marchDock #marchNormalDock { display: grid !important; }
+}
+@media (max-width: 959px) {
+  .marchDock {
+    height: calc(84px + var(--safe-b)) !important;
+    flex: 0 0 calc(84px + var(--safe-b)) !important;
+  }
+}
+.hidden { display: none !important; }
+
