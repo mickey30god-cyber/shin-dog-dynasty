@@ -541,7 +541,9 @@ window.SHIN_BOARD_GFX = (function () {
     // 8. 高台全體犬武將（含劉備／曹操／孫權／華佗輔助光環可視化＋便當激勵標示！）
     const bondedSet = board.bondedUids || new Set();
     const activeSupUnits = board.units.filter(x => x.isSupport);
-    const globalSupPct = activeSupUnits.reduce((acc, s) => acc + 12 + ((s.lv || 1) - 1) * 4, 0);
+    const globalSupPct = (board.supAuraPct != null)
+      ? Math.round(board.supAuraPct * 100)
+      : activeSupUnits.reduce((acc, s) => acc + 12 + ((s.lv || 1) - 1) * 4, 0);
     for (const u of board.units) {
       const h = D.heroes.find(x => x.id === u.heroId);
       if (!h) continue;

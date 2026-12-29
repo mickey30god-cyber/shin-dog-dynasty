@@ -1,5 +1,5 @@
 window.SHIN_DATA = (function () {
-  const version = "v0.4.6";
+  const version = "v0.4.7";
   const storageKey = "shinDog_v1_save";
 
   const ELEMENTS = {
@@ -160,6 +160,20 @@ window.SHIN_DATA = (function () {
     ];
   }
 
+  function makeSupportTree(tagA, tagB) {
+    return [
+      { id: "root", x: 50, y: 14, req: [], cost: 18, name: "仁德號召", desc: "全隊光環 +3%", fx: { auraPct: 0.03 } },
+      { id: "b",    x: 26, y: 38, req: ["root"], cost: 28, name: tagA + "提速", desc: "後勤派兵冷卻 -14%", fx: { solCdPct: 0.14 } },
+      { id: "c",    x: 74, y: 38, req: ["root"], cost: 28, name: tagB + "督戰", desc: "全隊光環 +4%", fx: { auraPct: 0.04 } },
+      { id: "b1",   x: 15, y: 65, req: ["b"], cost: 40, name: "疾行押運", desc: "後勤移速 +20%", fx: { solSpd: 0.20 } },
+      { id: "b2",   x: 38, y: 65, req: ["b"], cost: 40, name: "長效激勵", desc: "激勵持續 +2秒", fx: { buffDur: 2.0 } },
+      { id: "c1",   x: 62, y: 65, req: ["c"], cost: 40, name: "精銳統御", desc: "全隊光環 +5%", fx: { auraPct: 0.05 } },
+      { id: "c2",   x: 85, y: 65, req: ["c"], cost: 40, name: "暴擊鼓舞", desc: "全隊暴擊 +4%", fx: { auraCrit: 0.04 } },
+      { id: "u1",   x: 26, y: 89, req: ["b1", "b2"], reqAny: true, cost: 65, name: "金牌後勤", desc: "後勤冷卻 -18%・光環 +4%", fx: { solCdPct: 0.18, auraPct: 0.04 } },
+      { id: "u2",   x: 74, y: 89, req: ["c1", "c2"], reqAny: true, cost: 65, name: "仁王降世", desc: "全隊光環 +8%・暴擊 +4%", fx: { auraPct: 0.08, auraCrit: 0.04 } }
+    ];
+  }
+
   const LIFE_SKILLS = {
     smith:   { name: "打鐵鍛造", building: "forge",    tiers: ["打鐵學徒", "熟練鐵匠", "鑄兵大師", "神匠", "傳說鍛神"], bonusText: "提高史詩／傳說裝備鍛造率與隨機副詞條上限" },
     scholar: { name: "兵法研習", building: "academy",  tiers: ["書院書生", "奇策謀士", "定國國士", "臥龍宗師", "天算聖賢"], bonusText: "降低武將升等與天賦研習鮮肉消耗（最高 -25%）" },
@@ -265,13 +279,13 @@ window.SHIN_DATA = (function () {
     { id: "machao",       faction: "shu",     hasArt: true,  name: "馬超",   breed: "哈士奇",   fullName: "哈士奇・馬超",   role: "破甲", dmgType: "phys",    elem: "ice",     lifeSkill: "drill",   cost: 60,  atk: 4, cd: 0.94, crit: 0.20, critDmg: 1.70, rangeTier: 2, range: 2.10, targets: 2, color: "#35bda1", favBuilding: "barracks", isSupport: false, soldier: "長槍犬",     rival: "zhangfei", imgBattle: "assets/heroes/battle/shu/machao.png",     imgCasual: "assets/heroes/casual/machao_casual.png",     imgDemon: "assets/heroes/demon/machao_demon.png",     tree: makeTree("霜狼寒槍", "拆家破甲") },
     { id: "huangzhong",   faction: "shu",     hasArt: true,  name: "黃忠",   breed: "雪納瑞",   fullName: "雪納瑞・黃忠",   role: "對空", dmgType: "phys",    elem: "earth",   lifeSkill: "drill",   cost: 58,  atk: 4, cd: 0.98, crit: 0.24, critDmg: 1.80, rangeTier: 3, range: 3.10, targets: 2, isRangedPhys: true, color: "#c9972e", favBuilding: "barracks", isSupport: false, soldier: "弓箭犬", rival: "caocao", imgBattle: "assets/heroes/battle/shu/huangzhong.png", imgCasual: "assets/heroes/casual/huangzhong_casual.png", imgDemon: "assets/heroes/demon/huangzhong_demon.png", tree: makeTree("百步穿楊", "定軍煞箭") },
     { id: "zhuge",        faction: "shu",     hasArt: true,  name: "諸葛亮", breed: "邊牧",     fullName: "邊牧・諸葛亮",   role: "法師", dmgType: "magic",   elem: "thunder", lifeSkill: "scholar", cost: 65,  atk: 4, cd: 1.08, crit: 0.14, critDmg: 1.60, rangeTier: 3, range: 2.85, targets: 3, color: "#4e7bf2", favBuilding: "academy",  isSupport: false, soldier: "弓箭犬",     rival: "zhouyu",   imgBattle: "assets/heroes/battle/shu/zhuge.png",      imgCasual: "assets/heroes/casual/zhuge_casual.png",      imgDemon: "assets/heroes/demon/zhuge_demon.png",      tree: makeTree("八卦神算", "九天驚雷") },
-    { id: "liubei",       faction: "shu",     hasArt: true,  name: "劉備",   breed: "薩摩耶",   fullName: "薩摩耶・劉備",   role: "輔助", dmgType: "support", elem: "light",   lifeSkill: "govern",  cost: 54,  atk: 0, cd: 4.00, crit: 0,    critDmg: 1.50, rangeTier: 0, range: 0,    targets: 0, color: "#e8ad38", favBuilding: "hall",     isSupport: true,  soldier: "便當醫療犬", rival: null,       imgBattle: "assets/heroes/battle/shu/liubei.png",     imgCasual: "assets/heroes/casual/liubei_casual.png",     imgDemon: "assets/heroes/demon/liubei_demon.png",     tree: makeTree("仁德便當", "微笑債主") },
+    { id: "liubei",       faction: "shu",     hasArt: true,  name: "劉備",   breed: "薩摩耶",   fullName: "薩摩耶・劉備",   role: "輔助", dmgType: "support", elem: "light",   lifeSkill: "govern",  cost: 54,  atk: 0, cd: 4.00, crit: 0,    critDmg: 1.50, rangeTier: 0, range: 0,    targets: 0, color: "#e8ad38", favBuilding: "hall",     isSupport: true,  soldier: "便當醫療犬", rival: null,       imgBattle: "assets/heroes/battle/shu/liubei.png",     imgCasual: "assets/heroes/casual/liubei_casual.png",     imgDemon: "assets/heroes/demon/liubei_demon.png",     tree: makeSupportTree("仁德便當", "微笑債主") },
     { id: "pangtong",     faction: "shu",     hasArt: true,  name: "龐統",   breed: "法鬥",     fullName: "法鬥・龐統",     role: "法師", dmgType: "magic",   elem: "fire",    lifeSkill: "scholar", cost: 62,  atk: 3, cd: 1.16, crit: 0.16, critDmg: 1.65, rangeTier: 3, range: 2.75, targets: 3, color: "#c9532b", favBuilding: "academy",  isSupport: false, soldier: "弓箭犬",     rival: "caocao",   imgBattle: "assets/heroes/battle/shu/pangtong.png",   imgCasual: "assets/heroes/casual/pangtong_casual.png",   imgDemon: "assets/heroes/demon/pangtong_demon.png",   tree: makeTree("連環鐵索", "鳳雛烈焰") },
     { id: "jiangwei",     faction: "shu",     hasArt: true,  name: "姜維",   breed: "捷克狼犬", fullName: "狼犬・姜維",     role: "碎盾", dmgType: "phys",    elem: "ice",     lifeSkill: "scholar", cost: 58,  atk: 3, cd: 0.82, crit: 0.19, critDmg: 1.65, rangeTier: 2, range: 2.05, targets: 2, color: "#2d9c82", favBuilding: "barracks", isSupport: false, soldier: "長槍犬",     rival: "simayi",   imgBattle: "assets/heroes/battle/shu/jiangwei.png",   imgCasual: "assets/heroes/casual/jiangwei_casual.png",   imgDemon: "assets/heroes/demon/jiangwei_demon.png",   tree: makeTree("九伐中原", "麒麟破盾") },
     { id: "weiyan",       faction: "shu",     hasArt: true,  name: "魏延",   breed: "惡霸犬",   fullName: "惡霸犬・魏延",   role: "破甲", dmgType: "phys",    elem: "fire",    lifeSkill: "smith",   cost: 60,  atk: 4, cd: 0.94, crit: 0.26, critDmg: 1.85, rangeTier: 1, range: 1.85, targets: 2, color: "#a8362a", favBuilding: "forge",    isSupport: false, soldier: "重盾犬",     rival: "zhuge",    imgBattle: "assets/heroes/battle/shu/weiyan.png",     imgCasual: "assets/heroes/casual/weiyan_casual.png",     imgDemon: "assets/heroes/demon/weiyan_demon.png",     tree: makeTree("子午奇襲", "狂骨嗜血") },
 
     // ===== 曹魏 (8：曹操/司馬懿/郭嘉/夏侯惇/張遼/典韋/許褚/張郃) =====
-    { id: "caocao",       faction: "wei",     hasArt: true,  name: "曹操",   breed: "杜賓",     fullName: "杜賓・曹操",     role: "輔助", dmgType: "support", elem: "thunder", lifeSkill: "govern",  cost: 56,  atk: 0, cd: 4.20, crit: 0,    critDmg: 1.50, rangeTier: 0, range: 0,    targets: 0, color: "#4d78db", favBuilding: "hall",     isSupport: true,  soldier: "督戰搖旗犬", rival: "zhaoyun",  imgBattle: "assets/heroes/battle/wei/caocao.png",     imgCasual: "assets/heroes/casual/caocao_casual.png",     imgDemon: "assets/heroes/demon/caocao_demon.png",     tree: makeTree("虎豹督戰", "奸雄暴掠") },
+    { id: "caocao",       faction: "wei",     hasArt: true,  name: "曹操",   breed: "杜賓",     fullName: "杜賓・曹操",     role: "輔助", dmgType: "support", elem: "thunder", lifeSkill: "govern",  cost: 56,  atk: 0, cd: 4.20, crit: 0,    critDmg: 1.50, rangeTier: 0, range: 0,    targets: 0, color: "#4d78db", favBuilding: "hall",     isSupport: true,  soldier: "督戰搖旗犬", rival: "zhaoyun",  imgBattle: "assets/heroes/battle/wei/caocao.png",     imgCasual: "assets/heroes/casual/caocao_casual.png",     imgDemon: "assets/heroes/demon/caocao_demon.png",     tree: makeSupportTree("虎豹督戰", "奸雄暴掠") },
     { id: "simayi",       faction: "wei",     hasArt: true,  name: "司馬懿", breed: "阿富汗",   fullName: "阿富汗・司馬懿", role: "法師", dmgType: "magic",   elem: "ice",     lifeSkill: "scholar", cost: 66,  atk: 4, cd: 1.18, crit: 0.16, critDmg: 1.70, rangeTier: 3, range: 2.85, targets: 3, color: "#5e50a8", favBuilding: "academy",  isSupport: false, soldier: "弓箭犬",     rival: "zhuge",    imgBattle: "assets/heroes/battle/wei/simayi.png",     imgCasual: "assets/heroes/casual/simayi_casual.png",     imgDemon: "assets/heroes/demon/simayi_demon.png",     tree: makeTree("狼顧冰牢", "隱忍天罰") },
     { id: "guojia",       faction: "wei",     hasArt: true,  name: "郭嘉",   breed: "喜樂蒂",   fullName: "喜樂蒂・郭嘉",   role: "法師", dmgType: "magic",   elem: "ice",     lifeSkill: "scholar", cost: 60,  atk: 3, cd: 1.06, crit: 0.18, critDmg: 1.65, rangeTier: 3, range: 2.75, targets: 2, stun: 0.22, color: "#4e92c9", favBuilding: "academy",  isSupport: false, soldier: "弓箭犬",     rival: "zhouyu",   imgBattle: "assets/heroes/battle/wei/guojia.png",     imgCasual: "assets/heroes/casual/guojia_casual.png",     imgDemon: "assets/heroes/demon/guojia_demon.png",     tree: makeTree("十勝奇策", "遺計冰爆") },
     { id: "xiahoudun",    faction: "wei",     hasArt: true,  name: "夏侯惇", breed: "德牧",     fullName: "德牧・夏侯惇",   role: "破甲", dmgType: "phys",    elem: "fire",    lifeSkill: "drill",   cost: 62,  atk: 4, cd: 1.00, crit: 0.22, critDmg: 1.80, rangeTier: 2, range: 1.90, targets: 2, color: "#8c3737", favBuilding: "barracks", isSupport: false, soldier: "重盾犬",     rival: "guanyu",   imgBattle: "assets/heroes/battle/wei/xiahoudun.png",  imgCasual: "assets/heroes/casual/xiahoudun_casual.png",  imgDemon: "assets/heroes/demon/xiahoudun_demon.png",  tree: makeTree("拔矢啖睛", "剛烈斬甲") },
@@ -284,7 +298,7 @@ window.SHIN_DATA = (function () {
     { id: "xuhuang",      faction: "wei",     hasArt: true,  name: "徐晃",   breed: "藏獒",     fullName: "藏獒・徐晃",     role: "破甲", dmgType: "phys",    elem: "wind",    lifeSkill: "smith",   cost: 60,  atk: 4, cd: 0.96, crit: 0.22, critDmg: 1.75, rangeTier: 2, range: 1.95, targets: 2, color: "#85523b", favBuilding: "forge",    isSupport: false, soldier: "重盾犬",     rival: "guanyu",   imgBattle: "assets/heroes/battle/wei/xuhuang.png",    imgCasual: "assets/heroes/casual/xuhuang_casual.png",    imgDemon: "assets/heroes/demon/xuhuang_demon.png",    tree: makeTree("長驅直入", "巨斧斷甲") },
 
     // ===== 東吳 (10：孫權/周瑜/陸遜/呂蒙/甘寧/太史慈/孫尚香/大喬/黃蓋/周泰) =====
-    { id: "sunquan",      faction: "wu",      hasArt: true,  name: "孫權",   breed: "鬆獅",     fullName: "鬆獅・孫權",     role: "輔助", dmgType: "support", elem: "fire",    lifeSkill: "govern",  cost: 56,  atk: 0, cd: 4.20, crit: 0,    critDmg: 1.50, rangeTier: 0, range: 0,    targets: 0, color: "#d65a24", favBuilding: "hall",     isSupport: true,  soldier: "運糧押鏢犬", rival: "caocao",   imgBattle: "assets/heroes/battle/wu/sunquan.png",     imgCasual: "assets/heroes/casual/sunquan_casual.png",    imgDemon: "assets/heroes/demon/sunquan_demon.png",    tree: makeTree("江東商路", "火油奇計") },
+    { id: "sunquan",      faction: "wu",      hasArt: true,  name: "孫權",   breed: "鬆獅",     fullName: "鬆獅・孫權",     role: "輔助", dmgType: "support", elem: "fire",    lifeSkill: "govern",  cost: 56,  atk: 0, cd: 4.20, crit: 0,    critDmg: 1.50, rangeTier: 0, range: 0,    targets: 0, color: "#d65a24", favBuilding: "hall",     isSupport: true,  soldier: "運糧押鏢犬", rival: "caocao",   imgBattle: "assets/heroes/battle/wu/sunquan.png",     imgCasual: "assets/heroes/casual/sunquan_casual.png",    imgDemon: "assets/heroes/demon/sunquan_demon.png",    tree: makeSupportTree("江東商路", "火油奇計") },
     { id: "zhouyu",       faction: "wu",      hasArt: true,  name: "周瑜",   breed: "狐狸犬",   fullName: "狐狸犬・周瑜",   role: "法師", dmgType: "magic",   elem: "fire",    lifeSkill: "scholar", cost: 64,  atk: 3, cd: 1.08, crit: 0.16, critDmg: 1.65, rangeTier: 3, range: 2.75, targets: 3, color: "#eb5a2e", favBuilding: "academy",  isSupport: false, soldier: "弓箭犬",     rival: "zhuge",    imgBattle: "assets/heroes/battle/wu/zhouyu.png",      imgCasual: "assets/heroes/casual/zhouyu_casual.png",     imgDemon: "assets/heroes/demon/zhouyu_demon.png",     tree: makeTree("赤壁連營", "業火焚城") },
     { id: "luxun",        faction: "wu",      hasArt: true,  name: "陸遜",   breed: "可卡犬",   fullName: "可卡犬・陸遜",   role: "法師", dmgType: "magic",   elem: "fire",    lifeSkill: "scholar", cost: 63,  atk: 3, cd: 1.38, crit: 0.15, critDmg: 1.60, rangeTier: 3, range: 2.75, targets: 4, color: "#d44d2a", favBuilding: "academy",  isSupport: false, soldier: "弓箭犬",     rival: "liubei",   imgBattle: "assets/heroes/battle/wu/luxun.png",       imgCasual: "assets/heroes/casual/luxun_casual.png",      imgDemon: "assets/heroes/demon/luxun_demon.png",      tree: makeTree("火燒連營", "儒將焚天") },
     { id: "lumeng",       faction: "wu",      hasArt: true,  name: "呂蒙",   breed: "澳牧",     fullName: "澳牧・呂蒙",     role: "破甲", dmgType: "phys",    elem: "wind",    lifeSkill: "scholar", cost: 58,  atk: 4, cd: 1.08, crit: 0.18, critDmg: 1.70, rangeTier: 2, range: 1.90, targets: 2, color: "#2d8c7f", favBuilding: "barracks", isSupport: false, soldier: "長槍犬",     rival: "guanyu",   imgBattle: "assets/heroes/battle/wu/lumeng.png",      imgCasual: "assets/heroes/casual/lumeng_casual.png",     imgDemon: "assets/heroes/demon/lumeng_demon.png",     tree: makeTree("白衣渡江", "刮目破甲") },
@@ -299,7 +313,7 @@ window.SHIN_DATA = (function () {
     // ===== 群雄／鬼神客卿 (4：呂布/貂蟬/華佗/魔關羽) =====
     { id: "lubu",         faction: "neutral", hasArt: true,  name: "呂布",   breed: "柯基",     fullName: "柯基鬼神・呂布", role: "破甲", dmgType: "phys",    elem: "fire",    lifeSkill: "smith",   cost: 280, atk: 8, cd: 0.96, crit: 0.28, critDmg: 2.00, rangeTier: 2, range: 2.05, targets: 2, upCostMul: 1.65, lvAtkStep: 3, isBossHero: true, color: "#e83558", favBuilding: "forge", isSupport: false, soldier: "長槍犬", rival: "guanyu", imgBattle: "assets/heroes/battle/neutral/lubu.png", imgCasual: "assets/heroes/casual/lubu_casual.png", imgDemon: "assets/heroes/demon/lubu_demon.png", tree: makeTree("貼地衝鋒", "無雙修羅") },
     { id: "diaochan",     faction: "neutral", hasArt: true,  name: "貂蟬",   breed: "博美",     fullName: "博美・貂蟬",     role: "控場", dmgType: "magic",   elem: "wind",    lifeSkill: "govern",  cost: 64,  atk: 3, cd: 1.02, crit: 0.18, critDmg: 1.65, rangeTier: 3, range: 2.75, targets: 3, stun: 0.38, color: "#d95b9e", favBuilding: "hall",     isSupport: false, soldier: "弓箭犬",     rival: "lubu",     imgBattle: "assets/heroes/battle/neutral/diaochan.png", imgCasual: "assets/heroes/casual/diaochan_casual.png", imgDemon: "assets/heroes/demon/diaochan_demon.png", tree: makeTree("閉月魅舞", "離間震懾") },
-    { id: "huatuo",       faction: "neutral", hasArt: true,  name: "華佗",   breed: "米格魯",   fullName: "米格魯・華佗",   role: "輔助", dmgType: "support", elem: "light",   lifeSkill: "cook",    cost: 58,  atk: 0, cd: 3.80, crit: 0,    critDmg: 1.50, rangeTier: 0, range: 0,    targets: 0, color: "#3cb882", favBuilding: "bbq",      isSupport: true,  soldier: "神醫救急犬", rival: "caocao",   imgBattle: "assets/heroes/battle/neutral/huatuo.png",   imgCasual: "assets/heroes/casual/huatuo_casual.png",   imgDemon: "assets/heroes/demon/huatuo_demon.png",   tree: makeTree("青囊妙手", "麻沸散陣") },
+    { id: "huatuo",       faction: "neutral", hasArt: true,  name: "華佗",   breed: "米格魯",   fullName: "米格魯・華佗",   role: "輔助", dmgType: "support", elem: "light",   lifeSkill: "cook",    cost: 58,  atk: 0, cd: 3.80, crit: 0,    critDmg: 1.50, rangeTier: 0, range: 0,    targets: 0, color: "#3cb882", favBuilding: "bbq",      isSupport: true,  soldier: "神醫救急犬", rival: "caocao",   imgBattle: "assets/heroes/battle/neutral/huatuo.png",   imgCasual: "assets/heroes/casual/huatuo_casual.png",   imgDemon: "assets/heroes/demon/huatuo_demon.png",   tree: makeSupportTree("青囊妙手", "麻沸散陣") },
     { id: "demon_guanyu", faction: "neutral", hasArt: true,  name: "魔關羽", breed: "魔煞貴賓", fullName: "魔煞貴賓・關羽", role: "群攻", dmgType: "magic",   elem: "thunder", lifeSkill: "smith",   cost: 260, atk: 7, cd: 1.00, crit: 0.25, critDmg: 1.90, rangeTier: 2, range: 2.10, targets: 3, upCostMul: 1.60, lvAtkStep: 3, isBossHero: true, color: "#9c2be8", favBuilding: "forge", isSupport: false, soldier: "重盾犬", rival: "lubu", imgBattle: "assets/heroes/battle/neutral/demon_guanyu.png", imgCasual: "assets/heroes/casual/demon_guanyu_casual.png", imgDemon: "assets/heroes/demon/guanyu_demon.png", tree: makeTree("魔龍滅世", "雷煞斬魂") }
   ];
 
@@ -534,9 +548,9 @@ window.SHIN_DATA = (function () {
       path: [[2,0],[2,1],[1,1],[0,1],[0,2],[0,3],[1,3],[2,3],[3,3],[4,3],[5,3],[5,4],[5,5],[4,5],[3,5],[2,5],[1,5],[0,5],[0,6],[0,7],[1,7],[2,7],[3,7],[3,8],[3,9]],
       waves: build20Waves(["thunder", "fire", "ice", "earth", "wind"], 2.10),
       introStory: {
-        title: "終章・魔罐大王總攻犬村！",
+        title: "終章・魔罐龍王總攻犬村！",
         img: "assets/story/prologue_meteor.jpg",
-        lines: [{ spk: "邊牧・諸葛亮", txt: "魔罐牛魔王親率精銳傾巢總攻【犬村】！這是最關鍵的一仗，善用隨機戰鼓、魔化爆發與全套神兵，守住咱們的家！" }],
+        lines: [{ spk: "邊牧・諸葛亮", txt: "五丈魔罐龍王親率精銳傾巢總攻【犬村】！這是最關鍵的一仗，善用隨機戰鼓、魔化爆發與全套神兵，守住咱們的家！" }],
         cta: "⚡ 決戰護村！"
       }
     }
@@ -551,17 +565,17 @@ window.SHIN_DATA = (function () {
   function getHeroSpecialty(h) {
     if (!h) return "";
     if (h.id === "liubei") return "全隊攻擊光環＋便當醫療犬（沿路幫高台補魔氣與+20%攻速，抵敵門修補犬村防禦❤️+1）";
-    if (h.id === "caocao") return "全隊攻擊光環＋督戰搖旗犬（幫高台+10%暴擊與攻速，並讓附近敵軍易傷+20%）";
+    if (h.id === "caocao") return "全隊攻擊光環＋督戰搖旗犬（幫高台+20%攻速/+12%暴擊，並讓附近敵軍易傷+20%）";
     if (h.id === "sunquan") return "全隊攻擊光環＋運糧押鏢犬（沿路撿取💰銅錢，路面灑香油讓敵軍緩速-32%）";
-    if (h.id === "huatuo") return "全隊攻擊光環＋神醫救急犬（沿路幫高台補魔氣與+20%攻速，抵敵門修補犬村防禦❤️+1）";
+    if (h.id === "huatuo") return "全隊攻擊光環＋神醫救急犬（沿路施放麻沸散+25%攻速/+25%暴傷並破隱，抵敵門補血❤️+1，滿血則轉贈全隊+22魔氣）";
     if (h.isRangedPhys) return "遠距物理狙擊：射程越遠越痛（遠距1.55×／貼臉0.72×），對飛怪1.75×，無法直瞄草叢隱身";
     if (h.dmgType === "magic") {
       if (h.role === "控場") return `法術控場（${h.targets}目標）：無視高物防，${Math.round((h.stun || 0.3) * 100)}%機率定身控場`;
-      if (h.isBossHero) return `鬼神法師（全場限1尊）：${h.targets}目標雷煞橫掃，無視高物防、魔化爆發毀天滅地`;
+      if (h.isBossHero) return `鬼神法師（高費核心）：${h.targets}目標雷煞橫掃，無視高物防、魔化爆發毀天滅地`;
       return `元素法師（${h.targets}目標）：專破56%高物防鐵甲怪，不受遠近距離衰減`;
     }
     if (h.role === "碎盾") return `物理碎盾（${h.targets}目標）：對水藍能量盾造成 2.35× 破盾暴擊，打高魔防敵軍極痛`;
-    if (h.role === "破甲") return `${h.isBossHero ? "鬼神破甲（限1尊）：" : "物理破甲："}${h.targets}目標100%無視敵軍物理防禦，專斬高物防重甲`;
+    if (h.role === "破甲") return `${h.isBossHero ? "鬼神破甲（高費核心）：" : "物理破甲："}${h.targets}目標100%無視敵軍物理防禦，專斬高物防重甲`;
     if (h.role === "控場") return `近戰控場（${h.targets}目標）：${Math.round((h.stun || 0.3) * 100)}%機率震暈敵軍，貼近草叢可破隱`;
     return `物理群攻（${h.targets}目標）：冷兵器大範圍清海，貼近伏擊草叢可破除敵軍隱身`;
   }
@@ -569,7 +583,7 @@ window.SHIN_DATA = (function () {
     { cat: "核心公式", name: "🧮 傷害與防禦算法", desc: "最終傷害 ＝ 攻擊力 × 光環 × 羈絆與元素合成 × 地形/便當 × 元素相剋 × 暴擊 × (1 - 有效防禦)。【高物防 56%】請派法師或破甲角；【高魔防 62%】請派物理或遠距角；【水藍護盾】一般傷害只打 0.28×，派「碎盾角」直接打 2.35× 秒破！" },
     { cat: "射程與對空", name: "🏹 遠距狙擊 ＆ 🦇 防空規則", desc: "物理遠距（黃忠／孫尚香／太史慈／張郃）遵循「越遠越痛」：遠端目標 1.55×、中距 1.08×、貼臉 0.72×（法師免除衰減）。飛翼黑鴉無視重盾擋路，派「對空角」可打出 1.75× 擊落傷！" },
     { cat: "精銳與升等", name: "⚔️ 12~15席大軍團・同名不限人數", desc: "戰前挑選 8 位精銳進點將池，進入戰場後可自由召喚最多 12 隻（主公府 Lv.3 擴至 15 隻）且完全不限同名重複上場！局內升等除了大幅提升攻擊力，每級還額外加 +4% 攻速。" },
-    { cat: "四大輔助", name: "👑 劉備／曹操／孫權／華佗功能", desc: "輔助角色直接站高台、不直接攻擊，但提供【全圖攻擊光環（Lv.1 +12%，每升1級+4%）】並定時派出無敵後勤犬走完全程：劉備＆華佗沿路補高台魔氣+20%攻速、走到底幫犬村回防禦❤️+1；曹操插旗加暴擊並掛敵軍易傷+20%；孫權沿路撿💰銅錢並灑香油緩速敵軍-32%。" },
+    { cat: "四大輔助", name: "👑 劉備／曹操／孫權／華佗功能", desc: "輔助站高台提供【全圖光環（局外養成、裝備與專屬天賦皆可強化光環與派兵冷卻！）】並定時派出無敵後勤犬：劉備沿路補魔氣+20%攻速、走到底回防禦❤️+1；華佗施放青囊麻沸散+25%攻速/+25%暴傷並破隱，滿血走到底轉贈全隊+22魔氣；曹操插旗加暴擊並掛敵軍易傷+20%；孫權沿路撿💰銅錢並灑香油緩速敵軍-32%。" },
     { cat: "保衛犬村", name: "🏡 終點即犬村・守住家園防禦", desc: "道路終點就是咱們建設的【犬村大門】（滿血 ❤️20）。妖獸大軍正企圖闖入犬村拆家，漏怪就會扣減犬村防禦值，歸零即村莊淪陷！" },
     { cat: "戰場地形", name: "🌿 前線草叢 · 🟤 泥濘 · 🥁 隨機戰鼓", desc: "【🌿 伏擊草叢】設於戰場前半段，怪物踩入潛行 2.6 秒（遠距無法鎖定），須靠貼鄰近戰／法師、犬兵或戰鼓光環破隱。【🟤 沼澤泥濘】敵軍緩速 -40% 且受擊易傷 +18%。【🥁 戰鼓攻速台】每場隨機出現在高台且【無法放置武將】，擺在它周圍 8 格內的武將皆享 +30% 攻速、+15% 攻擊與擴大反隱視野！" },
     { cat: "魔化爆發", name: "🩸 蓄魔 100%・14 秒覺醒", desc: "每次普攻累積魔氣，滿 100% 後點擊武將發動【魔化】：14 秒內傷害 1.45×、攻速 1.28×、暴擊 +12%，群攻角額外多砍 2 目標（魔化期間不受主公光環加成）。" },

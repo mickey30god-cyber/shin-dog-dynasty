@@ -68,7 +68,7 @@
         heroId: hid, x: 10.8 + (i % 6) * 1.75, y: 15.2 + Math.floor(i / 6) * 1.8, vx: (i % 2 ? 0.55 : -0.55),
         fightTimer: 0, demonAfterglow: 0
       })),
-      villageLogs: ["歡迎來到《真•犬國無雙》v0.4.6！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
+      villageLogs: ["歡迎來到《真•犬國無雙》v0.4.7！全兵種妖獸與雙地圖水墨貼圖正式實裝！"],
       daySec: 70,
       talents: {}
     };
@@ -323,7 +323,7 @@
   function getTalentStats(heroId) {
     const h = D.heroes.find(x => x.id === heroId);
     const picked = new Set(save.talents[heroId] || []);
-    const out = { flatAtk: 0, spd: 0, crit: 0, targets: 0, solLife: 0, elemBonus: 0, demonDmg: 0 };
+    const out = { flatAtk: 0, spd: 0, crit: 0, targets: 0, solLife: 0, elemBonus: 0, demonDmg: 0, auraPct: 0, auraCrit: 0, solCdPct: 0, solSpd: 0, buffDur: 0 };
     if (!h) return out;
     for (const n of h.tree) {
       if (!picked.has(n.id) || !n.fx) continue;
@@ -349,6 +349,17 @@
     const totalAtk = h.isSupport ? 0 : Math.max(1, h.atk + lvAdd + ts.flatAtk + eqSum.atk);
     const totalSpdPct = ts.spd + eqSum.spd + ((inBattleLv || 1) - 1) * 0.04;
     const realCd = Math.max(0.30, h.cd / (1 + totalSpdPct));
+
+    // 輔助武將專屬加成：局外培養、4槽神裝與專屬天賦全部轉化為全隊光環與後勤效能！
+    const supBaseAura = 0.12 + ((inBattleLv || 1) - 1) * 0.04;
+    const supMetaAura = Math.min(0.12, (metaLv - 1) * 0.01);
+    const supEqAura = Math.min(0.16, eqSum.atk * 0.008 + eqSum.elemBonus * 0.12);
+    const supAura = h.isSupport ? Math.min(0.55, supBaseAura + supMetaAura + supEqAura + (ts.auraPct || 0)) : 0;
+    const supAuraCrit = h.isSupport ? Math.min(0.20, (ts.auraCrit || 0) + eqSum.crit * 0.25) : 0;
+    const supSolCd = h.isSupport ? Math.max(14, Math.round(36 / (1 + (ts.solCdPct || 0) + eqSum.spd * 0.55 + eqSum.solLife * 0.03))) : 36;
+    const supSolSpd = h.isSupport ? Number((2.15 * (1 + (ts.solSpd || 0))).toFixed(2)) : 2.15;
+    const supBuffDur = h.isSupport ? Number((6.0 + (ts.buffDur || 0) + eqSum.solLife * 0.25).toFixed(1)) : 6.0;
+
     return {
       metaLv, baseAtk: h.atk + Math.floor((metaLv - 1) * 0.7), eqAtk: eqSum.atk, talAtk: ts.flatAtk,
       totalAtk, realCd, spdPct: totalSpdPct,
@@ -359,7 +370,8 @@
       bossBonus: eqSum.bossBonus,
       solLife: ts.solLife + eqSum.solLife,
       demonDmg: ts.demonDmg,
-      targets: (h.targets || 1) + ts.targets
+      targets: (h.targets || 1) + ts.targets,
+      supAura, supAuraCrit, supSolCd, supSolSpd, supBuffDur
     };
   }
   function rangeBadgeText(h) {
@@ -422,7 +434,7 @@
         let tier = null;
         for (const t of bond.tiers) if (uniq >= t.need) tier = t;
         if (tier) {
-          bestClusterTier = tier;
+          if (!bestClusterTier || tier.need > bestClusterTier.need) bestClusterTier = tier;
           for (const u of cluster) {
             bondedUids.add(u.uid);
             const bm = bondMap.get(u.uid);
@@ -432,7 +444,7 @@
           }
         }
       }
-      if (bestClusterTier) activeBonds.push({ ico: bond.ico, label: bestClusterTier.label, css: bond.css });
+      if (bestClusterTier) activeBonds.push({ ico: bond.ico, label: bestClusterTier.label, css: bond.css, goldBonus: bestClusterTier.goldBonus || 0 });
     }
 
     board.comboLinks = links;
@@ -837,12 +849,6 @@
       lastHudSig = hudSig;
       const topInfo = document.getElementById("topLeftInfo");
       if (screen === "march") {
-        let bentoTxt = "";
-        if (playerBoard.activeBentoElem && playerBoard.activeBentoPct > 0) {
-          bentoTxt = `<span class="statPill buff">🍱剋${D.ELEMENTS[playerBoard.activeBentoElem].ico}+${Math.round(playerBoard.activeBentoPct * 100)}%</span>`;
-        } else if (save.bentoPendingPct > 0) {
-          bentoTxt = `<span class="statPill buff">🛵便當待送</span>`;
-        }
         topInfo.innerHTML = `
           <span class="statPill">W${playerBoard.wave}/20</span>
           <span class="statPill">👥${playerBoard.units.length}/${maxDeployCap()}</span>
@@ -924,13 +930,16 @@
     const cbs = (playerBoard.unitComboMap && playerBoard.unitComboMap.get(existing.uid)) || [];
     const bm = (playerBoard.unitBondMap && playerBoard.unitBondMap.get(existing.uid)) || { names: [] };
     const supUnits = playerBoard.units.filter(x => x.isSupport);
-    const supPct = supUnits.reduce((acc, s) => acc + 12 + ((s.lv || 1) - 1) * 4, 0);
+    const supPct = Math.round((playerBoard.supAuraPct != null ? playerBoard.supAuraPct : supUnits.reduce((acc, s) => acc + getHeroFullStats(s.heroId, s.lv).supAura, 0)) * 100);
     const supNames = [...new Set(supUnits.map(s => (D.heroes.find(x => x.id === s.heroId) || {}).name || "輔助"))].join("/");
     const supTagHtml = (!h.isSupport && !existing.demon && supPct > 0)
       ? [`<span class="bondChip tiger">👑${supNames}光環 +${supPct}%攻</span>`]
       : [];
+    const buffDesc = existing.buffType === "huatuo"
+      ? "+25%速/+25%暴傷"
+      : (existing.buffType === "rally" ? "+25%速/+15%暴" : (existing.buffType === "caocao" ? "+20%速/+12%暴" : "+20%速/+10%暴"));
     const bentoTagHtml = (!h.isSupport && (existing.buffTimer || 0) > 0)
-      ? [`<span class="bondChip combo">🍱${existing.buffSource || "輔助激勵"} +20%速/+10%暴 (${existing.buffTimer.toFixed(1)}s)</span>`]
+      ? [`<span class="bondChip combo">🍱${existing.buffSource || "輔助激勵"} ${buffDesc} (${existing.buffTimer.toFixed(1)}s)</span>`]
       : [];
     const extraTags = [
       ...supTagHtml,
@@ -940,10 +949,12 @@
       ...cbs.map(c => `<span class="bondChip combo">${c.ico}${c.name}</span>`)
     ].join("");
     const statBrief = h.isSupport
-      ? `全隊攻+${12 + (existing.lv - 1) * 4}%`
+      ? `光環+${Math.round(st.supAura * 100)}%攻${st.supAuraCrit > 0 ? `/+${Math.round(st.supAuraCrit * 100)}%暴` : ""}｜派兵${st.supSolCd}s`
       : `攻${st.totalAtk}｜速${st.realCd.toFixed(2)}s｜${rangeBadgeText(h)}｜暴${Math.round(st.crit * 100)}%`;
     const dmgTag = h.isSupport ? "純輔助" : (h.dmgType === "magic" ? "法術" : (h.isRangedPhys ? "遠距物理" : "近戰物理"));
     const specTxt = D.getHeroSpecialty(h);
+    const callLogiCost = 25;
+    const canCallLogi = playerBoard.gold >= callLogiCost && !(existing.soldier && existing.soldier.active) && ((existing.manualLogiCd || 0) <= 0);
 
     document.getElementById("marchNormalDock").classList.add("hidden");
     const bar = document.getElementById("unitDockBar");
@@ -961,7 +972,7 @@
       <div class="udBtnRow">
         <button class="popActBtn up ${ok ? "canAfford" : "poor"}" data-cost="${upCost}" id="popUp" type="button">⬆️ 升等 💰${upCost}</button>
         ${h.isSupport
-          ? `<button class="popActBtn demon canAfford" id="popCallLogi" type="button">🚩 加速派兵</button>`
+          ? `<button class="popActBtn demon ${canCallLogi ? "canAfford" : "poor"}" data-cost="${callLogiCost}" id="popCallLogi" type="button">🚩 急派 💰${callLogiCost}${(existing.manualLogiCd || 0) > 0 ? ` (${Math.ceil(existing.manualLogiCd)}s)` : ""}</button>`
           : `<button class="popActBtn demon ${!existing.demon && (existing.rage || 0) < 100 ? "poor" : "canAfford"}" id="popDemon" type="button">🩸 蓄魔 ${Math.floor(existing.rage || 0)}%</button>`}
         <button class="popActBtn sell" id="popSell" type="button">↩️ 撤退 +💰${Math.round(h.cost * 0.7)}</button>
       </div>
@@ -988,8 +999,14 @@
     const lBtn = bar.querySelector("#popCallLogi");
     if (lBtn) UI.onTap(lBtn, () => {
       if (existing.soldier && existing.soldier.active) { UI.toast(`${h.soldier} 正在全線奔跑支援中！`); return; }
+      if ((existing.manualLogiCd || 0) > 0) { UI.toast(`⏳ 急派冷卻中（剩 ${Math.ceil(existing.manualLogiCd)} 秒）`); return; }
+      if (playerBoard.gold < callLogiCost) { UI.toast(`銅錢不足 💰${callLogiCost}`); return; }
+      playerBoard.gold -= callLogiCost;
+      existing.manualLogiCd = 16;
+      existing.solCd = st.supSolCd;
       spawnSoldier(playerBoard, existing, activeStage());
-      AUD.playSfx("coin"); UI.toast(`🚩 立即派出【${h.soldier}】全線出動！`);
+      AUD.playSfx("coin"); UI.toast(`🚩 花費 💰${callLogiCost} 急派【${h.soldier}】全線出動！`);
+      openUnitDockBar(existing); renderHudAndDocks(true);
     });
     UI.onTap(bar.querySelector("#popSell"), () => {
       playerBoard.gold += Math.round(h.cost * 0.7);
@@ -1301,12 +1318,27 @@
     const synMul = distinctElems >= 5 ? 1.20 : (distinctElems >= 3 ? 1.10 : 1.0);
     const synElemExtra = distinctElems >= 5 ? 0.10 : 0;
     const allySupBonus = (isPlayer && battleMode === "coop" && partnerBoard && partnerBoard.units) ? Math.min(0.12, partnerBoard.units.filter(u => u.isSupport).length * 0.06) : 0;
-    const supportAura = 1 + board.units.filter(u => u.isSupport).reduce((acc, s) => acc + 0.12 + (s.lv - 1) * 0.04, 0) + allySupBonus;
+    let supAuraSum = allySupBonus;
+    let supCritSum = 0;
+    for (const s of board.units) {
+      if (!s.isSupport) continue;
+      if (isPlayer) {
+        const sst = getHeroFullStats(s.heroId, s.lv);
+        supAuraSum += sst.supAura;
+        supCritSum += sst.supAuraCrit;
+      } else {
+        supAuraSum += 0.12 + ((s.lv || 1) - 1) * 0.04;
+      }
+    }
+    const supportAura = 1 + Math.min(1.25, supAuraSum);
+    const supportCritAura = Math.min(0.28, supCritSum);
+    board.supAuraPct = supportAura - 1;
 
     for (const u of board.units) {
       u.ghostHp += (u.hp - u.ghostHp) * Math.min(1, dt * 4);
       if (u.healFlash > 0) u.healFlash = Math.max(0, u.healFlash - dt);
       if (u.buffTimer > 0) u.buffTimer = Math.max(0, u.buffTimer - dt);
+      if (u.manualLogiCd > 0) u.manualLogiCd = Math.max(0, u.manualLogiCd - dt);
       if (u.atkAnim > 0) u.atkAnim = Math.max(0, u.atkAnim - dt * 3.4);
       if (u.spawnAnim > 0) u.spawnAnim = Math.max(0, u.spawnAnim - dt * 3.8);
       if (u.demon) {
@@ -1324,7 +1356,7 @@
             const canSpawnNow = u.isSupport ? (activeLogi < 1) : (activeCombat < 2);
             if (canSpawnNow) {
               spawnSoldier(board, u, stage);
-              u.solCd = u.isSupport ? 36 : 42;
+              u.solCd = u.isSupport ? (isPlayer ? getHeroFullStats(u.heroId, u.lv).supSolCd : 36) : 42;
             } else {
               u.solCd = 1.5;
             }
@@ -1338,23 +1370,37 @@
 
         if (u.isSupport) {
           // 後勤兵從犬村大門一路快跑到尾（敵門），沿途積極觸發動作與 Buff！
-          s.pathIdx -= dt * 2.15;
+          const supSt = isPlayer ? getHeroFullStats(u.heroId, u.lv) : { supSolSpd: 2.15, supBuffDur: 6.0 };
+          s.pathIdx -= dt * (supSt.supSolSpd || 2.15);
           if (s.actCd <= 0) {
             s.actCd = 1.65; s.actAnim = 1;
             const lvScale = 1 + (u.lv - 1) * 0.22;
-            if (u.heroId === "liubei" || u.heroId === "huatuo") {
-              // 劉備便當犬：朝附近高台武將拋便當（補魔氣＋短暫攻速+20%）
+            const bDur = supSt.supBuffDur || 6.0;
+            if (u.heroId === "liubei") {
+              // 劉備便當犬：朝附近高台武將拋便當（補魔氣＋攻速+20%/暴擊+10%）
               const nearAllies = board.units.filter(a => !a.isSupport && Math.hypot(a.c - sc, a.r - sr) <= 3.2);
               const tgt = nearAllies[0] || board.units.find(a => !a.isSupport);
               if (tgt) {
                 tgt.rage = Math.min(100, (tgt.rage || 0) + Math.round(18 * lvScale));
-                tgt.buffTimer = 6.0; tgt.buffSource = u.heroId === "huatuo" ? "華佗急救" : "劉備便當"; tgt.healFlash = 0.35;
+                tgt.buffTimer = Math.max(tgt.buffTimer || 0, bDur); tgt.buffType = "liubei"; tgt.buffSource = "劉備便當"; tgt.healFlash = 0.35;
                 board.vfx.push({ kind: "toss", c1: sc, r1: sr, c2: tgt.c, r2: tgt.r, ico: "🍱", life: 0.42, maxLife: 0.42 });
                 board.fxTexts.push({ cx: tgt.c, cy: tgt.r, ox: 0, oy: -18, text: "🍱+魔速", color: "#68ffb4", big: false, isCrit: false, life: 0.65 });
               }
+            } else if (u.heroId === "huatuo") {
+              // 華佗神醫犬：施放青囊麻沸散（範圍破隱＋高台 +25% 攻速 / +25% 暴傷）
+              board.units.forEach(a => {
+                if (!a.isSupport && Math.hypot(a.c - sc, a.r - sr) <= 3.2) {
+                  a.buffTimer = Math.max(a.buffTimer || 0, bDur); a.buffType = "huatuo"; a.buffSource = "華佗青囊"; a.healFlash = 0.35;
+                }
+              });
+              board.enemies.forEach(e => {
+                if (e.stealthed && Math.abs(e.pathIdx - s.pathIdx) <= 2.6) { e.stealthed = false; e.stealthTimer = 0; }
+              });
+              board.vfx.push({ kind: "earth", c2: sc, r2: sr, color: "#5effad", life: 0.30, maxLife: 0.30 });
+              board.fxTexts.push({ cx: sc, cy: sr, ox: 0, oy: -16, text: "💊青囊暴傷!", color: "#7affc8", big: false, isCrit: false, life: 0.65 });
             } else if (u.heroId === "caocao") {
-              // 曹操督戰犬：揮旗鼓舞附近武將＋給路過敵人掛 20% 易傷！
-              board.units.forEach(a => { if (!a.isSupport && Math.hypot(a.c - sc, a.r - sr) <= 3.2) { a.buffTimer = 6.0; a.buffSource = "曹操督戰"; } });
+              // 曹操督戰犬：揮旗鼓舞附近武將（+20%攻速/+12%暴擊）＋給路過敵人掛 20% 易傷！
+              board.units.forEach(a => { if (!a.isSupport && Math.hypot(a.c - sc, a.r - sr) <= 3.2) { a.buffTimer = Math.max(a.buffTimer || 0, bDur); a.buffType = "caocao"; a.buffSource = "曹操督戰"; } });
               board.enemies.forEach(e => { if (Math.abs(e.pathIdx - s.pathIdx) <= 2.4) e.vulnT = 4.0; });
               board.vfx.push({ kind: "earth", c2: sc, r2: sr, color: "#7ba7ff", life: 0.28, maxLife: 0.28 });
             } else if (u.heroId === "sunquan") {
@@ -1374,6 +1420,10 @@
                 partnerBoard.hp = board.hp;
                 NET.send({ type: "coop_heal", amt: 1 });
               }
+            } else if (u.heroId === "huatuo") {
+              // 華佗滿血走到底：轉贈全隊武將 +22 魔氣！
+              board.units.forEach(a => { if (!a.isSupport && !a.demon) a.rage = Math.min(100, (a.rage || 0) + 22); });
+              board.fxTexts.push({ cx: sc, cy: sr, ox: 0, oy: -18, text: "💊全軍+22魔!", color: "#78ffd6", big: true, isCrit: false, life: 0.95 });
             }
             s.active = false;
           }
@@ -1418,8 +1468,12 @@
         const cbArmPen = cbs.reduce((acc, c) => acc + (c.armorPen || 0), 0);
         const cbCritDmg = cbs.reduce((acc, c) => acc + (c.critDmg || 0), 0);
         const cbRage = cbs.reduce((acc, c) => acc + (c.rageAdd || 0), 0);
+        const hasSplashCombo = cbs.some(c => c.splash);
         const onDrum = isNearDrum(board, u.c, u.r);
-        const buffSpd = (u.buffTimer > 0 ? 0.20 : 0) + (onDrum ? 0.30 : 0);
+        const activeBuffSpd = u.buffTimer > 0 ? ((u.buffType === "huatuo" || u.buffType === "rally") ? 0.25 : 0.20) : 0;
+        const activeBuffCrit = u.buffTimer > 0 ? (u.buffType === "rally" ? 0.15 : (u.buffType === "caocao" ? 0.12 : (u.buffType === "huatuo" ? 0.05 : 0.10))) : 0;
+        const activeBuffCritDmg = (u.buffTimer > 0 && u.buffType === "huatuo") ? 0.25 : 0;
+        const buffSpd = activeBuffSpd + (onDrum ? 0.30 : 0);
         const drumAtkMul = onDrum ? 1.15 : 1.0;
 
         const inRng = board.enemies.filter(e => {
@@ -1466,22 +1520,28 @@
             const elemExtra = em.state === "strong" ? (1 + st.elemBonus + synElemExtra) : 1;
             const flyMul = e.flying ? (h.role === "對空" ? 1.75 : (h.dmgType === "magic" ? 1.05 : 0.72)) : 1.0;
             const bossMul = (e.isBoss || e.isElite) ? (1 + st.bossBonus) : 1.0;
-            const crit = Math.random() < Math.min(0.88, st.crit + bm.crit + (u.buffTimer > 0 ? 0.10 : 0) + (u.demon ? 0.12 : 0));
+            const critChance = Math.min(0.88, st.crit + bm.crit + (u.demon ? 0 : supportCritAura) + activeBuffCrit + (u.demon ? 0.12 : 0));
+            const crit = Math.random() < critChance;
             const demonMul = u.demon ? (1.45 + st.demonDmg) : 1.0;
             const effAura = u.demon ? synMul : (supportAura * synMul);
             const inMudTgt = !e.flying && !!(stage.special && stage.special.mud && stage.special.mud.includes(`${ec},${er}`));
             const vulnMul = (e.vulnT > 0 ? 1.20 : 1.0) * (inMudTgt ? 1.18 : 1.0);
 
-            const raw = st.totalAtk * drumAtkMul * effAura * (1 + bm.dmg + cbDmg) * bentoMul * distMul * em.mult * elemExtra * flyMul * bossMul * demonMul * vulnMul * (crit ? (st.critDmg + cbCritDmg) : 1);
+            const raw = st.totalAtk * drumAtkMul * effAura * (1 + bm.dmg + cbDmg) * bentoMul * distMul * em.mult * elemExtra * flyMul * bossMul * demonMul * vulnMul * (crit ? (st.critDmg + cbCritDmg + activeBuffCritDmg) : 1);
 
-            // 合成元素附帶控制與雙破效果＋專屬合成圖示特效！
+            // 合成元素附帶控制與雙破效果（遍歷全部已觸發合成，不再漏掉第2種以上合成！）
             if (cbs.length) {
-              const primaryCb = cbs[0];
-              if (primaryCb.slow) e.slowT = Math.max(e.slowT, 2.5);
-              if (primaryCb.defShred) e.shredT = 3.5;
-              if (primaryCb.stunAdd && Math.random() < primaryCb.stunAdd) e.stun = Math.max(e.stun, 0.55);
+              for (const cb of cbs) {
+                if (cb.slow) {
+                  e.slowT = Math.max(e.slowT, 2.5);
+                  e.slowVal = Math.max(e.slowVal || 0, cb.slow);
+                }
+                if (cb.defShred) e.shredT = Math.max(e.shredT || 0, 3.5);
+                if (cb.stunAdd && Math.random() < cb.stunAdd) e.stun = Math.max(e.stun, 0.55);
+              }
+              const showCb = cbs[Math.floor(Math.random() * cbs.length)];
               if (Math.random() < 0.35) {
-                board.vfx.push({ kind: "combo", c2: ec, r2: er, color: primaryCb.color, ico: primaryCb.ico, life: 0.32, maxLife: 0.32, seed: Math.random() * 10 });
+                board.vfx.push({ kind: "combo", c2: ec, r2: er, color: showCb.color, ico: showCb.ico, life: 0.32, maxLife: 0.32, seed: Math.random() * 10 });
               }
             }
 
@@ -1524,6 +1584,23 @@
               const finalDmg = Math.max(1, Math.round(raw * (1 - defVal)));
               e.hp -= finalDmg;
               u.dmgDealt = (u.dmgDealt || 0) + finalDmg; e.hitFlash = 0.14;
+              // 烈風合成（火＋風）：範圍灼燒擴散，對周圍最多 2 隻敵軍造成 35% 濺射傷害！
+              if (hasSplashCombo) {
+                const splashDmg = Math.max(1, Math.round(finalDmg * 0.35));
+                let spCnt = 0;
+                for (const oe of board.enemies) {
+                  if (oe === e || oe.hp <= 0) continue;
+                  if (Math.abs(oe.pathIdx - e.pathIdx) <= 1.4) {
+                    if (oe.shield > 0) oe.shield = Math.max(0, oe.shield - Math.max(1, Math.round(splashDmg * 0.35)));
+                    else { oe.hp -= splashDmg; u.dmgDealt = (u.dmgDealt || 0) + splashDmg; oe.hitFlash = 0.10; }
+                    spCnt++;
+                    if (spCnt >= 2) break;
+                  }
+                }
+                if (spCnt > 0 && !save.powerSaver) {
+                  board.vfx.push({ kind: "fire", c2: ec, r2: er, color: "#ff9933", life: 0.22, maxLife: 0.22, seed: 0 });
+                }
+              }
               if (crit || em.state === "strong" || distMul >= 1.4) { e.hitShake = 0.18; if (isPlayer && crit) AUD.playSfx("crit"); }
               if (h.stun && Math.random() < h.stun) e.stun = 0.7;
               const snipeTag = (h.isRangedPhys && distMul >= 1.4) ? "🎯" : "";
@@ -1558,7 +1635,7 @@
       if (e.hitFlash > 0) e.hitFlash -= dt;
       if (e.hitShake > 0) e.hitShake -= dt;
       if (e.shieldHit > 0) e.shieldHit = Math.max(0, e.shieldHit - dt * 5);
-      if (e.slowT > 0) e.slowT -= dt;
+      if (e.slowT > 0) { e.slowT -= dt; if (e.slowT <= 0) e.slowVal = 0; }
       if (e.vulnT > 0) e.vulnT -= dt;
       if (e.shredT > 0) e.shredT -= dt;
       if (e.stun > 0) { e.stun -= dt; continue; }
@@ -1601,10 +1678,12 @@
           if ((!s.blockId || s.blockId === e.id) && Math.abs(s.pathIdx - e.pathIdx) < 0.55) { s.blockId = e.id; blocked = true; break; }
         }
       }
-      const spdMul = inMud ? 0.60 : ((e.slowT > 0 || inOil) ? 0.68 : 1.0);
+      const slowPct = Math.max(inMud ? 0.40 : 0, inOil ? 0.32 : 0, e.slowT > 0 ? (e.slowVal || 0.30) : 0);
+      const spdMul = Math.max(0.50, 1 - slowPct);
       if (!blocked) e.pathIdx += e.speed * spdMul * dt;
       if (e.hp <= 0) {
-        const jgBonus = board.activeBonds.some(b => b.label === "江東盟約") ? 1.2 : 1;
+        const bondGoldBonus = (board.activeBonds || []).reduce((acc, b) => Math.max(acc, b.goldBonus || 0), 0);
+        const jgBonus = 1 + bondGoldBonus;
         board.gold += Math.round((e.goldVal || 8) * jgBonus);
         if (isPlayer && battleMode === "coop" && NET && NET.isOnline()) {
           coopKillCounter++;
@@ -1711,8 +1790,10 @@
 
   // ==================== 🏆 勝利／戰敗 16:9 圖片結算畫面（免戰後劇情） ====================
   function openVictoryResultModal(stage, hpLeft, loot) {
-    const stars = hpLeft >= 17 ? "⭐⭐⭐" : (hpLeft >= 10 ? "⭐⭐" : "⭐");
-    const grade = hpLeft >= 18 ? "甲" : (hpLeft >= 12 ? "乙" : "丙");
+    const maxHp = (battleMode === "coop" && NET && NET.isOnline()) ? 30 : 20;
+    const hpRatio = hpLeft / maxHp;
+    const stars = hpRatio >= 0.85 ? "⭐⭐⭐" : (hpRatio >= 0.50 ? "⭐⭐" : "⭐");
+    const grade = hpRatio >= 0.90 ? "甲" : (hpRatio >= 0.60 ? "乙" : "丙");
     const mvp = (loot && loot.mvp) || { name: "灰貴賓・關羽", img: "assets/heroes/battle/shu/guanyu.png", pct: 42 };
     const curDiff = activeDifficulty();
     const bpChips = (loot && loot.blueprints && loot.blueprints.length)
@@ -1738,7 +1819,7 @@
           <div style="font-size:12px;color:#80f0bd;font-weight:800">輸出佔比 ${mvp.pct}%</div>
         </div>
         <div class="resultLootBig">
-          <div style="font-size:13px;color:#cfc2aa;font-weight:800">犬村防禦剩餘 ❤️ ${hpLeft}/20</div>
+          <div style="font-size:13px;color:#cfc2aa;font-weight:800">犬村防禦剩餘 ❤️ ${hpLeft}/${maxHp}</div>
           <div class="lootBigLine">🪵 木材 +${(loot && loot.wood) || 0}</div>
           <div class="lootBigLine">🍖 鮮肉 +${(loot && loot.meat) || 0}</div>
           <div class="lootBigLine">🔩 玄鐵 +${(loot && loot.iron) || 0}</div>
@@ -2023,8 +2104,15 @@
     });
   }
 
-  function isFacilityBlocked(bObj) {
-    if (!bObj) return false;
+  function isFacilityBlocked(bObj, requiredId) {
+    if (!bObj) {
+      if (requiredId) {
+        const reqDef = D.buildings.find(x => x.id === requiredId);
+        UI.toast(`🏗️ 請先在犬村點「🏗️ 建設」蓋好【${reqDef ? reqDef.ico + reqDef.name : "對應工坊"}】才能使用此功能！`, 4400);
+        return true;
+      }
+      return false;
+    }
     const def = D.buildings.find(x => x.id === bObj.id);
     if (!def || !def.canGarrison) return false;
     if (!bObj.workerId) {
@@ -2572,7 +2660,7 @@
     }
 
     const html = `
-      ${makeGarrisonBarHtml(bObj)}
+      ${bObj ? makeGarrisonBarHtml(bObj) : `<div class="garrisonBar slacking"><b>🏗️ 尚未興建【⚒️ 百煉鍛造坊】</b><div style="font-size:11.5px;margin-top:2px;color:#ffbab0">目前僅可瀏覽倉庫與製作圖；請先在犬村點「🏗️ 建設」蓋好鍛造坊即可開爐打鐵與升星！</div></div>`}
       <div class="cardPanel">
         <div class="cardRow">
           <div>
@@ -2580,8 +2668,8 @@
             <small style="color:#b6aa92">只會打造已取得製作圖的裝備（固定主屬＋隨機副詞條）</small>
           </div>
           <div style="display:flex;gap:5px;flex-wrap:wrap">
-            <button id="btnDoForge" class="mBtn amber" type="button">🔥 隨機鍛造 (🔩12 🪵8)</button>
-            ${save.res.forgeTickets > 0 ? `<button id="btnTicketForge" class="mBtn purple" type="button">🎫 鍛造券 (${save.res.forgeTickets})</button>` : ""}
+            <button id="btnDoForge" class="mBtn amber ${bObj ? "" : "poor"}" type="button">🔥 隨機鍛造 (🔩12 🪵8)</button>
+            ${save.res.forgeTickets > 0 ? `<button id="btnTicketForge" class="mBtn purple ${bObj ? "" : "poor"}" type="button">🎫 鍛造券 (${save.res.forgeTickets})</button>` : ""}
             ${makeBuildingUpgradeBtnHtml(bObj)}${bObj ? `<button id="btnMoveBldg" class="mBtn" type="button">📦 搬家</button>` : ""}
           </div>
         </div>
@@ -2596,7 +2684,7 @@
       body.querySelectorAll("[data-ftab]").forEach(b => UI.onTap(b, () => openForgeModal(bObj, b.dataset.ftab)));
       bindGarrisonBar(body, bObj, () => openForgeModal(bObj, fTab));
       const doForge = (useTicket) => {
-        if (isFacilityBlocked(bObj)) return;
+        if (isFacilityBlocked(bObj, "forge")) return;
         if (useTicket) { if (save.res.forgeTickets <= 0) return; save.res.forgeTickets--; }
         else {
           if (save.res.iron < 12 || save.res.wood < 8) { UI.toast("需要 🔩12 玄鐵 ＋ 🪵8 木材！"); return; }
@@ -2614,6 +2702,7 @@
       const mv = body.querySelector("#btnMoveBldg"); if (mv && bObj) UI.onTap(mv, () => startPlaceBuilding(bObj.id, bObj.uid));
 
       body.querySelectorAll("[data-up-eq]").forEach(btn => UI.onTap(btn, () => {
+        if (isFacilityBlocked(bObj, "forge")) return;
         const it = save.bag.find(x => x.uid === btn.dataset.upEq);
         if (!it || it.star >= 5) { UI.toast("已滿 ★5"); return; }
         const cost = 8 * it.star;
@@ -2684,12 +2773,21 @@
         </div>
         <div class="cardPanel">
           <div class="statGrid">
-            <div class="statCell"><small>總攻擊力 (基礎+裝+天賦)</small><b>${st.totalAtk} (${st.baseAtk}+${st.eqAtk}+${st.talAtk})</b></div>
-            <div class="statCell"><small>攻擊間隔 / 攻速</small><b>${st.realCd.toFixed(2)}s (+${Math.round(st.spdPct * 100)}%)</b></div>
-            <div class="statCell"><small>暴擊 / 暴傷</small><b>${Math.round(st.crit * 100)}% / ${Math.round(st.critDmg * 100)}%</b></div>
-            <div class="statCell"><small>射程 / 目標數</small><b>${rangeBadgeText(h)} / ${h.isSupport ? "全隊" : st.targets + "敵"}</b></div>
-            <div class="statCell"><small>剋屬傷 / 碎盾傷</small><b>+${Math.round(st.elemBonus * 100)}% / +${Math.round(st.shieldBonus * 100)}%</b></div>
-            <div class="statCell"><small>打王傷 / 帶兵</small><b>+${Math.round(st.bossBonus * 100)}% / ${h.soldier}</b></div>
+            ${h.isSupport ? `
+              <div class="statCell"><small>全隊攻擊光環 (含培養/裝/天賦)</small><b>+${Math.round(st.supAura * 100)}%</b></div>
+              <div class="statCell"><small>全隊暴擊光環</small><b>+${Math.round(st.supAuraCrit * 100)}%</b></div>
+              <div class="statCell"><small>後勤出車冷卻 / 移速</small><b>${st.supSolCd}s / ${st.supSolSpd}x</b></div>
+              <div class="statCell"><small>激勵持續時間</small><b>${st.supBuffDur} 秒</b></div>
+              <div class="statCell"><small>後勤兵種</small><b>${h.soldier}</b></div>
+              <div class="statCell"><small>覆蓋範圍</small><b>👑 全圖光環</b></div>
+            ` : `
+              <div class="statCell"><small>總攻擊力 (基礎+裝+天賦)</small><b>${st.totalAtk} (${st.baseAtk}+${st.eqAtk}+${st.talAtk})</b></div>
+              <div class="statCell"><small>攻擊間隔 / 攻速</small><b>${st.realCd.toFixed(2)}s (+${Math.round(st.spdPct * 100)}%)</b></div>
+              <div class="statCell"><small>暴擊 / 暴傷</small><b>${Math.round(st.crit * 100)}% / ${Math.round(st.critDmg * 100)}%</b></div>
+              <div class="statCell"><small>射程 / 目標數</small><b>${rangeBadgeText(h)} / ${st.targets}敵</b></div>
+              <div class="statCell"><small>剋屬傷 / 碎盾傷</small><b>+${Math.round(st.elemBonus * 100)}% / +${Math.round(st.shieldBonus * 100)}%</b></div>
+              <div class="statCell"><small>打王傷 / 帶兵</small><b>+${Math.round(st.bossBonus * 100)}% / ${h.soldier}</b></div>
+            `}
           </div>
         </div>
         <div class="cardRow" style="margin:6px 0">
@@ -2736,7 +2834,7 @@
     }
 
     const html = `
-      ${makeGarrisonBarHtml(bObj)}
+      ${bObj ? makeGarrisonBarHtml(bObj) : `<div class="garrisonBar slacking"><b>🏗️ 尚未興建【🔭 觀星演武院】</b><div style="font-size:11.5px;margin-top:2px;color:#ffbab0">目前可瀏覽屬性與換裝；請先在犬村點「🏗️ 建設」蓋好觀星演武院即可特訓升等與點天賦！</div></div>`}
       <div class="cardRow" style="margin-bottom:6px">
         <div class="subTabs" style="margin:0">
           <button class="subTabBtn ${heroMgrTab === "stats" ? "active" : ""}" data-htab="stats" type="button">📊 屬性＆裝備</button>
@@ -2763,7 +2861,7 @@
 
       const tr = body.querySelector("#btnTrainLv");
       if (tr) UI.onTap(tr, () => {
-        if (isFacilityBlocked(bObj)) return;
+        if (isFacilityBlocked(bObj, "academy")) return;
         if (save.res.meat < lvCost) { UI.toast(`鮮肉不足 🍖${lvCost}`); return; }
         save.res.meat -= lvCost; save.heroLv[h.id] = st.metaLv + 1; addLifeXp("scholar", 28); AUD.playSfx("coin");
         persist(); renderHudAndDocks(true); UI.toast(`🥋 ${h.name} 升至 Lv.${st.metaLv + 1}！`); openHeroCultivateModal(bObj);
@@ -2784,6 +2882,7 @@
       const picked = new Set(save.talents[h.id] || []);
       const byId = Object.fromEntries(h.tree.map(n => [n.id, n]));
       body.querySelectorAll("[data-nid]").forEach(b => UI.onTap(b, () => {
+        if (isFacilityBlocked(bObj, "academy")) return;
         const node = byId[b.dataset.nid];
         if (picked.has(node.id)) { UI.toast(`✅ 已生效：${node.desc}`); return; }
         const ok = !node.req.length || (node.reqAny ? node.req.some(r => picked.has(r)) : node.req.every(r => picked.has(r)));
@@ -3589,6 +3688,7 @@
     targetBoard.units.forEach(u => {
       if (!u.isSupport) {
         u.buffTimer = Math.max(u.buffTimer || 0, 6.0);
+        u.buffType = "rally";
         u.buffSource = labelTxt || "全隊鼓舞";
         u.rage = Math.min(100, (u.rage || 0) + 20);
         u.healFlash = 0.45;
