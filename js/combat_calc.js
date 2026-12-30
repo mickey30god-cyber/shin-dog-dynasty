@@ -231,6 +231,10 @@ window.SHIN_CALC = (function () {
       const def = D.buildings.find(x => x.id === b.id);
       if (def) score += (def.prosperity || 20) * (1 + ((b.lv || 1) - 1) * 0.45);
     }
+    for (const decId of (save.villageDecors || [])) {
+      const dec = (D.VILLAGE_DECORS || []).find(d => d.id === decId);
+      if (dec) score += dec.pros || 0;
+    }
     for (const val of Object.values(save.villageTiles || {})) {
       const br = D.VILLAGE_BRUSHES.find(x => x.kind === "tile" && x.val === val);
       if (br) score += br.pros || 0;

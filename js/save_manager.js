@@ -61,19 +61,57 @@ window.SHIN_SAVE = (function () {
       ],
       lifeXp: { smith: 0, scholar: 0, cook: 0, drill: 0, govern: 0 },
       buildings: [
-        { uid: "b_hall", id: "hall", x: 14, y: 12, lv: 1, pending: 4, workerId: "liubei",   workerState: "working", slackGrace: 90, slackReason: "", boostTimer: 0, handoverCd: 0 },
-        { uid: "b_bbq",  id: "bbq",  x: 11, y: 16, lv: 1, pending: 6, workerId: "zhangfei", workerState: "working", slackGrace: 90, slackReason: "", boostTimer: 0, handoverCd: 0 }
+        { uid: "b_hall", id: "hall", plotId: "p0", x: 14, y: 12, lv: 1, pending: 4, workerId: "liubei",   workerState: "working", slackGrace: 90, slackReason: "", boostTimer: 0, handoverCd: 0 },
+        { uid: "b_bbq",  id: "bbq",  plotId: "p1", x: 11, y: 16, lv: 1, pending: 6, workerId: "zhangfei", workerState: "working", slackGrace: 90, slackReason: "", boostTimer: 0, handoverCd: 0 }
       ],
-      villageTiles: { "15,15": "path", "15,16": "path", "15,17": "path", "14,16": "path", "16,16": "path" },
-      villageProps: { "12,12": "peach", "18,12": "pine", "14,15": "lantern", "16,15": "lantern" },
-      dogsVillage: ["guanyu","zhangfei","zhaoyun","machao","huangzhong","zhuge","liubei","caocao","simayi","zhouyu","sunquan","lubu"].map((hid, i) => ({
-        heroId: hid, x: 10.8 + (i % 6) * 1.75, y: 15.2 + Math.floor(i / 6) * 1.8, vx: (i % 2 ? 0.55 : -0.55),
-        fightTimer: 0, demonAfterglow: 0
-      })),
-      villageLogs: [`歡迎來到《真•犬國無雙》${D.version}！犬村介面翻新、技能預覽天賦樹、10 棟建築專屬功能與無盡裂隙正式上線！`],
+      villageDecors: [],
+      villageTiles: {},
+      villageProps: {},
+      dogsVillage: ["guanyu","zhangfei","zhaoyun","machao","huangzhong","zhuge","liubei","caocao","simayi","zhouyu","sunquan","lubu"].map((hid, i) => {
+        const nodes = D.VILLAGE_PATH_NODES || [{ id: "n4", nx: 0.45, ny: 0.64 }];
+        const nd = nodes[i % nodes.length];
+        return {
+          heroId: hid, x: nd.nx, y: nd.ny, nodeId: nd.id, vx: (i % 2 ? 0.55 : -0.55),
+          fightTimer: 0, demonAfterglow: 0, actState: "idle", actTimer: 1 + (i % 4), actLabel: nd.label || "🚶散步"
+        };
+      }),
+      villageLogs: [`歡迎來到《真•犬國無雙》${D.version}！全新手繪山水犬山寨、12 處山水地基、宣紙胡桃木介面與 5 格資源卡正式上線！`],
       daySec: 70,
       talents: {}
     };
+  }
+
+  function migrateBuildingsToPlots(merged) {
+    const plots = D.VILLAGE_PLOTS || [];
+    if (!plots.length) return;
+    const validIds = new Set(plots.map(p => p.id));
+    const used = new Set();
+    // 1) 保留已具備合法且不重複 plotId 的建築
+    for (const b of merged.buildings) {
+      if (b.plotId && validIds.has(b.plotId) && !used.has(b.plotId)) {
+        used.add(b.plotId);
+      } else {
+        b.plotId = null;
+      }
+    }
+    // 2) 將尚未分配地基的舊存檔建築，優先配到其專屬推薦地基，再補齊空地基
+    for (const b of merged.buildings) {
+      if (b.plotId) continue;
+      const pref = plots.find(p => p.defaultBldg === b.id && !used.has(p.id));
+      const free = pref || plots.find(p => !used.has(p.id));
+      if (free) {
+        b.plotId = free.id;
+        used.add(free.id);
+      }
+    }
+    // 3) 若舊存檔已有較高階地基上的建築，自動同步 landTier 確保絕不鎖死舊心血！
+    let maxNeed = 0;
+    for (const b of merged.buildings) {
+      const p = plots.find(x => x.id === b.plotId);
+      if (p && p.tierNeed > maxNeed) maxNeed = p.tierNeed;
+    }
+    const maxTierLv = (D.LAND_TIERS ? D.LAND_TIERS.length - 1 : 2);
+    merged.landTier = Math.min(maxTierLv, Math.max(merged.landTier || 0, maxNeed));
   }
 
   function loadSave() {
@@ -110,8 +148,9 @@ window.SHIN_SAVE = (function () {
         if (merged.barracksVow == null) merged.barracksVow = false;
         if (merged.teahouseReroll == null) merged.teahouseReroll = false;
         if (!merged.lastKennelGroomTs) merged.lastKennelGroomTs = 0;
-        if (!merged.villageTiles || typeof merged.villageTiles !== "object") merged.villageTiles = { "15,15": "path", "15,16": "path", "15,17": "path", "14,16": "path", "16,16": "path" };
-        if (!merged.villageProps || typeof merged.villageProps !== "object") merged.villageProps = { "12,12": "peach", "18,12": "pine", "14,15": "lantern", "16,15": "lantern" };
+        if (!Array.isArray(merged.villageDecors)) merged.villageDecors = [];
+        if (!merged.villageTiles || typeof merged.villageTiles !== "object") merged.villageTiles = {};
+        if (!merged.villageProps || typeof merged.villageProps !== "object") merged.villageProps = {};
         const defWorkers = { hall: "liubei", bbq: "zhangfei", forge: "guanyu", academy: "zhuge", barracks: "zhaoyun", kennel: "huatuo", dorm: "lubu", onsen: "zhouyu", market: "sunquan" };
         merged.buildings.forEach((b, idx) => {
           if (!b.uid) b.uid = "b_" + b.id + "_" + idx;
@@ -121,6 +160,16 @@ window.SHIN_SAVE = (function () {
           if (b.boostTimer == null) b.boostTimer = 0;
           if (b.handoverCd == null) b.handoverCd = 0;
         });
+        migrateBuildingsToPlots(merged);
+        // 遷移舊版 32×32 格子座標的犬隻到新版全景路徑節點 (0..1)
+        const pathNodes = D.VILLAGE_PATH_NODES || [{ id: "n4", nx: 0.45, ny: 0.64 }];
+        if (!Array.isArray(merged.dogsVillage) || !merged.dogsVillage.length) merged.dogsVillage = base.dogsVillage;
+        merged.dogsVillage.forEach((d, idx) => {
+          if (d.x > 1.05 || d.y > 1.05 || d.x < 0 || d.y < 0 || !d.nodeId) {
+            const nd = pathNodes[idx % pathNodes.length];
+            d.x = nd.nx; d.y = nd.ny; d.nodeId = nd.id; d.tx = null; d.ty = null; d.actState = "idle"; d.actTimer = 1.5;
+          }
+        });
         if (!merged.squads) merged.squads = { shu: [...D.DEFAULT_SQUADS.shu], wei: [...D.DEFAULT_SQUADS.wei], wu: [...D.DEFAULT_SQUADS.wu] };
         ["shu", "wei", "wu"].forEach(f => {
           if (!Array.isArray(merged.squads[f]) || !merged.squads[f].length) merged.squads[f] = [...D.DEFAULT_SQUADS[f]];
@@ -128,7 +177,6 @@ window.SHIN_SAVE = (function () {
         });
         const hadStaleDev = Object.prototype.hasOwnProperty.call(parsed, "devUnlocked");
         delete merged.devUnlocked;
-        merged.buildings.forEach((b, idx) => { if (!b.uid) b.uid = "b_" + b.id + "_" + idx; });
         if (hadStaleDev) { try { localStorage.setItem(D.storageKey, JSON.stringify(merged)); } catch (e) {} }
         return merged;
       }

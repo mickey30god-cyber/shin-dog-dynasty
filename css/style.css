@@ -2941,6 +2941,596 @@ html, body {
   border: 1px solid rgba(196, 138, 255, 0.55);
 }
 
+/* ==================== v0.6.0 設計圖犬村全面換膚：宣紙捲軸 × 雕花胡桃木 × 翠玉綠 ==================== */
+.vilSetTxt { display: none; }
+
+/* 1. 犬村頂部：暖宣紙天際列 ＋ 雕花木匾標題 ＋ 3 顆立體木紋按鈕 ＋ 5 格宣紙資源卡 */
+.gameShell.villageMode {
+  background: #ece1c6 !important;
+}
+.gameShell.villageMode .topCompactBar {
+  background: linear-gradient(180deg, #f5ebd2 0%, #e9dab6 100%) !important;
+  border-bottom: 2px solid #8a5e32 !important;
+  box-shadow: 0 4px 14px rgba(68, 44, 18, 0.22) !important;
+  padding: calc(6px + var(--safe-t)) calc(8px + var(--safe-r)) 6px calc(8px + var(--safe-l)) !important;
+  gap: 6px !important;
+}
+.gameShell.villageMode .topBarRow1 {
+  align-items: center !important;
+  gap: 6px !important;
+}
+.gameShell.villageMode .vilSetTxt {
+  display: inline !important;
+  font-weight: 900;
+}
+
+/* 左上雕花胡桃木牌匾（還原設計圖「犬山寨＋繁榮度」） */
+.vilPlaqueBtn {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 14px 11px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, #875529 0%, #5c3717 55%, #46280f 100%);
+  border: 2px solid #dfb15a;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 195, 0.45), 0 3px 8px rgba(48, 28, 10, 0.35);
+  color: #fff2cc;
+  cursor: pointer;
+  margin-bottom: 4px;
+}
+.vilPlaqueBtn:active { transform: scale(0.97); }
+.vilPlaqueTitle {
+  font-size: 15.5px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  line-height: 1.15;
+  color: #fff2cb;
+  text-shadow: 0 1px 2px rgba(24, 12, 4, 0.85);
+}
+.vilPlaquePros {
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 1.5px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 900;
+  background: linear-gradient(180deg, #2d845c, #1c5b3e);
+  color: #fff8e2;
+  border: 1.4px solid #e8c46b;
+  box-shadow: 0 2px 5px rgba(20, 14, 8, 0.35);
+}
+
+/* 右上 3 顆雕花胡桃木按鈕（主頁／征戰／設置） */
+.gameShell.villageMode .topRightControls {
+  gap: 5px !important;
+}
+.gameShell.villageMode .topRightControls .ctlPillBtn,
+.gameShell.villageMode .topRightControls .ctlIconBtn {
+  height: 34px !important;
+  padding: 0 10px !important;
+  border-radius: 10px !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  background: linear-gradient(180deg, #8f5c2e 0%, #613a19 100%) !important;
+  color: #fff6df !important;
+  border: 1.6px solid #dba956 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 236, 186, 0.35), 0 2px 6px rgba(48, 28, 10, 0.32) !important;
+}
+.gameShell.villageMode .topRightControls .ctlPillBtn.vilGo {
+  background: linear-gradient(180deg, #a64d2b 0%, #752d14 100%) !important;
+  border-color: #f0c46c !important;
+}
+
+/* 第二排：5 格宣紙圓角資源卡片（木材／生肉／鐵礦／獸皮／骨頭） */
+.gameShell.villageMode .villageResRow {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+  padding: 3px 0 1px !important;
+  width: 100%;
+}
+.vResCard {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 5px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #fdf6e4 0%, #efe0bb 100%);
+  border: 1.6px solid #8c5f34;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 2px 5px rgba(58, 36, 14, 0.16);
+  color: #36200d;
+  min-width: 0;
+}
+.vResCard.clickable {
+  cursor: pointer;
+  border-color: #b57b30;
+}
+.vResCard.clickable:active { transform: scale(0.96); }
+.vResIco {
+  font-size: 16px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.vResTxt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.1;
+  min-width: 0;
+}
+.vResTxt small {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #74502c;
+  white-space: nowrap;
+}
+.vResTxt b {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #2f1a09;
+  white-space: nowrap;
+}
+@media (max-width: 410px) {
+  .vilPlaqueTitle { font-size: 14px; }
+  .vilPlaqueBtn { padding: 3px 10px 10px; }
+  .gameShell.villageMode .topRightControls .ctlPillBtn,
+  .gameShell.villageMode .topRightControls .ctlIconBtn { padding: 0 7px !important; font-size: 11px !important; height: 31px !important; }
+  .vResCard { padding: 3px 3px; gap: 2px; }
+  .vResIco { font-size: 14px; }
+  .vResTxt small { font-size: 9px; }
+  .vResTxt b { font-size: 11.5px; }
+}
+
+/* 2. 犬村舞台上方的宣紙懸浮膠囊（時段＋縮放＋落成提示橫幅） */
+.gameShell.villageMode .vilPhasePill {
+  background: rgba(253, 245, 224, 0.92) !important;
+  color: #3f2410 !important;
+  border: 1.6px solid #8c5f34 !important;
+  box-shadow: 0 3px 10px rgba(48, 28, 10, 0.25) !important;
+}
+.gameShell.villageMode .vilPhasePill.boost {
+  background: linear-gradient(135deg, #c9582a, #943414) !important;
+  color: #fff8e2 !important;
+  border-color: #f4ce72 !important;
+}
+.gameShell.villageMode .vzBtn {
+  background: rgba(253, 245, 224, 0.92) !important;
+  color: #4a2c12 !important;
+  border: 1.6px solid #8c5f34 !important;
+  box-shadow: 0 3px 10px rgba(48, 28, 10, 0.24) !important;
+}
+.gameShell.villageMode .placeBanner {
+  background: linear-gradient(180deg, #6e4522, #4b2d13) !important;
+  color: #fff6dc !important;
+  border: 1.8px solid #e6be68 !important;
+  box-shadow: 0 6px 18px rgba(32, 18, 6, 0.42) !important;
+}
+
+/* 3. 設計圖仿古宣紙 2 欄圖卡式建造抽屜 */
+.gameShell.villageMode .buildDrawer:not(.hidden) {
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  max-height: 52% !important;
+  border-radius: 18px 18px 0 0 !important;
+  padding: 0 !important;
+  background: #613c1d !important;
+  border-top: 2.5px solid #dfb15a !important;
+  box-shadow: 0 -10px 28px rgba(42, 24, 8, 0.45) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+.gameShell.villageMode .buildDrawerHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px 6px;
+  background: linear-gradient(180deg, #754a24 0%, #523115 100%);
+  border-bottom: 1.5px solid #c99a48;
+  flex: none;
+}
+.gameShell.villageMode .buildDrawerTabs {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 0 !important;
+}
+.gameShell.villageMode .buildTabBtn {
+  padding: 8px 4px !important;
+  border-radius: 10px !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  background: linear-gradient(180deg, #e7d7b2, #d4be90) !important;
+  color: #4d3015 !important;
+  border: 1.5px solid #8c6034 !important;
+}
+.gameShell.villageMode .buildTabBtn.active {
+  background: linear-gradient(180deg, #2d8f63 0%, #1d6444 100%) !important;
+  color: #fff9e6 !important;
+  border-color: #f0ca70 !important;
+  box-shadow: 0 2px 8px rgba(18, 62, 40, 0.4) !important;
+}
+.gameShell.villageMode #btnCloseBuildDrawer {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #8c5a2c, #593516);
+  color: #fff3d2;
+  border: 1.6px solid #e2b45d;
+  font-size: 15px;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+.buildPlotHint {
+  padding: 5px 12px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #4f3115;
+  background: #e5d5ad;
+  border-bottom: 1px solid rgba(138, 94, 50, 0.35);
+  text-align: center;
+  flex: none;
+}
+.gameShell.villageMode .buildDrawerScroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+  background: #eee1bf url("../assets/ui/bg_ui_parchment.jpg") center / cover;
+}
+.pBuildGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+@media (min-width: 820px) {
+  .pBuildGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.pBuildCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 10px 9px 9px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fcf5e3 0%, #f1e3c0 100%);
+  border: 1.6px solid #8c6034;
+  box-shadow: inset 0 0 0 3px #fcf5e3, inset 0 0 0 4.2px rgba(154, 114, 64, 0.36), 0 3px 8px rgba(54, 34, 12, 0.16);
+  gap: 5px;
+}
+.pBuildCard.owned {
+  border-color: #2c8a5f;
+  background: linear-gradient(180deg, #f0f9f2 0%, #dff0e4 100%);
+}
+.pCardTitle {
+  font-size: 14px;
+  font-weight: 900;
+  color: #36200c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.pCardTitle small {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #1f6b47;
+  background: rgba(38, 132, 88, 0.14);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.pCardArtBox {
+  position: relative;
+  width: 100%;
+  height: 78px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pCardArtBox img {
+  max-width: 82%;
+  max-height: 76px;
+  object-fit: contain;
+  filter: brightness(1.12) saturate(1.1) drop-shadow(0 4px 5px rgba(56, 36, 14, 0.25));
+}
+.pProsBadge {
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  background: linear-gradient(180deg, #2b8259, #1b5c3e);
+  color: #fff8e2;
+  border: 1.2px solid #e8c46c;
+  box-shadow: 0 2px 4px rgba(24, 14, 6, 0.28);
+}
+.pCardDesc {
+  font-size: 10.5px;
+  line-height: 1.32;
+  color: #6b4c2c;
+  min-height: 26px;
+}
+.pCardCosts {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #3d2410;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: rgba(140, 96, 52, 0.10);
+  width: 100%;
+}
+.pCardBtn {
+  width: 92%;
+  padding: 7px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  cursor: pointer;
+  margin-top: 2px;
+}
+.pCardBtn.jade {
+  background: linear-gradient(180deg, #2f9668 0%, #1d6445 100%);
+  color: #fff9e8;
+  border: 1.6px solid #e8c46c;
+  box-shadow: 0 3px 6px rgba(20, 60, 40, 0.3);
+}
+.pCardBtn.poor {
+  background: linear-gradient(180deg, #b8a88b, #968568);
+  color: #f6eedc;
+  border: 1.4px solid #7d6d53;
+  opacity: 0.85;
+}
+.pCardBtn.done {
+  background: #d8eadf;
+  color: #1f6b47;
+  border: 1.4px solid #68b48e;
+}
+
+/* 4. 犬村底部 4 鍵胡桃木×翠玉底列 */
+.gameShell.villageMode .villageDock {
+  background: linear-gradient(180deg, #684120 0%, #462a12 100%) !important;
+  border-top: 2px solid #dfb15a !important;
+  box-shadow: 0 -4px 14px rgba(36, 20, 6, 0.35) !important;
+}
+.gameShell.villageMode .vDockBtn {
+  background: linear-gradient(180deg, #8c5a2c 0%, #5c3718 100%) !important;
+  color: #fff6e0 !important;
+  border: 1.5px solid #d9a752 !important;
+  border-radius: 11px !important;
+  font-weight: 900 !important;
+}
+.gameShell.villageMode .vDockBtn.jade {
+  background: linear-gradient(180deg, #2f9466 0%, #1c6343 100%) !important;
+  border-color: #ecc972 !important;
+}
+.gameShell.villageMode .vDockBtn.amber {
+  background: linear-gradient(180deg, #c77b2a 0%, #8f4e12 100%) !important;
+  border-color: #f6d57c !important;
+}
+
+/* 5. 犬村全套彈窗統一「宣紙捲軸 × 胡桃木 × 翠玉綠」風格（含建築總覽／工坊／4階技能樹） */
+.modalOverlay.parchmentModal {
+  background: rgba(36, 24, 12, 0.56) !important;
+  backdrop-filter: blur(3px);
+}
+.modalOverlay.parchmentModal .modalSheet {
+  background: #f4e8ca url("../assets/ui/bg_ui_parchment.jpg") center / cover !important;
+  border: 2.5px solid #754a24 !important;
+  box-shadow: inset 0 0 0 2px rgba(236, 198, 118, 0.55), 0 18px 46px rgba(32, 18, 6, 0.55) !important;
+  color: #36200d !important;
+}
+.modalOverlay.parchmentModal .modalHead {
+  background: linear-gradient(180deg, #754a24 0%, #4f2f14 100%) !important;
+  border-bottom: 2px solid #dfb15a !important;
+  color: #fff1cb !important;
+}
+.modalOverlay.parchmentModal #modalTitle {
+  color: #fff1cb !important;
+  text-shadow: 0 1px 2px rgba(20, 10, 2, 0.75);
+}
+.modalOverlay.parchmentModal #btnCloseModal {
+  background: linear-gradient(180deg, #8c5a2c, #5c3717) !important;
+  color: #fff3d2 !important;
+  border: 1.5px solid #e2b45d !important;
+  border-radius: 50% !important;
+}
+.modalOverlay.parchmentModal .modalBody {
+  color: #36200d !important;
+}
+.modalOverlay.parchmentModal .cardPanel,
+.modalOverlay.parchmentModal .garrisonBar,
+.modalOverlay.parchmentModal .bldgDirCard,
+.modalOverlay.parchmentModal .heroShowcaseWrap,
+.modalOverlay.parchmentModal .equipSlotCard,
+.modalOverlay.parchmentModal .cmpBox {
+  background: linear-gradient(180deg, #fcf5e3 0%, #efe1be 100%) !important;
+  border: 1.5px solid #966a3c !important;
+  color: #36200d !important;
+  box-shadow: 0 2px 6px rgba(64, 40, 14, 0.12) !important;
+}
+.modalOverlay.parchmentModal .bldgDirCard.built {
+  background: linear-gradient(180deg, #f3faf4 0%, #dfeee2 100%) !important;
+  border-color: #2f8a5f !important;
+}
+.modalOverlay.parchmentModal .bldgDirCard.locked,
+.modalOverlay.parchmentModal .garrisonBar.slacking {
+  background: linear-gradient(180deg, #fdf0e6 0%, #f5dac8 100%) !important;
+  border-color: #c45938 !important;
+}
+.modalOverlay.parchmentModal .bldgDirName,
+.modalOverlay.parchmentModal .talInspTitle,
+.modalOverlay.parchmentModal .talNodeName,
+.modalOverlay.parchmentModal .statCell b {
+  color: #2e1909 !important;
+}
+.modalOverlay.parchmentModal .bldgDirDesc,
+.modalOverlay.parchmentModal .talInspDesc,
+.modalOverlay.parchmentModal .statCell small,
+.modalOverlay.parchmentModal .mutedNote,
+.modalOverlay.parchmentModal small {
+  color: #5e3f21 !important;
+}
+.modalOverlay.parchmentModal .vilAccentTxt {
+  color: #1c6b45 !important;
+  font-weight: 800;
+}
+.modalOverlay.parchmentModal .prosTierItem {
+  font-size: 11.5px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(140, 96, 52, 0.10);
+  color: #6b4c2d;
+}
+.modalOverlay.parchmentModal .prosTierItem.reached {
+  background: rgba(42, 142, 94, 0.16);
+  color: #185739;
+  border: 1px solid rgba(42, 142, 94, 0.35);
+}
+.modalOverlay.parchmentModal .vilLogLine {
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(140, 96, 52, 0.22);
+  color: #422912;
+}
+.modalOverlay.parchmentModal .garrisonStatus {
+  font-size: 11.5px;
+  margin-top: 2px;
+  font-weight: 800;
+}
+.modalOverlay.parchmentModal .garrisonStatus.isOk { color: #1b6b45; }
+.modalOverlay.parchmentModal .garrisonStatus.isBoost { color: #a85c0c; }
+.modalOverlay.parchmentModal .garrisonStatus.isSlack { color: #b5321e; }
+
+.modalOverlay.parchmentModal .subTabBtn,
+.modalOverlay.parchmentModal .heroFilterSummaryBtn,
+.modalOverlay.parchmentModal .skinPillBtn {
+  background: linear-gradient(180deg, #efe0bc, #dec99c) !important;
+  color: #4a2d14 !important;
+  border: 1.4px solid #8f6336 !important;
+}
+.modalOverlay.parchmentModal .subTabBtn.active,
+.modalOverlay.parchmentModal .skinPillBtn.active {
+  background: linear-gradient(180deg, #2d8f63, #1d6445) !important;
+  color: #fff8e2 !important;
+  border-color: #ebc66e !important;
+}
+.modalOverlay.parchmentModal .heroStripCard {
+  background: linear-gradient(180deg, #faf2dc, #ebd9b0) !important;
+  border: 1.5px solid #9c7042 !important;
+  color: #36200d !important;
+}
+.modalOverlay.parchmentModal .heroStripCard.active {
+  background: linear-gradient(180deg, #dff4e7, #c2e6d0) !important;
+  border-color: #217a50 !important;
+}
+.modalOverlay.parchmentModal .statCell {
+  background: rgba(255, 251, 240, 0.72) !important;
+  border: 1px solid rgba(150, 106, 60, 0.35) !important;
+}
+.modalOverlay.parchmentModal .devSelectFull,
+.modalOverlay.parchmentModal .devInput {
+  background: #fffaf0 !important;
+  color: #36200d !important;
+  border: 1.5px solid #8f6336 !important;
+}
+.modalOverlay.parchmentModal .equippedTag {
+  background: rgba(34, 128, 84, 0.16) !important;
+  color: #165e3b !important;
+  border: 1px solid rgba(34, 128, 84, 0.42) !important;
+}
+.modalOverlay.parchmentModal .recBadge {
+  background: rgba(196, 122, 24, 0.18) !important;
+  color: #8c4b06 !important;
+  border: 1px solid rgba(196, 122, 24, 0.45) !important;
+}
+
+/* 宣紙版 4 階技能天賦樹 ＋ 預覽卡（超高對比清晰易讀！） */
+.modalOverlay.parchmentModal .talSummaryStrip {
+  background: rgba(255, 248, 230, 0.85) !important;
+  border: 1.4px solid #b88b4a !important;
+  color: #3e2510 !important;
+}
+.modalOverlay.parchmentModal .talInspector {
+  background: linear-gradient(180deg, #fffaf0 0%, #f3e4c2 100%) !important;
+  border: 2px solid #7c5024 !important;
+  box-shadow: inset 0 0 0 2px rgba(226, 184, 96, 0.45), 0 4px 12px rgba(56, 34, 12, 0.16) !important;
+}
+.modalOverlay.parchmentModal .talTierPill {
+  background: linear-gradient(180deg, #2d845b, #1d5d3f) !important;
+  color: #fff8e2 !important;
+  border-color: #e6c06a !important;
+}
+.modalOverlay.parchmentModal .talTierLabel {
+  color: #6b4722 !important;
+}
+.modalOverlay.parchmentModal .talTierLabel::after {
+  background: rgba(138, 94, 50, 0.35) !important;
+}
+.modalOverlay.parchmentModal .talNodeCard {
+  background: linear-gradient(180deg, #fcf6e5, #eedfb9) !important;
+  border: 1.6px solid #9e7346 !important;
+  color: #36200d !important;
+}
+.modalOverlay.parchmentModal .talNodeCard.on {
+  background: linear-gradient(180deg, #e2f5e9, #c8e9d5) !important;
+  border-color: #248054 !important;
+}
+.modalOverlay.parchmentModal .talNodeCard.avail {
+  background: linear-gradient(180deg, #fff8e4, #f5e2b0) !important;
+  border-color: #c98e2b !important;
+}
+.modalOverlay.parchmentModal .talNodeCard.selected {
+  border-color: #1f754d !important;
+  box-shadow: 0 0 0 2.5px rgba(38, 140, 92, 0.42), 0 4px 10px rgba(48, 28, 10, 0.2) !important;
+}
+.modalOverlay.parchmentModal .talNodeFx {
+  color: #176642 !important;
+}
+.modalOverlay.parchmentModal .talNodeCost {
+  color: #8f4e0c !important;
+}
+
+/* 宣紙版通用按鈕：翠玉綠主鈕／胡桃金副鈕／朱紅警戒鈕 */
+.modalOverlay.parchmentModal .mBtn {
+  background: linear-gradient(180deg, #8b5b2e, #613b1a) !important;
+  color: #fff8e6 !important;
+  border: 1.4px solid #d9a752 !important;
+}
+.modalOverlay.parchmentModal .mBtn.jade {
+  background: linear-gradient(180deg, #2e9465, #1b6142) !important;
+  border-color: #e8c46c !important;
+}
+.modalOverlay.parchmentModal .mBtn.amber {
+  background: linear-gradient(180deg, #c97f26, #915210) !important;
+  border-color: #f4d378 !important;
+}
+.modalOverlay.parchmentModal .mBtn.purple {
+  background: linear-gradient(180deg, #7449a8, #4d2c78) !important;
+  border-color: #d6b2ff !important;
+}
+.modalOverlay.parchmentModal .mBtn.danger {
+  background: linear-gradient(180deg, #be4532, #85281a) !important;
+  border-color: #f2a494 !important;
+}
+.modalOverlay.parchmentModal .mBtn.poor {
+  opacity: 0.62 !important;
+}
+
 .hidden { display: none !important; }
 
 

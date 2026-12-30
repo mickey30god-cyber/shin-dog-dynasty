@@ -42,9 +42,9 @@ window.SHIN_EVENTS = (function () {
       grooming: {
         title: "🚐 移動寵物美容車・突襲犬村！",
         img: "assets/props/event_grooming.jpg",
-        desc: "「洗澡剪指甲時間到囉～」柴犬張飛當場尖叫逃竄，洗完吹澎香噴噴的犬將們毛髮閃閃發亮！你要把剃下來的毛球換烤肉，還是讓全軍頂著蓬鬆神髮直接出征？",
+        desc: "「洗澡剪指甲時間到囉～」柴犬張飛當場尖叫逃竄，洗完吹澎香噴噴的犬將們毛髮閃閃發亮！你要把梳下來的獸皮換烤肉，還是讓全軍頂著蓬鬆神髮直接出征？",
         optA: {
-          label: `🍖 領取美容慰勞餐（🍖+${Math.round(32 * scale)} · 🐾+${Math.round(4 * scale)}）`,
+          label: `🍖 領取美容慰勞餐（🍖生肉+${Math.round(32 * scale)} · 🐾獸皮+${Math.round(4 * scale)}）`,
           apply: () => {
             const m = Math.round(32 * scale), f = Math.round(4 * scale);
             save.res.meat += m; save.res.fur += f;
@@ -64,9 +64,9 @@ window.SHIN_EVENTS = (function () {
       doorbell: {
         title: "🔔 神秘門鈴響起・全村狂吠警報！",
         img: "assets/props/event_doorbell.jpg",
-        desc: "叮咚——不知哪隻黃巾鼠按完門鈴就跑，全村犬將齊聲狂吠震飛宵小，門口掉了一袋玄鐵與一張急件軍餉匯票！",
+        desc: "叮咚——不知哪隻黃巾鼠按完門鈴就跑，全村犬將齊聲狂吠震飛宵小，門口掉了一袋鐵礦與一張急件軍餉匯票！",
         optA: {
-          label: `🔩 搬回玄鐵與木材（🔩+${Math.round(22 * scale)} · 🪵+${Math.round(16 * scale)}）`,
+          label: `🔩 搬回鐵礦與木材（🔩鐵礦+${Math.round(22 * scale)} · 🪵木材+${Math.round(16 * scale)}）`,
           apply: () => {
             const ir = Math.round(22 * scale), w = Math.round(16 * scale);
             save.res.iron += ir; save.res.wood += w;

@@ -1,5 +1,5 @@
 window.SHIN_DATA = (function () {
-  const version = "v0.5.1";
+  const version = "v0.6.0";
   const storageKey = "shinDog_v1_save";
 
   const ELEMENTS = {
@@ -272,11 +272,18 @@ window.SHIN_DATA = (function () {
     demon:  { id: "demon",  name: "五丈魔域", high: "assets/battle/tile_battle_obsidian.jpg", road: "assets/battle/tile_battle_road.jpg", weather: "miasma" }
   };
 
+  const RESOURCE_META = {
+    wood:   { key: "wood",   name: "木材", ico: "🪵" },
+    meat:   { key: "meat",   name: "生肉", ico: "🍖" },
+    iron:   { key: "iron",   name: "鐵礦", ico: "🔩" },
+    fur:    { key: "fur",    name: "獸皮", ico: "🐾" },
+    snacks: { key: "snacks", name: "骨頭", ico: "🦴" }
+  };
+
   const LAND_TIERS = [
-    { lv: 0, size: 12, min: 10, max: 22, costWood: 0,   label: "12×12 初期犬村" },
-    { lv: 1, size: 18, min: 7,  max: 25, costWood: 55,  label: "18×18 繁榮大鎮" },
-    { lv: 2, size: 24, min: 4,  max: 28, costWood: 110, label: "24×24 江南水鄉" },
-    { lv: 3, size: 32, min: 0,  max: 32, costWood: 200, label: "32×32 無雙巨城" }
+    { lv: 0, plots: 6,  size: 12, min: 10, max: 22, costWood: 0,   label: "初期犬山寨（開放 6 處地基）" },
+    { lv: 1, plots: 9,  size: 18, min: 7,  max: 25, costWood: 55,  label: "繁榮大鎮（開放 9 處地基）" },
+    { lv: 2, plots: 12, size: 24, min: 4,  max: 28, costWood: 110, label: "無雙巨城（12 處山水地基全開）" }
   ];
 
   // 34 位三國知名犬武將豪華陣容（含完整五虎將＋蜀魏吳群雄名將！純資料驅動無人數上限，日後可再加至40~50+位）
@@ -328,21 +335,65 @@ window.SHIN_DATA = (function () {
 
   const buildings = [
     // 🏛️ 軍政核心（限蓋 1 棟，必須興建才解鎖對應功能，升 Lv.3 進階外觀）
-    { id: "hall",     cat: "core",  multi: false, canGarrison: true,  prosperity: 35, name: "主公府",     ico: "🏯", w: 3, h: 3, wood: 30, meat: 10, resKey: "wood", rate: 10, color: "#d69e36", lifeSkill: "govern",  actionLabel: "拓荒／軍功", img: "assets/village/buildings/bldg_mansion.png",  imgLv3: "assets/village/buildings/bldg_mansion_lv3.png",  desc: "封地核心：拓荒至 32×32、軍功兌換商店，升至 Lv.3 出戰上限擴編至 15 席！" },
-    { id: "bbq",      cat: "core",  multi: false, canGarrison: true,  prosperity: 28, name: "鮮肉烤坊",   ico: "🍖", w: 3, h: 3, wood: 25, meat: 0,  resKey: "meat", rate: 14, color: "#d95b38", lifeSkill: "cook",    actionLabel: "動態便當",   img: "assets/village/buildings/bldg_bbq.png",      imgLv3: "assets/village/buildings/bldg_bbq_lv3.png",      desc: "穩定產鮮肉與零食，並解鎖【動態剋屬和牛便當】（柴犬外送員戰場飆車送達）" },
+    { id: "hall",     cat: "core",  multi: false, canGarrison: true,  prosperity: 35, name: "主公府",     ico: "🏯", w: 3, h: 3, wood: 30, meat: 10, resKey: "wood", rate: 10, color: "#d69e36", lifeSkill: "govern",  actionLabel: "拓荒／軍功", img: "assets/village/buildings/bldg_mansion.png",  imgLv3: "assets/village/buildings/bldg_mansion_lv3.png",  desc: "封地核心：拓荒解鎖 12 處山水地基、軍功兌換商店，升 Lv.3 擴編至 15 席！" },
+    { id: "bbq",      cat: "core",  multi: false, canGarrison: true,  prosperity: 28, name: "犬王烤肉坊", ico: "🍖", w: 3, h: 3, wood: 25, meat: 0,  resKey: "meat", rate: 14, color: "#d95b38", lifeSkill: "cook",    actionLabel: "動態便當",   img: "assets/village/buildings/bldg_bbq.png",      imgLv3: "assets/village/buildings/bldg_bbq_lv3.png",      desc: "穩定產出🍖生肉與🦴骨頭，並解鎖【動態剋屬和牛便當】（柴犬外送員送達戰場）" },
     { id: "forge",    cat: "core",  multi: false, canGarrison: true,  prosperity: 26, name: "百煉鍛造坊", ico: "⚒️", w: 2, h: 2, wood: 20, meat: 10, resKey: "iron", rate: 8,  color: "#7f8f9e", lifeSkill: "smith",   actionLabel: "打鐵／神話", img: "assets/village/buildings/bldg_forge.png",    imgLv3: "assets/village/buildings/bldg_forge_lv3.png",    desc: "解鎖神兵鍛造、定向圖紙打造、指定部位鍛造券、升星、神話昇華與重鑄！" },
-    { id: "academy",  cat: "core",  multi: false, canGarrison: true,  prosperity: 26, name: "觀星演武院", ico: "🔭", w: 2, h: 2, wood: 22, meat: 14, resKey: "wood", rate: 7,  color: "#7f5ce6", lifeSkill: "scholar", actionLabel: "培養／天賦", img: "assets/village/buildings/bldg_academy.png",  imgLv3: "assets/village/buildings/bldg_academy_lv3.png",  desc: "解鎖武將特訓升等、4 槽配裝更換與 4 階技能天賦樹研習！" },
-    { id: "barracks", cat: "core",  multi: false, canGarrison: true,  prosperity: 30, name: "護國兵營",   ico: "⛺", w: 3, h: 3, wood: 32, meat: 14, resKey: "iron", rate: 8,  color: "#3d8cc4", lifeSkill: "drill",   actionLabel: "犬兵／誓師", img: "assets/village/buildings/bldg_barracks.png", imgLv3: "assets/village/buildings/bldg_barracks_lv3.png", desc: "解鎖戰場路面犬兵助戰，並可發動【出征誓師】讓下場犬兵速出＋雙倍傷害＋額外擋怪！" },
-    { id: "kennel",   cat: "core",  multi: false, canGarrison: true,  prosperity: 22, name: "豪華狗窩",   ico: "🏠", w: 2, h: 2, wood: 16, meat: 8,  resKey: "meat", rate: 6,  color: "#5ba668", lifeSkill: null,      actionLabel: "梳毛／兌換", img: "assets/village/buildings/bldg_kennel.png",   imgLv3: "assets/village/buildings/bldg_kennel_lv3.png",   desc: "解鎖免費定時【梳毛領毛球＆零食】與毛球換肉鐵／零食！" },
+    { id: "academy",  cat: "core",  multi: false, canGarrison: true,  prosperity: 26, name: "觀星演武院", ico: "🔭", w: 2, h: 2, wood: 22, meat: 14, resKey: "wood", rate: 7,  color: "#7f5ce6", lifeSkill: "scholar", actionLabel: "培養／天賦", img: "assets/village/buildings/bldg_academy.png",  imgLv3: "assets/village/buildings/bldg_academy_lv3.png",  desc: "解鎖武將特訓升等、4 槽配裝更換與 4 階預覽式技能天賦樹研習！" },
+    { id: "barracks", cat: "core",  multi: false, canGarrison: true,  prosperity: 30, name: "護國兵營",   ico: "⛺", w: 3, h: 3, wood: 32, meat: 14, resKey: "iron", rate: 8,  color: "#3d8cc4", lifeSkill: "drill",   actionLabel: "犬兵／誓師", img: "assets/village/buildings/bldg_barracks.png", imgLv3: "assets/village/buildings/bldg_barracks_lv3.png", desc: "解鎖戰場路面犬兵助戰，並可發動【出征誓師】讓下場犬兵速出＋2×傷害＋多擋 1 敵！" },
+    { id: "kennel",   cat: "core",  multi: false, canGarrison: true,  prosperity: 22, name: "木香豪華犬舍", ico: "🏠", w: 2, h: 2, wood: 16, meat: 8,  resKey: "meat", rate: 6,  color: "#5ba668", lifeSkill: null,      actionLabel: "梳毛／兌換", img: "assets/village/buildings/bldg_kennel.png",   imgLv3: "assets/village/buildings/bldg_kennel_lv3.png",   desc: "解鎖免費定時【梳毛領🐾獸皮＆🦴骨頭】與獸皮換生肉／鐵礦／骨頭！" },
 
-    // 🛏️ 民生社區（每棟都有獨家戰略功能，可多蓋排街區＋衝高城市繁榮解鎖戰鬥增益！）
+    // 🛏️ 民生社區（每棟都有獨家戰略功能，可多蓋並衝高繁榮度解鎖永久戰鬥增益！）
     { id: "dorm",     cat: "civic", multi: true,  canGarrison: true,  prosperity: 25, name: "武將宿舍",   ico: "🛏️", w: 2, h: 2, wood: 24, meat: 10, resKey: "wood", rate: 7,  color: "#8f6f46", lifeSkill: null,      actionLabel: "開局魔氣",   img: "assets/village/buildings/bldg_dorm.png",     imgLv3: "assets/village/buildings/bldg_dorm.png",         desc: "每棟讓全軍下場開局自帶 +10% 初始魔氣（最多3棟=+30%）並大幅降低摸魚率！" },
-    { id: "onsen",    cat: "civic", multi: true,  canGarrison: true,  prosperity: 35, name: "犬湯溫泉",   ico: "♨️", w: 3, h: 3, wood: 34, meat: 16, resKey: "fur",  rate: 5,  color: "#3f9c8f", lifeSkill: null,      actionLabel: "溫泉祭1.5×", img: "assets/village/buildings/bldg_onsen.png",    imgLv3: "assets/village/buildings/bldg_onsen.png",        desc: "產毛球、🐾2換🦴3零食，獨享【全村溫泉祭】180秒全村1.5×產出＋全體爆幹勁！" },
-    { id: "market",   cat: "civic", multi: true,  canGarrison: true,  prosperity: 30, name: "犬村市集",   ico: "🏮", w: 2, h: 2, wood: 26, meat: 12, resKey: "iron", rate: 7,  color: "#c96a38", lifeSkill: null,      actionLabel: "商貿／零食", img: "assets/village/buildings/bldg_market.png",  imgLv3: "assets/village/buildings/bldg_market.png",       desc: "解鎖商隊貿易：可用多餘木材換鮮肉/玄鐵（🪵40→🍖20/🔩15）並買叫工零食！" },
+    { id: "onsen",    cat: "civic", multi: true,  canGarrison: true,  prosperity: 35, name: "犬湯溫泉",   ico: "♨️", w: 3, h: 3, wood: 34, meat: 16, resKey: "fur",  rate: 5,  color: "#3f9c8f", lifeSkill: null,      actionLabel: "溫泉祭1.5×", img: "assets/village/buildings/bldg_onsen.png",    imgLv3: "assets/village/buildings/bldg_onsen.png",        desc: "產出🐾獸皮、🐾2換🦴3骨頭，獨享【全村溫泉祭】180秒全村1.5×產出＋全體爆幹勁！" },
+    { id: "market",   cat: "civic", multi: true,  canGarrison: true,  prosperity: 30, name: "犬村市集",   ico: "🏮", w: 2, h: 2, wood: 26, meat: 12, resKey: "iron", rate: 7,  color: "#c96a38", lifeSkill: null,      actionLabel: "商貿／骨頭", img: "assets/village/buildings/bldg_market.png",  imgLv3: "assets/village/buildings/bldg_market.png",       desc: "解鎖商隊貿易：可用多餘木材換生肉／鐵礦（🪵40→🍖20/🔩15）並買叫工🦴骨頭！" },
     { id: "teahouse", cat: "civic", multi: true,  canGarrison: false, prosperity: 20, name: "觀景茶亭",   ico: "🍵", w: 2, h: 2, wood: 18, meat: 6,  resKey: "wood", rate: 5,  color: "#5b8c64", lifeSkill: null,      actionLabel: "品茗／錦囊", img: "assets/village/buildings/bldg_teahouse.png", imgLv3: "assets/village/buildings/bldg_teahouse.png",     desc: "每棟提升戰場擊殺銅錢 +4%（上限+12%）與史詩錦囊機率，還可【品茶悟道】獲錦囊免費重抽！" }
   ];
 
-  // 🛣️ 模擬城市：鋪路與種樹筆刷清單（連續點塗，1格1格規劃你的理想城鎮！）
+  // 🏞️ v0.6.0 手繪山水全景犬村：12 處精準對齊草地的建造地基槽位（無重疊、免鋪格！）
+  const VILLAGE_PLOTS = [
+    { id: "p0",  nx: 0.42, ny: 0.46, tierNeed: 0, scale: 1.16, label: "中上主宅高台", defaultBldg: "hall" },
+    { id: "p1",  nx: 0.21, ny: 0.63, tierNeed: 0, scale: 1.04, label: "橋畔煙火坡",   defaultBldg: "bbq" },
+    { id: "p2",  nx: 0.72, ny: 0.44, tierNeed: 0, scale: 1.05, label: "右上演武坪",   defaultBldg: "academy" },
+    { id: "p3",  nx: 0.76, ny: 0.69, tierNeed: 0, scale: 1.02, label: "東南鍛造坪",   defaultBldg: "forge" },
+    { id: "p4",  nx: 0.62, ny: 0.61, tierNeed: 0, scale: 1.04, label: "中右校場坪",   defaultBldg: "barracks" },
+    { id: "p5",  nx: 0.26, ny: 0.41, tierNeed: 0, scale: 0.96, label: "柳蔭花坪",     defaultBldg: "kennel" },
+    { id: "p6",  nx: 0.85, ny: 0.55, tierNeed: 1, scale: 0.96, label: "東側商貿口",   defaultBldg: "market" },
+    { id: "p7",  nx: 0.12, ny: 0.48, tierNeed: 1, scale: 0.95, label: "西側桃花居",   defaultBldg: "dorm" },
+    { id: "p8",  nx: 0.55, ny: 0.84, tierNeed: 1, scale: 0.95, label: "南坡賞花坪",   defaultBldg: "teahouse" },
+    { id: "p9",  nx: 0.87, ny: 0.41, tierNeed: 2, scale: 0.98, label: "竹林湯泉角",   defaultBldg: "onsen" },
+    { id: "p10", nx: 0.34, ny: 0.74, tierNeed: 2, scale: 0.94, label: "橋頭石徑坪",   defaultBldg: null },
+    { id: "p11", nx: 0.85, ny: 0.80, tierNeed: 2, scale: 0.94, label: "竹石觀景坪",   defaultBldg: null }
+  ];
+
+  // 🐾 沿著全景山水黃土大道與木橋鋪設的漫步路徑節點圖（犬將只走實路，絕不踩水飛山！）
+  const VILLAGE_PATH_NODES = [
+    { id: "n0",  nx: 0.10, ny: 0.88, label: "🌉過木橋",   links: ["n1"] },
+    { id: "n1",  nx: 0.18, ny: 0.82, label: "🎣橋上看溪", links: ["n0", "n2"] },
+    { id: "n2",  nx: 0.28, ny: 0.75, label: "🚶踏青散步", links: ["n1", "n3"] },
+    { id: "n3",  nx: 0.38, ny: 0.69, label: "🌸賞花巡村", links: ["n2", "n4"] },
+    { id: "n4",  nx: 0.45, ny: 0.64, label: "⚔️廣場練武", links: ["n3", "n5", "n8", "n11"] },
+    { id: "n5",  nx: 0.35, ny: 0.57, label: "🍖聞烤肉香", links: ["n4", "n6"] },
+    { id: "n6",  nx: 0.28, ny: 0.50, label: "🌸賞桃花",   links: ["n5", "n7"] },
+    { id: "n7",  nx: 0.24, ny: 0.44, label: "🎋柳下乘涼", links: ["n6"] },
+    { id: "n8",  nx: 0.56, ny: 0.57, label: "🚶逛山寨路", links: ["n4", "n9"] },
+    { id: "n9",  nx: 0.59, ny: 0.49, label: "📜看兵書",   links: ["n8", "n10"] },
+    { id: "n10", nx: 0.51, ny: 0.40, label: "🌊看溪吹風", links: ["n9"] },
+    { id: "n11", nx: 0.55, ny: 0.72, label: "🐕巡邏街口", links: ["n4", "n12"] },
+    { id: "n12", nx: 0.66, ny: 0.79, label: "🍵歇腳乘涼", links: ["n11", "n13"] },
+    { id: "n13", nx: 0.77, ny: 0.88, label: "🎋竹林聽風", links: ["n12"] }
+  ];
+
+  // 🌸 底部建造抽屜第 3 頁「道路與林木」：永久景觀裝潢升級（直接於山水畫布增添動態景緻＋衝繁榮度！）
+  const VILLAGE_DECORS = [
+    { id: "dec_blossom",  ico: "🌸", name: "滿園落櫻桃花", wood: 25, pros: 25, img: "assets/village/tiles/prop_peach_tree.png",    desc: "全村桃花加倍盛開，空中持續飄落柔美粉櫻花瓣！" },
+    { id: "dec_pawpath",  ico: "🐾", name: "青石犬印步道", wood: 30, pros: 30, img: "assets/village/tiles/tile_village_cobble.jpg", desc: "沿黃土主幹道鑲嵌手繪青石板與可愛犬掌印！" },
+    { id: "dec_lanterns", ico: "🏮", name: "古風夜幕燈籠", wood: 35, pros: 35, img: "assets/village/tiles/prop_stone_lantern.png",  desc: "橋頭與十字路口立起暖金石燈籠，傍晚與深夜柔和點亮！" },
+    { id: "dec_bamboo",   ico: "🎋", name: "翠竹錦鯉荷塘", wood: 45, pros: 45, img: "assets/village/tiles/prop_bamboo.png",         desc: "溪水與上遊湖泊綻放水墨荷葉並有錦鯉悠游蕩漾！" },
+    { id: "dec_banners",  ico: "🚩", name: "無雙將旗旌表", wood: 60, pros: 60, img: "assets/village/tiles/prop_pine_tree.png",      desc: "於山寨廣場與橋頭豎立本國帥旗，迎風飄揚氣勢十足！" },
+    { id: "dec_archway",  ico: "⛩️", name: "犬山寨迎賓牌坊", wood: 80, pros: 80, img: "assets/village/buildings/bldg_mansion.png",   desc: "於石橋入口築起氣派古風山門牌坊，全村威望大漲！" }
+  ];
+
+  // 保留舊筆刷表供舊存檔繁榮度相容與自動化驗證參考
   const VILLAGE_BRUSHES = [
     { id: "tile_path",    kind: "tile", val: "path",    ico: "🛣️", name: "青石馬路", wood: 2, pros: 2 },
     { id: "tile_cobble",  kind: "tile", val: "cobble",  ico: "🪨", name: "古韻鵝卵石", wood: 3, pros: 3 },
@@ -740,8 +791,8 @@ window.SHIN_DATA = (function () {
   return {
     version, storageKey, ELEMENTS, ELEM_CYCLE, ELEM_COMBOS, GROUP_BONDS,
     getElemMult, getElemCombo, elemBadgeHtml,
-    FACTIONS, DIFFICULTIES, RARITY_META, BIOMES, LIFE_SKILLS, EQUIP_SLOTS, EQUIP_TEMPLATES, AFFIX_POOL, LAND_TIERS,
-    DEFAULT_SQUADS, getHeroSpecialty, rollRandomDrums, VILLAGE_BRUSHES, PROSPERITY_TIERS,
+    FACTIONS, DIFFICULTIES, RARITY_META, BIOMES, LIFE_SKILLS, EQUIP_SLOTS, EQUIP_TEMPLATES, AFFIX_POOL, RESOURCE_META, LAND_TIERS,
+    DEFAULT_SQUADS, getHeroSpecialty, rollRandomDrums, VILLAGE_PLOTS, VILLAGE_PATH_NODES, VILLAGE_DECORS, VILLAGE_BRUSHES, PROSPERITY_TIERS,
     TARGET_MODES, FACTION_SKILLS, TACTICAL_CARDS, RIFT_AFFIXES,
     heroes, buildings, stages, generateRandomStage, ENCYCLOPEDIA
   };
