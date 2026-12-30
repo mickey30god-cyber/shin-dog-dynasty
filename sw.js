@@ -1,4 +1,4 @@
-const CACHE = "shindog-pwa-v060";
+const CACHE = "shindog-pwa-v070r2";
 const CORE = [
   "./", "./index.html", "./manifest.json?v=0.1.8",
   "./icons/icon-192.png?v=0.1.8", "./icons/icon-512.png?v=0.1.8", "./icons/apple-touch-icon.png?v=0.1.8",
@@ -208,19 +208,20 @@ const CORE = [
   "./assets/story/story_ch6_wuzhang.jpg",
   "./assets/audio/bgm_title.mp3",
   "./assets/audio/bgm_battle.mp3",
-  "./css/style.css?v=0.6.0",
-  "./js/data_terms.js?v=0.6.0",
-  "./js/audio_engine.js?v=0.6.0",
-  "./js/save_manager.js?v=0.6.0",
-  "./js/combat_calc.js?v=0.6.0",
-  "./js/funny_events.js?v=0.6.0",
-  "./js/board_renderer.js?v=0.6.0",
-  "./js/village_engine.js?v=0.6.0",
-  "./js/ui_shell.js?v=0.6.0",
-  "./js/autotest_sim.js?v=0.6.0",
-  "./js/net_multiplayer.js?v=0.6.0",
-  "./js/cloud_admin.js?v=0.6.0",
-  "./js/game.js?v=0.6.0"
+  "./assets/audio/bgm_boss.mp3",
+  "./css/style.css?v=0.7.0r2",
+  "./js/data_terms.js?v=0.7.0",
+  "./js/audio_engine.js?v=0.7.0",
+  "./js/save_manager.js?v=0.7.0",
+  "./js/combat_calc.js?v=0.7.0",
+  "./js/funny_events.js?v=0.7.0",
+  "./js/board_renderer.js?v=0.7.0",
+  "./js/village_engine.js?v=0.7.0",
+  "./js/ui_shell.js?v=0.7.0",
+  "./js/autotest_sim.js?v=0.7.0",
+  "./js/net_multiplayer.js?v=0.7.0",
+  "./js/cloud_admin.js?v=0.7.0",
+  "./js/game.js?v=0.7.0"
 ];
 
 self.addEventListener("install", (e) => {

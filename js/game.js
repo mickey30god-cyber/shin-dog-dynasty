@@ -170,7 +170,167 @@
   function hasBarracks() { return save.buildings.some(b => b.id === "barracks"); }
   const isDrumTile = (board, c, r) => CALC.isDrumTile(board, c, r);
   const isNearDrum = (board, c, r) => CALC.isNearDrum(board, c, r);
+  const getDrumTier = (board, c, r) => CALC.getDrumTier(board, c, r);
   const sortHeroesByRole = (arr) => CALC.sortHeroesByRole(arr);
+
+  function triggerShake(board, mag, dur) {
+    if (!board || save.powerSaver) return;
+    board.shakeMag = Math.max(board.shakeMag || 0, mag || 4);
+    board.shakeT = Math.max(board.shakeT || 0, dur || 0.25);
+  }
+
+  function recordHeroDmg(board, heroId, amt, isKill, isSupportAct) {
+    if (!board || !heroId) return;
+    board.heroDmg = board.heroDmg || {};
+    if (!board.heroDmg[heroId]) board.heroDmg[heroId] = { dmg: 0, kills: 0, supportActs: 0 };
+    if (amt > 0) board.heroDmg[heroId].dmg += amt;
+    if (isKill) board.heroDmg[heroId].kills += 1;
+    if (isSupportAct) board.heroDmg[heroId].supportActs += 1;
+  }
+
+  let cutinTimer = null;
+  function showCutinBanner(title, sub, portraitImg, themeCls) {
+    const el = document.getElementById("cutinBanner");
+    if (!el) return;
+    const imgEl = document.getElementById("cutinImg");
+    const tEl = document.getElementById("cutinTitle");
+    const sEl = document.getElementById("cutinSub");
+    if (imgEl) {
+      if (portraitImg) { imgEl.src = portraitImg; imgEl.style.display = "block"; }
+      else { imgEl.style.display = "none"; }
+    }
+    if (tEl) tEl.textContent = title || "";
+    if (sEl) sEl.textContent = sub || "";
+    el.className = `cutinBanner ${themeCls || "gold"}`;
+    void el.offsetWidth;
+    el.classList.add("show");
+    if (cutinTimer) clearTimeout(cutinTimer);
+    cutinTimer = setTimeout(() => { el.classList.remove("show"); }, 1450);
+  }
+
+  function toggleBattlePause(forceVal) {
+    if (screen !== "march" || battleMode !== "solo") return;
+    playerBoard.paused = (typeof forceVal === "boolean") ? forceVal : !playerBoard.paused;
+    const pb = document.getElementById("battlePauseBanner");
+    if (pb) pb.classList.toggle("hidden", !playerBoard.paused);
+    const btn = document.getElementById("btnBattlePause");
+    if (btn) {
+      btn.textContent = playerBoard.paused ? "▶️" : "⏸️";
+      btn.classList.toggle("paused", !!playerBoard.paused);
+    }
+    AUD.playSfx("ui_click");
+    if (playerBoard.paused) UI.toast("⏸️ 戰局已暫停 — 可安心檢視陣容、調整索敵與規劃佈陣", 2200);
+    renderHudAndDocks(true);
+  }
+
+  function triggerWarDrumBeat() {
+    if (screen !== "march") return;
+    const drums = playerBoard.drumTiles || [];
+    if (!drums.length) { UI.toast("本場尚未生成戰鼓祭壇！"); return; }
+    if ((playerBoard.drumCharge || 0) < 100) {
+      UI.toast(`🥁 戰鼓蓄能中（${Math.floor(playerBoard.drumCharge || 0)}%），開戰後自動充能！`, 1800);
+      return;
+    }
+    playerBoard.drumCharge = 0;
+    playerBoard.drumFlashT = 0.65;
+    playerBoard.hitStopT = 0.065;
+    triggerShake(playerBoard, 7, 0.36);
+    AUD.playSfx("war_drum");
+
+    const st = activeStage();
+    const rMods = CALC.getRunCardMods(playerBoard.runCards);
+    const radius = rMods.drumPowerAdd > 0 ? 3.8 : 3.2;
+    const stunDur = rMods.drumPowerAdd > 0 ? 1.5 : 1.0;
+    const waveNum = Math.max(1, playerBoard.wave || 1);
+    const baseWaveDmg = Math.round((18 + waveNum * 9) * (1 + (rMods.drumPowerAdd || 0)));
+
+    let hitCnt = 0;
+    for (const dk of drums) {
+      const [dc, dr] = dk.split(",").map(Number);
+      playerBoard.vfx.push({ kind: "drum_wave", c2: dc, r2: dr, radius, color: "#ffe066", life: 0.55, maxLife: 0.55 });
+      for (const e of playerBoard.enemies) {
+        if (e.hp <= 0) continue;
+        const [ec, er] = st.path[Math.min(st.path.length - 1, Math.floor(e.pathIdx))];
+        if (Math.hypot(ec - dc, er - dr) <= radius) {
+          hitCnt++;
+          e.stun = Math.max(e.stun || 0, stunDur);
+          e.vulnT = Math.max(e.vulnT || 0, 5.0);
+          if (e.stealthed) { e.stealthed = false; e.stealthTimer = 0; }
+          if (e.shield > 0) {
+            const sCut = Math.min(e.shield, Math.round(baseWaveDmg * 1.4));
+            e.shield -= sCut; e.shieldHit = 1.0;
+          } else {
+            e.hp -= baseWaveDmg; e.hitFlash = 0.18;
+          }
+          playerBoard.fxTexts.push({ cx: ec, cy: er, ox: 0, oy: -20, text: `🥁震暈-${baseWaveDmg}`, color: "#ffe47a", big: true, isCrit: false, life: 1.0 });
+        }
+      }
+    }
+
+    let buffCnt = 0;
+    for (const u of playerBoard.units) {
+      if (u.isSupport) continue;
+      const dtier = getDrumTier(playerBoard, u.c, u.r);
+      if (dtier) {
+        buffCnt++;
+        u.buffTimer = Math.max(u.buffTimer || 0, 6.0);
+        u.buffType = "drumBeat";
+        u.buffSource = "戰鼓沸騰";
+        if (!u.demon) u.rage = Math.min(100, (u.rage || 0) + 20);
+        u.healFlash = 0.45;
+        playerBoard.vfx.push({ kind: "levelup", c2: u.c, r2: u.r, color: "#ffe078", life: 0.42, maxLife: 0.42 });
+      }
+    }
+
+    showCutinBanner("🥁 擊鼓震陣・威震三軍！", `震暈 ${hitCnt} 敵 ${stunDur}s ＋ 易傷5s · ${buffCnt} 位鼓陣名將戰意沸騰！`, "assets/battle/prop_drum_buff.png", "gold");
+    UI.toast(`🥁 擊鼓震陣！震懾 ${hitCnt} 敵軍＋鼓舞 ${buffCnt} 位名將戰意沸騰 6 秒！`, 3000);
+    renderHudAndDocks(true);
+  }
+
+  function buildMvpRankingHtml(board) {
+    const dmgMap = (board && board.heroDmg) || {};
+    const elapsed = Math.max(1, (board && board.battleElapsed) || 1);
+    const rows = Object.entries(dmgMap).map(([hid, rec]) => {
+      const h = D.heroes.find(x => x.id === hid);
+      return h ? { h, dmg: Math.round(rec.dmg || 0), kills: rec.kills || 0, supportActs: rec.supportActs || 0 } : null;
+    }).filter(Boolean).sort((a, b) => (b.dmg - a.dmg) || (b.supportActs - a.supportActs));
+    if (!rows.length) return `<div class="cardPanel" style="text-align:center;color:#d6ccb5">尚無本場戰鬥傷害紀錄，開打第 1 波後即可查看即時 DPS！</div>`;
+    const totalDmg = Math.max(1, rows.reduce((s, x) => s + x.dmg, 0));
+    const maxDmg = Math.max(1, rows[0].dmg);
+    return `
+      <div class="mvpChartList">
+        ${rows.slice(0, 6).map((row, idx) => {
+          const pct = Math.round((row.dmg * 100) / totalDmg);
+          const barW = row.h.isSupport ? 100 : Math.max(4, Math.round((row.dmg * 100) / maxDmg));
+          const dps = Math.round(row.dmg / elapsed);
+          const rankIco = idx === 0 ? "👑" : (idx === 1 ? "🥈" : (idx === 2 ? "🥉" : `#${idx + 1}`));
+          return `<div class="mvpChartRow">
+            <img class="mvpChartImg" src="${row.h.imgBattle}" alt="${row.h.name}" onerror="this.style.display='none'">
+            <div class="mvpChartBody">
+              <div class="mvpChartHead">
+                <span><b>${rankIco} ${row.h.name}</b> ${D.elemBadgeHtml(row.h.elem)} <small class="mvpRoleTag">${row.h.role}</small></span>
+                <span class="mvpChartVal">${row.h.isSupport ? `🚩支援 ${row.supportActs} 次` : `${row.dmg.toLocaleString()} (${pct}% · ${dps}/s)`}</span>
+              </div>
+              <div class="mvpBarTrack"><div class="mvpBarFill ${row.h.isSupport ? "sup" : (idx === 0 ? "top" : "")}" style="width:${barW}%"></div></div>
+            </div>
+          </div>`;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  function openLiveDpsModal() {
+    AUD.playSfx("paper");
+    const elapsed = Math.floor(playerBoard.battleElapsed || 0);
+    const totalDmg = Math.round(Object.values(playerBoard.heroDmg || {}).reduce((s, x) => s + (x.dmg || 0), 0));
+    UI.openModal("📊 本場即時傷害統計 (DPS)", `
+      <div class="cardPanel" style="display:flex;justify-content:space-between;align-items:center;border-color:#eab955">
+        <span><b>⚔️ 總輸出：${totalDmg.toLocaleString()}</b></span>
+        <span style="color:#d6cbb5">⏱️ 累計作戰 ${elapsed} 秒 · 均秒傷 ${Math.round(totalDmg / Math.max(1, elapsed))}/s</span>
+      </div>
+      ${buildMvpRankingHtml(playerBoard)}
+    `);
+  }
   function maxSquadPick() { return 8; }
   function maxDeployCap() {
     const hall = save.buildings.find(b => b.id === "hall");
@@ -270,7 +430,7 @@
       if (triggerStory && st.introStory && !save.seenStories[st.id + "_intro"]) {
         UI.playStory(st.introStory, () => {
           save.seenStories[st.id + "_intro"] = true; persist();
-          UI.toast("⚔️ 點任意高台招將！相鄰異屬可合成新元素");
+          UI.toast("⚔️ 點任意高台招將！把王牌站上【🥁戰鼓祭壇】吃超強加成！");
           afterStoryOrStart();
         });
       } else {
@@ -579,6 +739,84 @@
     return tags.join("");
   }
 
+  function buildSvgElemWheel(activeElemId) {
+    const nodes = [
+      { id: "fire",    cx: 90,  cy: 26,  ico: "🔥", name: "火", col: "#ff724c" },
+      { id: "ice",     cx: 152, cy: 70,  ico: "❄️", name: "冰", col: "#68e1ff" },
+      { id: "wind",    cx: 128, cy: 142, ico: "🌪️", name: "風", col: "#5beea8" },
+      { id: "earth",   cx: 52,  cy: 142, ico: "🪨", name: "岩", col: "#ebb95c" },
+      { id: "thunder", cx: 28,  cy: 70,  ico: "⚡", name: "雷", col: "#c48aff" }
+    ];
+    const counterNode = nodes.find(n => D.ELEMENTS[n.id] && D.ELEMENTS[n.id].beats === activeElemId);
+    const activeIdx = nodes.findIndex(n => n.id === activeElemId);
+    const counterIdx = counterNode ? nodes.findIndex(n => n.id === counterNode.id) : -1;
+    let arrows = "";
+    for (let i = 0; i < 5; i++) {
+      const a = nodes[i], b = nodes[(i + 1) % 5];
+      const dx = b.cx - a.cx, dy = b.cy - a.cy, len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len, uy = dy / len;
+      const x1 = a.cx + ux * 23, y1 = a.cy + uy * 23;
+      const x2 = b.cx - ux * 25, y2 = b.cy - uy * 25;
+      const isHot = (i === counterIdx);
+      arrows += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${isHot ? "#ffe066" : "rgba(232,205,152,0.42)"}" stroke-width="${isHot ? 3.2 : 1.8}" marker-end="url(#${isHot ? "arrHot" : "arrDim"})"/>`;
+    }
+    const circles = nodes.map((n, idx) => {
+      const isEnemy = idx === activeIdx;
+      const isCounter = idx === counterIdx;
+      const stroke = isCounter ? "#5cf0a8" : (isEnemy ? "#ff5c5c" : n.col);
+      const sw = (isCounter || isEnemy) ? 3.0 : 1.8;
+      const cls = isCounter ? "svgElNode counter" : (isEnemy ? "svgElNode enemy" : "svgElNode");
+      const inn = D.ELEM_INNATAS && D.ELEM_INNATAS[n.id];
+      return `<g class="${cls}"><title>${n.ico}${n.name}（${inn ? inn.name + "：" + inn.desc : ""}）</title>
+        ${(isCounter || isEnemy) ? `<circle cx="${n.cx}" cy="${n.cy}" r="24" fill="none" stroke="${stroke}" stroke-width="2" opacity="0.45"/>` : ""}
+        <circle cx="${n.cx}" cy="${n.cy}" r="19" fill="#1d140e" stroke="${stroke}" stroke-width="${sw}"/>
+        <text x="${n.cx}" y="${n.cy + 4}" text-anchor="middle" font-size="15">${n.ico}</text>
+        <text x="${n.cx}" y="${n.cy + 29}" text-anchor="middle" font-size="10" font-weight="900" fill="${isCounter ? "#8effc8" : (isEnemy ? "#ff9e94" : "#f2e4c8")}">${isCounter ? "推薦" + n.name : (isEnemy ? "敵" + n.name : n.name)}</text>
+      </g>`;
+    }).join("");
+    return `<svg class="elemWheelSvg" viewBox="0 0 180 176" role="img" aria-label="五行相剋環">
+      <defs>
+        <marker id="arrDim" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="rgba(232,205,152,0.55)"/></marker>
+        <marker id="arrHot" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#ffe066"/></marker>
+      </defs>
+      <circle cx="90" cy="92" r="56" fill="rgba(20,12,8,0.35)" stroke="rgba(212,175,98,0.18)" stroke-dasharray="4 4"/>
+      ${arrows}
+      <text x="90" y="90" text-anchor="middle" font-size="10" font-weight="900" fill="#e8cfa0">剋制</text>
+      <text x="90" y="103" text-anchor="middle" font-size="10.5" font-weight="900" fill="#8effc8">1.5×</text>
+      ${circles}
+    </svg>`;
+  }
+
+  function makeEnemyPortraitCards(st, curW) {
+    const nxtW = Math.min(20, curW + (playerBoard.running ? 1 : 0));
+    const wd = st.waves[Math.min(st.waves.length - 1, nxtW - 1)];
+    if (!wd) return "";
+    const cards = [];
+    if (wd.flying) cards.push({ img: "assets/enemies/enemy_crow_fly.png", label: "飛行", tag: "🦇對空", cls: "air" });
+    if ((wd.shield || 0) > 0) cards.push({ img: "assets/enemies/enemy_turtle_shield.png", label: "重盾", tag: "💎碎盾", cls: "shield" });
+    if ((wd.armor || 0) >= 0.40) cards.push({ img: "assets/enemies/enemy_boar_armor.png", label: "鐵甲", tag: "🔮破甲", cls: "armor" });
+    if ((wd.mdef || 0) >= 0.40) cards.push({ img: "assets/enemies/enemy_cat_mres.png", label: "魔抗", tag: "⚔️物理", cls: "mdef" });
+    if (wd.isBoss) cards.push({ img: st.bossImg || "assets/enemies/enemy_boss_bull.png", label: "首領", tag: "👹魔王", cls: "boss" });
+    if (!cards.length) cards.push({ img: "assets/enemies/enemy_rat.png", label: "常規軍", tag: "⚔️清海", cls: "" });
+    // 預告若 20 波即將到來且尚未列入，補一張首領預警卡
+    if (!wd.isBoss && nxtW >= 18) cards.push({ img: st.bossImg || "assets/enemies/enemy_boss_bull.png", label: `W20首領`, tag: "👹預警", cls: "boss" });
+    return `
+      <div class="waveIntelHead">
+        <span>${playerBoard.running ? `下波 W${nxtW}` : `本波 W${nxtW}`}</span>
+        ${D.elemBadgeHtml(wd.elem)}
+      </div>
+      <div class="enemyWarnCards">
+        ${cards.slice(0, 3).map(c => `
+          <div class="enemyWarnCard ${c.cls}">
+            <img src="${c.img}" alt="${c.label}" onerror="this.style.display='none'">
+            <div class="ewLabel">${c.label}</div>
+            <div class="ewTag">${c.tag}</div>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }
+
   function renderElemStrip(st) {
     const curW = Math.max(1, playerBoard.wave || 1);
     const curDef = st.waves[Math.min(st.waves.length - 1, curW - 1)];
@@ -596,7 +834,6 @@
     if (cycEl) cycEl.innerHTML = ringHtml;
 
     const curThreats = makeWaveThreatBadges(curDef);
-    const nxtThreats = nxtDef && curW < 20 ? makeWaveThreatBadges(nxtDef) : "";
     const defHint = curThreats || (curDef.defTag ? `<span style="color:#ffd078;font-size:9.5px">${curDef.defTag}</span>` : "");
     const bentoPill2 = (playerBoard.activeBentoElem && playerBoard.activeBentoPct > 0)
       ? `<span style="color:#86ffbd;font-size:10px;font-weight:900">🍱剋${D.ELEMENTS[playerBoard.activeBentoElem].ico}+${Math.round(playerBoard.activeBentoPct * 100)}%</span>`
@@ -605,13 +842,12 @@
     if (wb) wb.innerHTML = `${bentoPill2}<span>本</span>${D.elemBadgeHtml(curDef.elem)}${defHint}${nxtDef && curW < 20 ? `<span style="opacity:0.68">下</span>${D.elemBadgeHtml(nxtDef.elem)}${nxtDef.flying ? "🦇" : (nxtDef.shield > 0 ? "💎" : (nxtDef.isBoss ? "👹" : ""))}` : ""}`;
 
     const dRing = document.getElementById("deskElemRing");
-    if (dRing) dRing.innerHTML = ringHtml;
+    if (dRing) dRing.innerHTML = buildSvgElemWheel(curDef.elem);
     const dWave = document.getElementById("deskWaveInfo");
     if (dWave) {
       dWave.innerHTML = `
-        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap"><b>本波 W${curW}：</b>${D.elemBadgeHtml(curDef.elem)} ${curThreats || `<small style="color:#c8bda6">${curDef.defTag || "常規軍勢"}</small>`}</div>
-        ${nxtDef && curW < 20 ? `<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;opacity:0.86"><span>下波 W${curW + 1}：</span>${D.elemBadgeHtml(nxtDef.elem)} ${nxtThreats || `<small style="color:#b8ad96">${nxtDef.defTag || "常規"}</small>`}</div>` : `<div style="color:#ffe084;font-weight:800">🏆 最終決戰波！</div>`}
-        ${bentoPill2 ? `<div>${bentoPill2}</div>` : ""}
+        ${makeEnemyPortraitCards(st, curW)}
+        ${bentoPill2 ? `<div style="margin-top:4px">${bentoPill2}</div>` : ""}
       `;
     }
   }
@@ -649,17 +885,28 @@
     const readyDemonCnt = playerBoard.units.filter(u => !u.isSupport && !u.demon && (u.rage || 0) >= 100).length;
     const fCdCeil = Math.ceil(playerBoard.factionSkillCd || 0);
     const cardCnt = (playerBoard.runCards || []).length;
+    const drumPct = Math.floor(Math.min(100, playerBoard.drumCharge || 0));
     const hudSig = screen === "march"
-      ? `M|${st.id}|${save.faction}|${battleMode}|${playerBoard.wave}|${partnerBoard.wave}|${playerBoard.units.length}|${playerBoard.hp}|${partnerBoard.hp}|${Math.floor(playerBoard.gold)}|${playerBoard.running}|${playerBoard.enemies.length + playerBoard.spawnLeft}|${save.autoWave}|${playerBoard.activeBentoElem}|${save.bentoPendingPct}|${distinctElems}|${readyDemonCnt}|${fCdCeil}|${cardCnt}`
+      ? `M|${st.id}|${save.faction}|${battleMode}|${playerBoard.wave}|${partnerBoard.wave}|${playerBoard.units.length}|${playerBoard.hp}|${partnerBoard.hp}|${Math.floor(playerBoard.gold)}|${playerBoard.running}|${!!playerBoard.paused}|${playerBoard.enemies.length + playerBoard.spawnLeft}|${save.autoWave}|${playerBoard.activeBentoElem}|${save.bentoPendingPct}|${distinctElems}|${readyDemonCnt}|${fCdCeil}|${cardCnt}|${drumPct}`
       : `V|${ph.label}|${Math.floor(save.res.wood)}|${Math.floor(save.res.meat)}|${Math.floor(save.res.iron)}|${Math.floor(save.res.fur || 0)}|${Math.floor(save.res.snacks || 0)}|${save.buildings.length}|${(save.villageDecors || []).length}|${Math.ceil(save.villageOnsenBoost || 0)}|${save.buildings.reduce((s, b) => s + Math.floor(b.pending || 0), 0)}`;
 
     if (force || hudSig !== lastHudSig) {
       lastHudSig = hudSig;
       const topInfo = document.getElementById("topLeftInfo");
       const vResRow = document.getElementById("villageResRow");
+      const pauseBtn = document.getElementById("btnBattlePause");
+      const dpsBtn = document.getElementById("btnLiveDps");
+      if (pauseBtn) {
+        pauseBtn.classList.toggle("hidden", screen !== "march" || battleMode !== "solo");
+        pauseBtn.textContent = playerBoard.paused ? "▶️" : "⏸️";
+        pauseBtn.classList.toggle("paused", !!playerBoard.paused);
+      }
+      if (dpsBtn) dpsBtn.classList.toggle("hidden", screen !== "march");
+
       if (screen === "march") {
         topInfo.innerHTML = `
-          <span class="statPill">W${playerBoard.wave}/20</span>
+          <span class="battleStageTag">${st.shortName || st.name}</span>
+          <span class="statPill wave">W${playerBoard.wave}/20</span>
           <span class="statPill">👥${playerBoard.units.length}/${maxDeployCap()}</span>
           <span class="statPill hp">❤️${playerBoard.hp}</span>
           <span class="statPill gold">💰${Math.floor(playerBoard.gold)}</span>
@@ -678,7 +925,7 @@
         document.getElementById("playerBadgeStat").textContent = `W${playerBoard.wave} · ❤️${hpCapTxt} · ${playerBoard.units.length}將`;
         document.getElementById("partnerBadgeStat").textContent = `W${partnerBoard.wave} · ❤️${partnerBoard.hp} · ${partnerBoard.units.length}將`;
 
-        // v0.5.0：三國勢力主公技、一鍵全軍魔化、軍師錦囊檢視
+        // v0.7.0：三國勢力主公技、王牌戰鼓擊鼓震陣、一鍵全軍魔化、軍師錦囊檢視
         const facId = save.faction || "shu";
         const fSkill = (D.FACTION_SKILLS && D.FACTION_SKILLS[facId]) || { id: "shu", ico: "🍑", name: "桃園結義", cost: 35, cd: 45 };
         const cMods = CALC.getRunCardMods(playerBoard.runCards);
@@ -693,13 +940,22 @@
           btn.classList.toggle("wei", facId === "wei");
           btn.classList.toggle("wu", facId === "wu");
           btn.classList.toggle("cd", !skReady);
-          btn.title = fSkill.desc || "";
+          btn.title = `${fSkill.desc || ""}（快捷鍵 Q）`;
+        }
+        const drumReadyNow = drumPct >= 100 && (playerBoard.drumTiles || []).length > 0;
+        for (const id of ["btnWarDrum", "btnDeskWarDrum"]) {
+          const btn = document.getElementById(id);
+          if (!btn) continue;
+          btn.classList.toggle("ready", drumReadyNow);
+          btn.classList.toggle("cd", !drumReadyNow);
+          btn.textContent = drumReadyNow ? "🥁 擊鼓震陣!" : `🥁 戰鼓 ${drumPct}%`;
+          btn.title = "戰鼓蓄滿100%即可敲響：大範圍震暈1秒＋破隱＋5秒易傷＋鼓陣友軍戰意沸騰！（快捷鍵 D）";
         }
         for (const id of ["btnAllDemon", "btnDeskAllDemon"]) {
           const btn = document.getElementById(id);
           if (!btn) continue;
           btn.classList.toggle("hidden", readyDemonCnt <= 0);
-          btn.textContent = `🩸 一鍵魔化 (${readyDemonCnt})`;
+          btn.textContent = `🩸 全軍魔化 (${readyDemonCnt})`;
         }
         const rcBtn = document.getElementById("btnRunCardsView");
         if (rcBtn) {
@@ -741,8 +997,8 @@
       refreshLiveAffordance();
     }
 
-    // 底部羈絆與合成即時條（同步至桌機左側欄）
-    const bSig = `${distinctElems}|${playerBoard.activeCombos.map(c => c.id).join(",")}|${playerBoard.activeBonds.map(b => b.label).join(",")}|${(playerBoard.runCards || []).join(",")}`;
+    // 底部羈絆與錦囊即時條（同步至桌機左側欄）
+    const bSig = `${distinctElems}|${playerBoard.activeBonds.map(b => b.label).join(",")}|${(playerBoard.runCards || []).join(",")}`;
     if (force || bSig !== lastBondSig) {
       lastBondSig = bSig;
       const strip = document.getElementById("bondLiveStrip");
@@ -750,8 +1006,7 @@
       if (distinctElems >= 5) chips.push(`<span class="bondChip tiger">🌈五行齊聚+20%</span>`);
       else if (distinctElems >= 3) chips.push(`<span class="bondChip">🌈三行共鳴+10%</span>`);
       playerBoard.activeBonds.forEach(b => chips.push(`<span class="bondChip ${b.css}">${b.ico}${b.label}</span>`));
-      playerBoard.activeCombos.forEach(c => chips.push(`<span class="bondChip combo">${c.ico}${c.name}</span>`));
-      strip.innerHTML = chips.length ? chips.join("") : `<span class="bondHint">點空高台招將（主公也在高台・相鄰異屬合成新元素！）</span>`;
+      strip.innerHTML = chips.length ? chips.join("") : `<span class="bondHint">點空高台招將 · 把王牌放【🥁戰鼓祭壇】吃超強加成！</span>`;
 
       const dBond = document.getElementById("deskBondList");
       if (dBond) {
@@ -759,7 +1014,7 @@
           const cd = (D.TACTICAL_CARDS || []).find(x => x.id === cid);
           return cd ? `<span class="bondChip tiger" title="${cd.desc}">${cd.ico}${cd.name}</span>` : "";
         }).filter(Boolean);
-        dBond.innerHTML = [...chips, ...cardChips].join("") || `<span class="bondHint">相鄰異屬可合成新元素，W5/W10/W15 抽軍師錦囊！</span>`;
+        dBond.innerHTML = [...chips, ...cardChips].join("") || `<span class="bondHint">湊三國群體羈絆、搶佔【🥁戰鼓祭壇】，W5/W10/W15 抽錦囊！</span>`;
       }
     }
 
@@ -797,7 +1052,11 @@
       u.demon = true; u.rage = 0; u.demonTimer = dur;
       playerBoard.vfx.push({ kind: "demonBurst", c2: u.c, r2: u.r, color: "#ff2e63", life: 0.50, maxLife: 0.50 });
     }
+    const leadH = D.heroes.find(x => x.id === readyUnits[0].heroId);
+    playerBoard.hitStopT = 0.07;
+    triggerShake(playerBoard, 7, 0.34);
     AUD.playSfx("demon");
+    showCutinBanner("🩸 全軍魔化・修羅覺醒！", `${readyUnits.length} 位名將同步覺醒 ${dur} 秒（傷 1.45× · 速 1.28×）！`, leadH ? (leadH.imgDemon || leadH.imgBattle) : "", "crimson");
     UI.toast(`🩸 一鍵全軍魔化！${readyUnits.length} 位名將同步覺醒 ${dur} 秒！`, 3400);
     if (selUnitUid) {
       const selU = playerBoard.units.find(x => x.uid === selUnitUid);
@@ -825,7 +1084,11 @@
     }
     playerBoard.gold -= skCost;
     playerBoard.factionSkillCd = skCd;
+    playerBoard.hitStopT = 0.07;
+    triggerShake(playerBoard, 6, 0.30);
     const st = activeStage();
+    const facDef = D.FACTIONS && D.FACTIONS[facId];
+    const leadHero = D.heroes.find(x => x.id === (facDef && facDef.leader)) || D.heroes[0];
 
     if (facId === "shu") {
       for (const u of playerBoard.units) {
@@ -838,6 +1101,7 @@
         playerBoard.vfx.push({ kind: "levelup", c2: u.c, r2: u.r, color: "#6ef2b4", life: 0.45, maxLife: 0.45 });
       }
       AUD.playSfx("demon");
+      showCutinBanner("🍑 主公絕策・桃園結義！", "全軍 6 秒攻速 +30% · 立刻補充 +25 魔氣！", leadHero.imgBattle, "jade");
       UI.toast(`🍑 【桃園結義】發動！全軍 6 秒 +30% 攻速並立刻 +25 魔氣！`, 3400);
     } else if (facId === "wei") {
       for (const e of playerBoard.enemies) {
@@ -847,6 +1111,7 @@
         playerBoard.vfx.push({ kind: "magic_ice", c2: ec, r2: er, color: "#78d8ff", life: 0.36, maxLife: 0.36 });
       }
       AUD.playSfx("shatter");
+      showCutinBanner("❄️ 主公絕策・寒冰封路！", "全場敵軍冰封定身 2.2 秒 ＋ 易傷 5 秒！", leadHero.imgBattle, "ice");
       UI.toast(`❄️ 【寒冰封路】發動！全場敵軍定身 2.2 秒＋易傷 5 秒！`, 3400);
     } else {
       for (const e of playerBoard.enemies) {
@@ -864,6 +1129,7 @@
         playerBoard.fxTexts.push({ cx: ec, cy: er, ox: 0, oy: -18, text: `🔥-${hpCut}`, color: "#ff9b54", big: true, isCrit: false, life: 0.9 });
       }
       AUD.playSfx("demon");
+      showCutinBanner("🔥 主公絕策・赤壁連營！", "全場敵軍削半盾、灼傷 15% 血並持續燃燒 6 秒！", leadHero.imgBattle, "crimson");
       UI.toast(`🔥 【赤壁連營】發動！全場敵軍破半盾、削血 15% 並持續灼燒 6 秒！`, 3400);
     }
     renderHudAndDocks(true);
@@ -966,7 +1232,6 @@
     const modeIds = h.isRangedPhys ? ["farthest", "first", "strongest", "flying"] : ["first", "strongest", "shield", "flying"];
     const modeDefs = modeIds.map(id => (D.TARGET_MODES || []).find(m => m.id === id)).filter(Boolean);
 
-    const cbs = (playerBoard.unitComboMap && playerBoard.unitComboMap.get(existing.uid)) || [];
     const bm = (playerBoard.unitBondMap && playerBoard.unitBondMap.get(existing.uid)) || { names: [] };
     const supUnits = playerBoard.units.filter(x => x.isSupport);
     const supPct = Math.round((playerBoard.supAuraPct != null ? playerBoard.supAuraPct : supUnits.reduce((acc, s) => acc + getHeroFullStats(s.heroId, s.lv).supAura, 0)) * 100);
@@ -974,20 +1239,24 @@
     const supTagHtml = (!h.isSupport && !existing.demon && supPct > 0)
       ? [`<span class="bondChip tiger">👑${supNames}光環 +${supPct}%攻</span>`]
       : [];
-    const buffDesc = existing.buffType === "shuSkill"
-      ? "+30%攻速"
-      : (existing.buffType === "huatuo"
-        ? "+25%速/+25%暴傷"
-        : (existing.buffType === "rally" ? "+25%速/+15%暴" : (existing.buffType === "caocao" ? "+20%速/+12%暴" : "+20%速/+10%暴")));
+    const buffDesc = existing.buffType === "drumBeat"
+      ? "+30%速/+20%暴"
+      : (existing.buffType === "shuSkill"
+        ? "+30%攻速"
+        : (existing.buffType === "huatuo"
+          ? "+25%速/+25%暴傷"
+          : (existing.buffType === "rally" ? "+25%速/+15%暴" : (existing.buffType === "caocao" ? "+20%速/+12%暴" : "+20%速/+10%暴"))));
     const bentoTagHtml = (!h.isSupport && (existing.buffTimer || 0) > 0)
       ? [`<span class="bondChip combo">🍱${existing.buffSource || "輔助激勵"} ${buffDesc} (${existing.buffTimer.toFixed(1)}s)</span>`]
       : [];
+    const drumTierNow = getDrumTier(playerBoard, existing.c, existing.r);
+    const windStackTag = ((existing.windStacks || 0) > 0) ? [`<span class="bondChip">🌪️順風×${existing.windStacks} (+${existing.windStacks * 4}%速)</span>`] : [];
     const extraTags = [
       ...supTagHtml,
       ...bentoTagHtml,
-      ...(isNearDrum(playerBoard, existing.c, existing.r) ? [`<span class="bondChip tiger">🥁戰鼓+30%速/+15%攻</span>`] : []),
-      ...bm.names.map(n => `<span class="bondChip">${n}</span>`),
-      ...cbs.map(c => `<span class="bondChip combo">${c.ico}${c.name}</span>`)
+      ...(drumTierNow ? [`<span class="bondChip tiger">${drumTierNow.label}</span>`] : []),
+      ...windStackTag,
+      ...bm.names.map(n => `<span class="bondChip">${n}</span>`)
     ].join("");
     const statBrief = h.isSupport
       ? `光環+${Math.round(st.supAura * 100)}%攻${st.supAuraCrit > 0 ? `/+${Math.round(st.supAuraCrit * 100)}%暴` : ""}｜派兵${st.supSolCd}s`
@@ -999,15 +1268,20 @@
 
     const cardHtml = `
       <div class="udTopRow">
-        <div class="udMeta">
-          <b style="font-size:14px">${h.name} Lv.${existing.lv}</b>
-          ${D.elemBadgeHtml(h.elem)}
-          <span class="udRolePill">${h.role}・${dmgTag}</span>
-          <span class="udSubStat">${statBrief}</span>
+        <div class="udPortraitWrap">
+          <img class="udPortrait" src="${existing.demon ? (h.imgDemon || h.imgBattle) : h.imgBattle}" alt="${h.name}" onerror="this.style.display='none'">
+          <div class="udMeta">
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+              <b style="font-size:14.5px">${h.name} Lv.${existing.lv}</b>
+              ${D.elemBadgeHtml(h.elem)}
+              <span class="udRolePill">${h.role}・${dmgTag}</span>
+            </div>
+            <span class="udSubStat">${statBrief}</span>
+          </div>
         </div>
         <button class="popClose" id="btnCloseUnitBar" type="button">✕</button>
       </div>
-      <div class="udSpecLine">🎯 ${specTxt}${extraTags ? `<div style="margin-top:3px;display:flex;gap:4px;flex-wrap:wrap">${extraTags}</div>` : ""}</div>
+      <div class="udSpecLine">🎯 ${specTxt}${extraTags ? `<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">${extraTags}</div>` : ""}</div>
       ${!h.isSupport ? `
         <div class="udTargetRow">
           <span class="udTargetLabel">🎯索敵</span>
@@ -1243,18 +1517,19 @@
             targetMode: h.isRangedPhys ? "farthest" : "first",
             isSupport: !!h.isSupport, demon: false, rage: initRage, demonTimer: 0,
             hp: 320, maxHp: 320, ghostHp: 320, healFlash: 0, buffTimer: 0, frostT: 0,
+            atkCount: 0, windStacks: 0, windDecayT: 0,
             cdTimer: 0.15, solCd: h.isSupport ? 10 : (playerBoard.barracksVow ? 9 : 14), atkAnim: 0, atkDirX: 0, atkDirY: 0,
             facingLeft: false, spawnAnim: 1.0, dmgDealt: 0, soldier: null
           });
           recomputeBoardSynergies(playerBoard);
-          const linksNow = playerBoard.comboLinks.filter(l => (l.c1 === c && l.r1 === r) || (l.c2 === c && l.r2 === r));
-          if (linksNow.length) {
-            const cb = linksNow[0].combo;
-            UI.toast(`✨ 合成新元素【${cb.ico}${cb.name}】！${cb.desc}`);
+          const dTier = getDrumTier(playerBoard, c, r);
+          if (dTier && dTier.tier === "center") {
+            AUD.playSfx("war_drum");
+            UI.toast(`🥁 【${h.fullName}】登上戰鼓祭壇！成為擂鼓主將（+35%攻 / +45%速 / +50%魔氣）！`, 3400);
           } else if (snackRage > 0) {
             UI.toast(`🔥 ${h.fullName} 帶著爆幹勁出征（開局魔氣 ${initRage}%）！`);
           } else {
-            UI.toast(`部署 ${h.fullName}${initRage > 0 ? `（🛏️宿舍開局魔氣 ${initRage}%）` : ""}！`);
+            UI.toast(`部署 ${h.fullName}${dTier ? "（🥁吃滿鄰鼓光環！）" : ""}${initRage > 0 ? `（🛏️宿舍開局魔氣 ${initRage}%）` : ""}！`);
           }
           clearSelection(); renderHudAndDocks(true);
         });
@@ -1271,12 +1546,12 @@
     }
   }
 
-  // ==================== 20 波戰鬥引擎（不關閉點將視窗、物魔雙防、遠距距離縮放、元素合成、群體羈絆、全程後勤與外送員） ====================
+  // ==================== 20 波戰鬥引擎（7職業×5元素固有、戰鼓祭壇、魔王蓄力預警、物魔雙防、群體羈絆、全程後勤與外送員） ====================
   function launchNextWave(fromRemote, forcedWave) {
     const st = activeStage();
     const isRemote = fromRemote === true;
+    if (playerBoard.paused) toggleBattlePause(false);
     if (isRemote && Number.isInteger(forcedWave) && forcedWave > playerBoard.wave && forcedWave <= 20) {
-      // 同步強制對齊波次：就算手上還剩幾隻殘怪也立刻併入新波，確保兩人永遠停在同一波！
       const wDefSync = st.waves[forcedWave - 1];
       playerBoard.wave = forcedWave;
       playerBoard.curWaveDef = wDefSync;
@@ -1296,6 +1571,19 @@
     playerBoard.spawnTimer = 0.35;
     playerBoard.running = true;
     playerBoard.autoNextTimer = 0;
+
+    // v0.7.0：開波戰鼓聲 ＋ W15/W20 無縫淡接魔王決戰配樂 ＋ W20 魔王駕臨緋紅捲軸！
+    if (playerBoard.wave === 20 || wDef.isBoss) {
+      AUD.playBgm("boss");
+      AUD.playSfx("boss_gong");
+      triggerShake(playerBoard, 8, 0.45);
+      showCutinBanner(`👹 魔王駕臨・${st.bossName || "章節大王"}`, st.bossSkill ? `⚠️ 提防絕技【${st.bossSkill.ico}${st.bossSkill.name}】` : "最終決戰波！全力守住犬村！", st.bossImg || "assets/enemies/enemy_boss_bull.png", "boss");
+    } else if (playerBoard.wave === 15) {
+      AUD.playBgm("boss");
+      AUD.playSfx("wave_drum");
+    } else {
+      AUD.playSfx("wave_drum");
+    }
 
     // 若玩家在烤坊預訂了動態剋屬便當，第 5 波起或一旦漏怪自動由 🛵柴犬外送員飆車送達！
     if (save.bentoPendingPct > 0 && !playerBoard.bentoDelivered && (playerBoard.wave >= 4 || playerBoard.hp < 20)) {
@@ -1364,7 +1652,22 @@
   }
 
   function stepBoard(board, stage, dt, isPlayer) {
+    if (board.shakeT > 0) board.shakeT = Math.max(0, board.shakeT - dt);
+    if (board.drumFlashT > 0) board.drumFlashT = Math.max(0, board.drumFlashT - dt);
+    if (isPlayer && board.paused) return;
+    if (board.hitStopT > 0) {
+      board.hitStopT = Math.max(0, board.hitStopT - dt);
+      return;
+    }
+    if (board.running) board.battleElapsed = (board.battleElapsed || 0) + dt;
     if (board.factionSkillCd > 0) board.factionSkillCd = Math.max(0, board.factionSkillCd - dt);
+    const rModsEarly = isPlayer ? CALC.getRunCardMods(board.runCards) : CALC.getRunCardMods([]);
+    if (isPlayer && board.running && (board.drumTiles || []).length && (board.drumCharge || 0) < 100) {
+      const hasDrummer = board.units.some(u => isDrumTile(board, u.c, u.r));
+      const rate = 6.2 * (hasDrummer ? 1.25 : 1.0) * (1 + (rModsEarly.drumChargeMul || 0));
+      board.drumCharge = Math.min(100, (board.drumCharge || 0) + rate * dt);
+    }
+
     const isCoopGuest = battleMode === "coop" && NET && NET.isOnline() && !NET.getState().isHost;
     if (isPlayer && !isCoopGuest && !board.running && !board.pendingCardPick && save.autoWave && board.wave > 0 && board.wave < 20 && board.hp > 0) {
       board.autoNextTimer += dt;
@@ -1389,7 +1692,9 @@
           stealthed: false, stealthTimer: 0,
           goldVal: isTrueBossUnit ? wd.goldPerKill : (wd.isBoss ? 6 : wd.goldPerKill),
           isPvpSent: false, hitFlash: 0, hitShake: 0, shieldHit: 0, stun: 0, slowT: 0, vulnT: 0, shredT: 0,
-          burnT: 0, burnDps: 0, burnAcc: 0
+          burnT: 0, burnDps: 0, burnAcc: 0, burnStacks: 0, burnSrc: null,
+          frostStacks: 0, frostT: 0, rockShredT: 0, rockShredVal: 0, hawkVulnT: 0,
+          telegraphT: 0, pendingBossSkill: null, lastHitHeroId: null
         });
         board.spawnLeft--;
       }
@@ -1477,6 +1782,7 @@
           s.pathIdx -= dt * (supSt.supSolSpd || 2.15);
           if (s.actCd <= 0) {
             s.actCd = 1.65; s.actAnim = 1;
+            recordHeroDmg(board, u.heroId, 0, false, true);
             const lvScale = 1 + (u.lv - 1) * 0.22;
             const bDur = supSt.supBuffDur || 6.0;
             if (u.heroId === "liubei") {
@@ -1555,28 +1861,28 @@
       }
 
       if (u.isSupport) continue;
+      if ((u.windDecayT || 0) > 0) {
+        u.windDecayT = Math.max(0, u.windDecayT - dt);
+        if (u.windDecayT <= 0) u.windStacks = 0;
+      }
       u.cdTimer -= dt;
       if (u.cdTimer <= 0 && board.enemies.length) {
         const h = D.heroes.find(x => x.id === u.heroId);
         const st = isPlayer ? getHeroFullStats(u.heroId, u.lv) : { totalAtk: h.atk + (u.lv - 1) * (h.lvAtkStep || 2), realCd: h.cd, crit: h.crit, critDmg: h.critDmg, elemBonus: 0, shieldBonus: 0, bossBonus: 0, demonDmg: 0, targets: h.targets };
         const bm = (board.unitBondMap && board.unitBondMap.get(u.uid)) || { dmg: 0, spd: 0, crit: 0, mpen: 0, goldBonus: 0, rageAdd: 0 };
-        const cbs = (board.unitComboMap && board.unitComboMap.get(u.uid)) || [];
-        const cbSpd = cbs.reduce((acc, c) => acc + (c.spdBonus || 0), 0);
-        const cbCap = 0.45 + (rMods.comboCapAdd || 0);
-        const cbDmg = Math.min(cbCap, cbs.reduce((acc, c) => acc + (c.dmgMul || 0), 0) + (cbs.length ? (rMods.comboDmgAdd || 0) : 0));
-        const cbShield = cbs.reduce((acc, c) => acc + (c.shieldMul || 0), 0);
-        const cbArmPen = cbs.reduce((acc, c) => acc + (c.armorPen || 0), 0);
-        const cbCritDmg = cbs.reduce((acc, c) => acc + (c.critDmg || 0), 0);
-        const cbRage = cbs.reduce((acc, c) => acc + (c.rageAdd || 0), 0);
-        const hasSplashCombo = cbs.some(c => c.splash);
-        const onDrum = isNearDrum(board, u.c, u.r);
-        const activeBuffSpd = u.buffTimer > 0 ? (u.buffType === "shuSkill" ? 0.30 : ((u.buffType === "huatuo" || u.buffType === "rally") ? 0.25 : 0.20)) : 0;
-        const activeBuffCrit = u.buffTimer > 0 ? (u.buffType === "rally" ? 0.15 : (u.buffType === "caocao" ? 0.12 : (u.buffType === "huatuo" ? 0.05 : (u.buffType === "shuSkill" ? 0.05 : 0.10)))) : 0;
+        const drumTier = getDrumTier(board, u.c, u.r);
+        const onDrum = !!drumTier;
+        const activeBuffSpd = u.buffTimer > 0 ? ((u.buffType === "shuSkill" || u.buffType === "drumBeat") ? 0.30 : ((u.buffType === "huatuo" || u.buffType === "rally") ? 0.25 : 0.20)) : 0;
+        const activeBuffCrit = u.buffTimer > 0 ? (u.buffType === "drumBeat" ? 0.20 : (u.buffType === "rally" ? 0.15 : (u.buffType === "caocao" ? 0.12 : (u.buffType === "huatuo" ? 0.05 : (u.buffType === "shuSkill" ? 0.05 : 0.10))))) : 0;
         const activeBuffCritDmg = (u.buffTimer > 0 && u.buffType === "huatuo") ? 0.25 : 0;
         const groomSpd = (isPlayer && board.wave <= (board.groomSpdWaves || 0)) ? 0.12 : 0;
         const frostPenalty = (u.frostT || 0) > 0 ? -0.35 : 0;
-        const buffSpd = Math.max(-0.35, activeBuffSpd + (onDrum ? 0.30 : 0) + (rMods.spdAll || 0) + groomSpd + frostPenalty);
-        const drumAtkMul = onDrum ? 1.15 : 1.0;
+        const mageBoost = (h.role === "法師" || h.dmgType === "magic") ? 1.40 : 1.0;
+        const windSpdBonus = h.elem === "wind" ? Math.min(0.20 * mageBoost, (u.windStacks || 0) * 0.04 * mageBoost) : 0;
+        const buffSpd = Math.max(-0.35, activeBuffSpd + (drumTier ? drumTier.spd : 0) + windSpdBonus + (rMods.spdAll || 0) + groomSpd + frostPenalty);
+        const drumAtkMul = drumTier ? (1 + drumTier.atk) : 1.0;
+        const drumCritAdd = drumTier ? drumTier.crit : 0;
+        const drumRageMul = drumTier ? drumTier.rage : 0;
 
         const inRng = board.enemies.filter(e => {
           const [ec, er] = stage.path[Math.min(stage.path.length - 1, Math.floor(e.pathIdx))];
@@ -1587,9 +1893,15 @@
         });
         if (inRng.length) {
           const riftRageAdd = (stage.riftAffixes && stage.riftAffixes.some(a => a.id === "double_rage")) ? 0.50 : 0;
-          u.cdTimer = Math.max(0.26, st.realCd / Math.max(0.55, 1 + bm.spd + cbSpd + buffSpd)) / (u.demon ? 1.28 : 1);
+          u.cdTimer = Math.max(0.24, st.realCd / Math.max(0.55, 1 + bm.spd + buffSpd)) / (u.demon ? 1.28 : 1);
           u.atkAnim = 1;
-          if (!u.demon) u.rage = Math.min(100, (u.rage || 0) + Math.round((10 + bm.rageAdd + cbRage) * (1 + (rMods.rageMul || 0) + riftRageAdd)));
+          u.atkCount = (u.atkCount || 0) + 1;
+          // 🌪️ 風元素固有【順風連擊】：每次普攻疊加順風（最多5層，攻速最高+20%）
+          if (h.elem === "wind") {
+            u.windStacks = Math.min(5, (u.windStacks || 0) + 1);
+            u.windDecayT = 3.0 * mageBoost;
+          }
+          if (!u.demon) u.rage = Math.min(100, (u.rage || 0) + Math.round((10 + bm.rageAdd) * (1 + drumRageMul + (rMods.rageMul || 0) + riftRageAdd)));
           const cnt = Math.max(1, st.targets + (u.demon && h.role === "群攻" ? 2 : (u.demon && h.isBossHero ? 1 : 0)));
           const list = CALC.sortTargetsByMode(inRng, u, h, stage).slice(0, cnt);
 
@@ -1599,9 +1911,16 @@
             const dx0 = fc0 - u.c, dy0 = fr0 - u.r, len0 = Math.hypot(dx0, dy0) || 1;
             u.atkDirX = dx0 / len0; u.atkDirY = dy0 / len0;
             if (Math.abs(dx0) > 0.15) u.facingLeft = dx0 < 0;
+            if (isPlayer) {
+              if (h.isRangedPhys) AUD.playSfx("bow");
+              else if (h.dmgType === "magic") AUD.playSfx(h.elem || "fire");
+              else AUD.playSfx("slash");
+            }
           }
 
           const prosCritAdd = isPlayer ? (computeVillageProsperity().tier.critAdd || 0) : 0;
+          const isCleaveProc = (h.role === "群攻" && (u.atkCount % 4 === 0));
+
           for (const e of list) {
             const [ec, er] = stage.path[Math.min(stage.path.length - 1, Math.floor(e.pathIdx))];
             const dist = Math.hypot(ec - u.c, er - u.r);
@@ -1616,28 +1935,70 @@
             const elemExtra = em.state === "strong" ? (1 + st.elemBonus + synElemExtra + (rMods.elemStrongAdd || 0)) : 1;
             const flyMul = e.flying ? ((h.role === "對空" ? 1.75 : (h.dmgType === "magic" ? 1.05 : 0.72)) + (rMods.airDmgAdd || 0)) : 1.0;
             const bossMul = (e.isBoss || e.isElite) ? (1 + st.bossBonus + (rMods.bossMulAdd || 0)) : 1.0;
-            const critChance = Math.min(0.92, st.crit + bm.crit + (u.demon ? 0 : supportCritAura) + activeBuffCrit + (u.demon ? 0.12 : 0) + (rMods.critAll || 0) + prosCritAdd);
+            const critChance = Math.min(0.92, st.crit + bm.crit + drumCritAdd + (u.demon ? 0 : supportCritAura) + activeBuffCrit + (u.demon ? 0.12 : 0) + (rMods.critAll || 0) + prosCritAdd);
             const crit = Math.random() < critChance;
             const demonMul = u.demon ? (1.45 + st.demonDmg + (rMods.demonDmgAdd || 0)) : 1.0;
             const effAura = u.demon ? synMul : (supportAura * synMul);
             const inMudTgt = !e.flying && !!(stage.special && stage.special.mud && stage.special.mud.includes(`${ec},${er}`));
-            const vulnMul = (e.vulnT > 0 ? 1.25 : 1.0) * (inMudTgt ? 1.18 : 1.0);
+            // 控場【鎮壓易傷】：暈眩中敵軍承受全隊傷害 +20%！對空【鷹眼標記】：+15% 易傷！
+            const stunVulnMul = (e.stun > 0) ? 1.20 : 1.0;
+            const hawkVulnMul = (e.hawkVulnT > 0) ? 1.15 : 1.0;
+            const vulnMul = (e.vulnT > 0 ? 1.25 : 1.0) * (inMudTgt ? 1.18 : 1.0) * stunVulnMul * hawkVulnMul;
             const cardAtkMul = 1 + (rMods.atkPctAll || 0);
+            // 破甲【殘血斬殺】：對生命 < 30% 目標傷害 +35%
+            const isExecute = (h.role === "破甲" && e.shield <= 0 && e.hp > 0 && (e.hp / Math.max(1, e.maxHp)) < 0.30);
+            const execMul = isExecute ? 1.35 : 1.0;
 
-            const raw = st.totalAtk * cardAtkMul * drumAtkMul * effAura * (1 + bm.dmg + cbDmg) * bentoMul * distMul * em.mult * elemExtra * flyMul * bossMul * demonMul * vulnMul * (crit ? (st.critDmg + cbCritDmg + activeBuffCritDmg + (rMods.critDmgAll || 0)) : 1);
+            const raw = st.totalAtk * cardAtkMul * drumAtkMul * effAura * (1 + bm.dmg) * bentoMul * distMul * em.mult * elemExtra * flyMul * bossMul * demonMul * vulnMul * execMul * (crit ? (st.critDmg + activeBuffCritDmg + (rMods.critDmgAll || 0)) : 1);
 
-            if (cbs.length) {
-              for (const cb of cbs) {
-                if (cb.slow) {
-                  e.slowT = Math.max(e.slowT, 2.5);
-                  e.slowVal = Math.max(e.slowVal || 0, cb.slow);
-                }
-                if (cb.defShred) e.shredT = Math.max(e.shredT || 0, 3.5);
-                if (cb.stunAdd && Math.random() < cb.stunAdd) e.stun = Math.max(e.stun, 0.55);
+            // 對空職業【鷹眼標記】：普攻標記目標 3.5 秒 +15% 易傷
+            if (h.role === "對空") e.hawkVulnT = Math.max(e.hawkVulnT || 0, 3.5);
+
+            // 🪨 岩元素固有【震甲破防】：3s 削弱 12% 雙防（法師強化至 17% / 4.2s）
+            if (h.elem === "earth") {
+              e.rockShredT = Math.max(e.rockShredT || 0, 3.0 * mageBoost);
+              e.rockShredVal = Math.max(e.rockShredVal || 0, 0.12 * (mageBoost > 1 ? 1.40 : 1.0));
+            }
+            // ❄️ 冰元素固有【寒霜碎冰】：2.5s -18% 緩速，疊滿 4 層觸發【碎冰爆裂】真傷！
+            if (h.elem === "ice") {
+              e.slowT = Math.max(e.slowT || 0, 2.5 * mageBoost);
+              e.slowVal = Math.max(e.slowVal || 0, Math.min(0.32, 0.18 * (mageBoost > 1 ? 1.25 : 1.0)));
+              e.frostT = 4.0 * mageBoost;
+              e.frostStacks = (e.frostStacks || 0) + 1;
+              if (e.frostStacks >= 4) {
+                e.frostStacks = 0;
+                const shBurst = Math.max(2, Math.round(raw * 1.15 * (mageBoost > 1 ? 1.25 : 1.0)));
+                e.hp -= shBurst; e.hitFlash = 0.18; e.lastHitHeroId = u.heroId;
+                u.dmgDealt = (u.dmgDealt || 0) + shBurst;
+                recordHeroDmg(board, u.heroId, shBurst, false, false);
+                if (isPlayer) AUD.playSfx("shatter");
+                board.vfx.push({ kind: "frost_shatter", c2: ec, r2: er, color: "#78f2ff", life: 0.36, maxLife: 0.36, seed: Math.random() * 6 });
+                board.fxTexts.push({ cx: ec, cy: er, ox: 0, oy: -26, text: `❄️碎冰-${shBurst}!`, color: "#7cf4ff", big: true, isCrit: false, life: 1.15 });
               }
-              const showCb = cbs[Math.floor(Math.random() * cbs.length)];
-              if (Math.random() < 0.35) {
-                board.vfx.push({ kind: "combo", c2: ec, r2: er, color: showCb.color, ico: showCb.ico, life: 0.32, maxLife: 0.32, seed: Math.random() * 10 });
+            }
+            // 🔥 火元素固有【灼燒餘燼】：3s 可疊 3 層灼燒 DoT
+            if (h.elem === "fire") {
+              e.burnStacks = Math.min(3, (e.burnStacks || 0) + 1);
+              e.burnT = Math.max(e.burnT || 0, 3.0 * mageBoost);
+              const burnPerSec = Math.max(2, raw * 0.10 * e.burnStacks * (mageBoost > 1 ? 1.35 : 1.0));
+              e.burnDps = Math.max(e.burnDps || 0, burnPerSec);
+              e.burnSrc = u.heroId;
+            }
+            // ⚡ 雷元素固有【連鎖感電】：28% 機率彈跳電擊周圍 1 敵 (45% 傷) ＋ 回 +2 魔氣
+            if (h.elem === "thunder" && Math.random() < (mageBoost > 1 ? 0.38 : 0.28)) {
+              if (!u.demon) u.rage = Math.min(100, (u.rage || 0) + 2);
+              const chainTgt = board.enemies.find(oe => oe !== e && oe.hp > 0 && Math.abs(oe.pathIdx - e.pathIdx) <= 2.4);
+              if (chainTgt) {
+                const [cc2, cr2] = stage.path[Math.min(stage.path.length - 1, Math.floor(chainTgt.pathIdx))];
+                const chainDmg = Math.max(1, Math.round(raw * (mageBoost > 1 ? 0.62 : 0.45)));
+                if (chainTgt.shield > 0) chainTgt.shield = Math.max(0, chainTgt.shield - Math.round(chainDmg * 0.45));
+                else {
+                  chainTgt.hp -= chainDmg; chainTgt.hitFlash = 0.12; chainTgt.lastHitHeroId = u.heroId;
+                  u.dmgDealt = (u.dmgDealt || 0) + chainDmg;
+                  recordHeroDmg(board, u.heroId, chainDmg, false, false);
+                }
+                board.vfx.push({ kind: "lightning", c1: ec, r1: er, c2: cc2, r2: cr2, color: "#d498ff", life: 0.22, maxLife: 0.22, seed: Math.random() * 10 });
+                board.fxTexts.push({ cx: cc2, cy: cr2, ox: 0, oy: -18, text: `⚡感電-${chainDmg}`, color: "#dc9eff", big: false, isCrit: false, life: 0.8 });
               }
             }
 
@@ -1659,61 +2020,101 @@
             }
 
             if (e.shield > 0) {
-              const sMul = (h.role === "碎盾" ? 2.35 : (h.isBossHero ? 0.68 : 0.28)) * (1 + st.shieldBonus + cbShield + (rMods.shieldMulAdd || 0));
+              const sMul = (h.role === "碎盾" ? 2.35 : (h.isBossHero ? 0.68 : 0.28)) * (1 + st.shieldBonus + (rMods.shieldMulAdd || 0));
               const sDmg = Math.max(1, Math.round(raw * sMul));
               e.shield = Math.max(0, e.shield - sDmg);
               e.shieldHit = 1.0;
+              e.lastHitHeroId = u.heroId;
+              u.dmgDealt = (u.dmgDealt || 0) + sDmg;
+              recordHeroDmg(board, u.heroId, sDmg, false, false);
               if (e.shield <= 0) {
                 if (isPlayer) AUD.playSfx("shatter");
                 board.vfx.push({ kind: "shatter", c2: ec, r2: er, color: "#7ef6ff", life: 0.38, maxLife: 0.38, seed: Math.random() * 6 });
-                board.fxTexts.push({ cx: ec, cy: er, ox: 0, oy: -24, text: "💎破盾!", color: "#80f6ff", big: true, isCrit: false, life: 0.7 });
+                // 💎 碎盾職業【破盾震爆】：擊碎護盾瞬間引發周圍 18% 真傷＋0.8s 震暈！
+                if (h.role === "碎盾") {
+                  triggerShake(board, 5, 0.22);
+                  const boomDmg = Math.max(4, Math.round((e.maxShield || sDmg * 2) * 0.18));
+                  for (const oe of board.enemies) {
+                    if (oe.hp <= 0) continue;
+                    if (Math.abs(oe.pathIdx - e.pathIdx) <= 1.8) {
+                      oe.hp -= boomDmg; oe.stun = Math.max(oe.stun || 0, 0.8); oe.hitFlash = 0.16; oe.lastHitHeroId = u.heroId;
+                      u.dmgDealt = (u.dmgDealt || 0) + boomDmg;
+                      recordHeroDmg(board, u.heroId, boomDmg, false, false);
+                    }
+                  }
+                  board.fxTexts.push({ cx: ec, cy: er, ox: 0, oy: -26, text: `💥破盾震爆-${boomDmg}!`, color: "#80f6ff", big: true, isCrit: true, life: 1.15 });
+                } else {
+                  board.fxTexts.push({ cx: ec, cy: er, ox: 0, oy: -24, text: "💎破盾!", color: "#80f6ff", big: true, isCrit: false, life: 0.7 });
+                }
               } else {
                 board.fxTexts.push({ cx: ec, cy: er, ox: (Math.random() - 0.5) * 14, oy: -16, text: `-${sDmg}`, color: sMul > 1 ? "#74f2ff" : "#9aa4ad", big: sMul > 1, isCrit: false, isWeak: sMul < 1, life: 0.55 });
               }
             } else {
-              const shred = (e.shredT > 0 ? 0.28 : 0) + (rMods.defPenAll || 0);
+              const rockShred = (e.rockShredT > 0) ? (e.rockShredVal || 0.12) : 0;
+              const shred = (e.shredT > 0 ? 0.28 : 0) + rockShred + (rMods.defPenAll || 0);
               const defVal = h.dmgType === "magic"
                 ? Math.max(0, (e.mdef || 0) - bm.mpen - shred)
-                : (h.role === "破甲" ? 0 : Math.max(0, (e.armor || 0) - cbArmPen - shred));
+                : (h.role === "破甲" ? 0 : Math.max(0, (e.armor || 0) - shred));
               const finalDmg = Math.max(1, Math.round(raw * (1 - defVal)));
               e.hp -= finalDmg;
-              u.dmgDealt = (u.dmgDealt || 0) + finalDmg; e.hitFlash = 0.14;
-              if (hasSplashCombo) {
-                const splashDmg = Math.max(1, Math.round(finalDmg * 0.35));
-                let spCnt = 0;
+              e.lastHitHeroId = u.heroId;
+              u.dmgDealt = (u.dmgDealt || 0) + finalDmg;
+              recordHeroDmg(board, u.heroId, finalDmg, false, false);
+              e.hitFlash = 0.14;
+
+              if (isExecute) {
+                if (isPlayer) AUD.playSfx("execute");
+                board.vfx.push({ kind: "execute_slash", c2: ec, r2: er, color: "#ff3b5c", life: 0.28, maxLife: 0.28, seed: 0 });
+              }
+
+              // 🌀 群攻職業【橫掃旋風】：每第 4 次普攻對周圍 3 敵造成 60% 額外範圍傷害！
+              if (isCleaveProc && e === list[0]) {
+                if (isPlayer) AUD.playSfx("cleave");
+                board.vfx.push({ kind: "cleave_arc", c2: ec, r2: er, color: elDef.color, life: 0.30, maxLife: 0.30, seed: 0 });
+                const cleaveDmg = Math.max(1, Math.round(finalDmg * 0.60));
+                let clvCnt = 0;
                 for (const oe of board.enemies) {
                   if (oe === e || oe.hp <= 0) continue;
-                  if (Math.abs(oe.pathIdx - e.pathIdx) <= 1.4) {
-                    if (oe.shield > 0) oe.shield = Math.max(0, oe.shield - Math.max(1, Math.round(splashDmg * 0.35)));
-                    else { oe.hp -= splashDmg; u.dmgDealt = (u.dmgDealt || 0) + splashDmg; oe.hitFlash = 0.10; }
-                    spCnt++;
-                    if (spCnt >= 2) break;
+                  if (Math.abs(oe.pathIdx - e.pathIdx) <= 1.65) {
+                    if (oe.shield > 0) oe.shield = Math.max(0, oe.shield - Math.max(1, Math.round(cleaveDmg * 0.45)));
+                    else {
+                      oe.hp -= cleaveDmg; oe.hitFlash = 0.12; oe.lastHitHeroId = u.heroId;
+                      u.dmgDealt = (u.dmgDealt || 0) + cleaveDmg;
+                      recordHeroDmg(board, u.heroId, cleaveDmg, false, false);
+                    }
+                    clvCnt++;
+                    if (clvCnt >= 3) break;
                   }
                 }
-                if (spCnt > 0 && !save.powerSaver) {
-                  board.vfx.push({ kind: "fire", c2: ec, r2: er, color: "#ff9933", life: 0.22, maxLife: 0.22, seed: 0 });
+                if (clvCnt > 0) {
+                  board.fxTexts.push({ cx: ec, cy: er, ox: 0, oy: -28, text: `🌀橫掃×${clvCnt}!`, color: "#80ffc2", big: true, isCrit: false, life: 0.85 });
                 }
               }
-              if (crit || em.state === "strong" || distMul >= 1.4) { e.hitShake = 0.18; if (isPlayer && crit) AUD.playSfx("crit"); }
-              if (h.stun && Math.random() < h.stun) e.stun = 0.7;
+
+              if (crit || em.state === "strong" || distMul >= 1.4 || isExecute) {
+                e.hitShake = 0.18;
+                if (isPlayer && crit) AUD.playSfx("crit");
+              }
+              if (h.stun && Math.random() < h.stun) e.stun = Math.max(e.stun || 0, 0.75);
               const snipeTag = (h.isRangedPhys && distMul >= 1.4) ? "🎯" : "";
+              const execTag = isExecute ? "🩸斬" : "";
               const defResist = defVal >= 0.32;
               const STRONG_COLORS = { fire: "#ff5c28", ice: "#38f2ff", wind: "#36ff98", earth: "#ffd238", thunder: "#df82ff" };
               const isStrongHit = em.state === "strong";
               const isWeakHit = em.state === "weak" || defResist;
               const strongTag = isStrongHit ? `${elDef.ico}剋` : "";
               const txtStr = crit
-                ? `${strongTag}${snipeTag}${finalDmg}!`
-                : (isWeakHit ? `▼${finalDmg}` : (isStrongHit ? `${strongTag}${finalDmg}` : `${snipeTag}-${finalDmg}`));
-              const txtCol = isStrongHit
-                ? (STRONG_COLORS[h.elem] || "#ffe666")
-                : (isWeakHit ? "#858f99" : (snipeTag ? "#ffd966" : "#f5f2eb"));
+                ? `${execTag}${strongTag}${snipeTag}${finalDmg}!`
+                : (isWeakHit ? `▼${finalDmg}` : (isStrongHit || isExecute ? `${execTag}${strongTag}${finalDmg}` : `${snipeTag}-${finalDmg}`));
+              const txtCol = isExecute
+                ? "#ff5c7a"
+                : (isStrongHit ? (STRONG_COLORS[h.elem] || "#ffe666") : (isWeakHit ? "#858f99" : (snipeTag ? "#ffd966" : "#f5f2eb")));
               board.fxTexts.push({
                 cx: ec, cy: er, ox: (Math.random() - 0.5) * 20, oy: -16,
                 text: txtStr, color: txtCol,
-                big: isStrongHit || u.demon || !!snipeTag,
-                isStrong: isStrongHit, isCrit: crit, isWeak: isWeakHit,
-                life: (crit || isStrongHit) ? 1.95 : 1.55
+                big: isStrongHit || isExecute || u.demon || !!snipeTag,
+                isStrong: isStrongHit || isExecute, isCrit: crit, isWeak: isWeakHit,
+                life: (crit || isStrongHit || isExecute) ? 1.95 : 1.55
               });
             }
           }
@@ -1728,6 +2129,9 @@
       if (e.hitShake > 0) e.hitShake -= dt;
       if (e.shieldHit > 0) e.shieldHit = Math.max(0, e.shieldHit - dt * 5);
       if (e.slowT > 0) { e.slowT -= dt; if (e.slowT <= 0) e.slowVal = 0; }
+      if (e.frostT > 0) { e.frostT -= dt; if (e.frostT <= 0) e.frostStacks = 0; }
+      if (e.rockShredT > 0) { e.rockShredT -= dt; if (e.rockShredT <= 0) e.rockShredVal = 0; }
+      if (e.hawkVulnT > 0) e.hawkVulnT -= dt;
       if (e.vulnT > 0) e.vulnT -= dt;
       if (e.shredT > 0) e.shredT -= dt;
       if (e.burnT > 0) {
@@ -1737,7 +2141,9 @@
           const bTick = Math.floor(e.burnAcc);
           e.burnAcc -= bTick;
           e.hp -= bTick;
+          if (e.burnSrc) recordHeroDmg(board, e.burnSrc, bTick, false, false);
         }
+        if (e.burnT <= 0) { e.burnStacks = 0; e.burnDps = 0; }
       }
       if (e.chargeT > 0) e.chargeT = Math.max(0, e.chargeT - dt);
       if (e.stun > 0 && !(e.chargeT > 0)) { e.stun -= dt; continue; }
@@ -1757,9 +2163,9 @@
           const uh = D.heroes.find(x => x.id === u.heroId);
           if (!uh) return false;
           const distU = Math.hypot(curC - u.c, curR - u.r);
-          const uDrum = isNearDrum(board, u.c, u.r);
+          const uDrum = !!getDrumTier(board, u.c, u.r);
           const solReveal = u.soldier && u.soldier.active && Math.abs(u.soldier.pathIdx - e.pathIdx) < 0.85;
-          return solReveal || (distU <= 1.25 && !uh.isRangedPhys) || (uDrum && distU <= 2.35);
+          return solReveal || (distU <= 1.25 && !uh.isRangedPhys) || (uDrum && distU <= 2.55);
         });
         if (wasStealthed && revealed) {
           board.fxTexts.push({ cx: curC, cy: curR, ox: 0, oy: -14, text: "👁️破隱!", color: "#ffe078", big: true, isCrit: false, life: 1.1 });
@@ -1788,71 +2194,84 @@
         }
       }
 
-      // v0.5.1 Top 3：6 大章節魔王專屬絕技（全難度 70% / 35% 血量各施放一次！）
+      // v0.7.0：6 大章節魔王專屬絕技（70% / 35% 血量先觸發 1.2 秒紅圈蓄力預警，讓玩家能敲戰鼓或開計策反制！）
       if (isPlayer && e.isBoss && e.hp > 0 && stage.bossSkill) {
         const hpPct = e.hp / Math.max(1, e.maxHp);
         const trig1 = !e.bossSkill1 && hpPct <= 0.70;
         const trig2 = !e.bossSkill2 && hpPct <= 0.35;
-        if (trig1 || trig2) {
+        if ((trig1 || trig2) && !e.pendingBossSkill) {
           if (trig1) e.bossSkill1 = true;
           else e.bossSkill2 = true;
-          const sk = stage.bossSkill;
-          const infMul = activeDifficulty().bossPhase2 ? 1.30 : 1.0;
+          e.pendingBossSkill = stage.bossSkill;
+          e.telegraphT = 1.2;
           AUD.playSfx("boss_rage");
-          board.vfx.push({ kind: "demonBurst", c2: curC, r2: curR, color: "#ff4872", life: 0.60, maxLife: 0.60 });
-          board.fxTexts.push({ cx: curC, cy: curR, ox: 0, oy: -28, text: `${sk.ico}${sk.name}!`, color: "#ff8c78", big: true, isCrit: true, life: 1.7 });
-          if (sk.id === "bull_charge") {
-            e.chargeT = 3.5 * infMul;
-            for (const u of board.units) if (u.soldier && u.soldier.active) { u.soldier.blockId = null; u.soldier.blockIds = []; }
-          } else if (sk.id === "jiao_stealth") {
-            e.stealthTimer = 3.2 * infMul; e.stealthed = true;
-            const addS = Math.round((e.maxShield || Math.round(e.maxHp * 0.25)) * 0.25 * infMul);
-            e.shield = Math.max(e.shield || 0, addS); e.maxShield = Math.max(e.maxShield || 0, e.shield);
-          } else if (sk.id === "ape_roar") {
-            for (const u of board.units) {
-              if (!u.isSupport && Math.hypot(u.c - curC, u.r - curR) <= 2.65) {
-                u.cdTimer = Math.max(u.cdTimer || 0, 1.8 * infMul);
-                board.fxTexts.push({ cx: u.c, cy: u.r, ox: 0, oy: -16, text: "💫震懾!", color: "#ffb878", big: false, isCrit: false, life: 1.0 });
+          UI.toast(`⚠️ 魔王【${stage.bossName}】正在蓄力【${stage.bossSkill.ico}${stage.bossSkill.name}】！快敲戰鼓或開計策！`, 2600);
+        }
+        if (e.pendingBossSkill && e.telegraphT > 0) {
+          e.telegraphT = Math.max(0, e.telegraphT - dt);
+          if (e.telegraphT <= 0) {
+            const sk = e.pendingBossSkill;
+            e.pendingBossSkill = null;
+            const infMul = activeDifficulty().bossPhase2 ? 1.30 : 1.0;
+            AUD.playSfx("boss_gong");
+            triggerShake(board, 7, 0.38);
+            board.vfx.push({ kind: "demonBurst", c2: curC, r2: curR, color: "#ff4872", life: 0.60, maxLife: 0.60 });
+            board.fxTexts.push({ cx: curC, cy: curR, ox: 0, oy: -28, text: `${sk.ico}${sk.name}!`, color: "#ff8c78", big: true, isCrit: true, life: 1.7 });
+            if (sk.id === "bull_charge") {
+              e.chargeT = 3.5 * infMul;
+              for (const u of board.units) if (u.soldier && u.soldier.active) { u.soldier.blockId = null; u.soldier.blockIds = []; }
+            } else if (sk.id === "jiao_stealth") {
+              e.stealthTimer = 3.2 * infMul; e.stealthed = true;
+              const addS = Math.round((e.maxShield || Math.round(e.maxHp * 0.25)) * 0.25 * infMul);
+              e.shield = Math.max(e.shield || 0, addS); e.maxShield = Math.max(e.maxShield || 0, e.shield);
+            } else if (sk.id === "ape_roar") {
+              for (const u of board.units) {
+                if (!u.isSupport && Math.hypot(u.c - curC, u.r - curR) <= 2.65) {
+                  u.cdTimer = Math.max(u.cdTimer || 0, 1.8 * infMul);
+                  board.fxTexts.push({ cx: u.c, cy: u.r, ox: 0, oy: -16, text: "💫震懾!", color: "#ffb878", big: false, isCrit: false, life: 1.0 });
+                }
+              }
+              e.armor = Math.min(0.62, (e.armor || 0) + 0.10);
+              e.mdef = Math.min(0.60, (e.mdef || 0) + 0.10);
+            } else if (sk.id === "fox_shift") {
+              const others = D.ELEM_CYCLE.filter(el => el !== e.elem);
+              e.elem = others[Math.floor(Math.random() * others.length)] || "fire";
+              for (let k = 0; k < 2; k++) {
+                const fHp = Math.max(20, Math.round(e.maxHp * 0.20));
+                board.enemies.push({
+                  id: Math.random(), pathIdx: Math.max(0, e.pathIdx - 0.35 * (k + 1)), hp: fHp, maxHp: fHp, ghostHp: fHp,
+                  shield: 0, maxShield: 0, armor: 0.10, mdef: 0.15, elem: e.elem, speed: 0.85,
+                  flying: false, isBoss: false, isElite: true, stealthed: false, stealthTimer: 0,
+                  goldVal: 8, isPvpSent: false, hitFlash: 0, hitShake: 0, shieldHit: 0, stun: 0, slowT: 0, vulnT: 0, shredT: 0,
+                  burnT: 0, burnDps: 0, burnAcc: 0, burnStacks: 0, frostStacks: 0, frostT: 0, rockShredT: 0, rockShredVal: 0, hawkVulnT: 0, telegraphT: 0, pendingBossSkill: null
+                });
+              }
+            } else if (sk.id === "bear_frost") {
+              for (const u of board.units) {
+                if (!u.isSupport && Math.hypot(u.c - curC, u.r - curR) <= 2.85) {
+                  u.frostT = Math.max(u.frostT || 0, 4.5 * infMul);
+                  board.fxTexts.push({ cx: u.c, cy: u.r, ox: 0, oy: -16, text: "❄️冰封-35%速", color: "#80ecff", big: false, isCrit: false, life: 1.1 });
+                }
+              }
+              const addS = Math.round((e.maxShield || Math.round(e.maxHp * 0.30)) * 0.35 * infMul);
+              e.shield = Math.max(e.shield || 0, addS); e.maxShield = Math.max(e.maxShield || 0, e.shield);
+            } else if (sk.id === "dragon_cataclysm") {
+              for (const u of board.units) { if (!u.isSupport && !u.demon) u.rage = Math.max(0, (u.rage || 0) - 20); }
+              const addS = Math.round((e.maxShield || Math.round(e.maxHp * 0.30)) * 0.30 * infMul);
+              e.shield = Math.max(e.shield || 0, addS); e.maxShield = Math.max(e.maxShield || 0, e.shield);
+              for (let k = 0; k < 3; k++) {
+                const gHp = Math.max(30, Math.round(e.maxHp * 0.16));
+                board.enemies.push({
+                  id: Math.random(), pathIdx: Math.max(0, e.pathIdx - 0.3 * (k + 1)), hp: gHp, maxHp: gHp, ghostHp: gHp,
+                  shield: Math.round(gHp * 0.35), maxShield: Math.round(gHp * 0.35), armor: 0.25, mdef: 0.25, elem: "thunder", speed: 0.72,
+                  flying: false, isBoss: false, isElite: true, stealthed: false, stealthTimer: 0,
+                  goldVal: 8, isPvpSent: false, hitFlash: 0, hitShake: 0, shieldHit: 0, stun: 0, slowT: 0, vulnT: 0, shredT: 0,
+                  burnT: 0, burnDps: 0, burnAcc: 0, burnStacks: 0, frostStacks: 0, frostT: 0, rockShredT: 0, rockShredVal: 0, hawkVulnT: 0, telegraphT: 0, pendingBossSkill: null
+                });
               }
             }
-            e.armor = Math.min(0.62, (e.armor || 0) + 0.10);
-            e.mdef = Math.min(0.60, (e.mdef || 0) + 0.10);
-          } else if (sk.id === "fox_shift") {
-            const others = D.ELEM_CYCLE.filter(el => el !== e.elem);
-            e.elem = others[Math.floor(Math.random() * others.length)] || "fire";
-            for (let k = 0; k < 2; k++) {
-              const fHp = Math.max(20, Math.round(e.maxHp * 0.20));
-              board.enemies.push({
-                id: Math.random(), pathIdx: Math.max(0, e.pathIdx - 0.35 * (k + 1)), hp: fHp, maxHp: fHp, ghostHp: fHp,
-                shield: 0, maxShield: 0, armor: 0.10, mdef: 0.15, elem: e.elem, speed: 0.85,
-                flying: false, isBoss: false, isElite: true, stealthed: false, stealthTimer: 0,
-                goldVal: 8, isPvpSent: false, hitFlash: 0, hitShake: 0, shieldHit: 0, stun: 0, slowT: 0, vulnT: 0, shredT: 0, burnT: 0, burnDps: 0, burnAcc: 0
-              });
-            }
-          } else if (sk.id === "bear_frost") {
-            for (const u of board.units) {
-              if (!u.isSupport && Math.hypot(u.c - curC, u.r - curR) <= 2.85) {
-                u.frostT = Math.max(u.frostT || 0, 4.5 * infMul);
-                board.fxTexts.push({ cx: u.c, cy: u.r, ox: 0, oy: -16, text: "❄️冰封-35%速", color: "#80ecff", big: false, isCrit: false, life: 1.1 });
-              }
-            }
-            const addS = Math.round((e.maxShield || Math.round(e.maxHp * 0.30)) * 0.35 * infMul);
-            e.shield = Math.max(e.shield || 0, addS); e.maxShield = Math.max(e.maxShield || 0, e.shield);
-          } else if (sk.id === "dragon_cataclysm") {
-            for (const u of board.units) { if (!u.isSupport && !u.demon) u.rage = Math.max(0, (u.rage || 0) - 20); }
-            const addS = Math.round((e.maxShield || Math.round(e.maxHp * 0.30)) * 0.30 * infMul);
-            e.shield = Math.max(e.shield || 0, addS); e.maxShield = Math.max(e.maxShield || 0, e.shield);
-            for (let k = 0; k < 3; k++) {
-              const gHp = Math.max(30, Math.round(e.maxHp * 0.16));
-              board.enemies.push({
-                id: Math.random(), pathIdx: Math.max(0, e.pathIdx - 0.3 * (k + 1)), hp: gHp, maxHp: gHp, ghostHp: gHp,
-                shield: Math.round(gHp * 0.35), maxShield: Math.round(gHp * 0.35), armor: 0.25, mdef: 0.25, elem: "thunder", speed: 0.72,
-                flying: false, isBoss: false, isElite: true, stealthed: false, stealthTimer: 0,
-                goldVal: 8, isPvpSent: false, hitFlash: 0, hitShake: 0, shieldHit: 0, stun: 0, slowT: 0, vulnT: 0, shredT: 0, burnT: 0, burnDps: 0, burnAcc: 0
-              });
-            }
+            UI.toast(`${sk.ico} 魔王絕技【${stage.bossName}・${sk.name}】：${sk.desc}`, 3800);
           }
-          UI.toast(`${sk.ico} 魔王絕技【${stage.bossName}・${sk.name}】：${sk.desc}`, 3800);
         }
       }
 
@@ -1866,6 +2285,7 @@
         e.armor = Math.min(0.58, (e.armor || 0) + 0.12);
         e.mdef = Math.min(0.55, (e.mdef || 0) + 0.12);
         AUD.playSfx("boss_rage");
+        triggerShake(board, 8, 0.42);
         board.vfx.push({ kind: "demonBurst", c2: curC, r2: curR, color: "#ff2e63", life: 0.65, maxLife: 0.65 });
         board.fxTexts.push({ cx: curC, cy: curR, ox: 0, oy: -28, text: "💀魔王二階狂暴!", color: "#ff5c7a", big: true, isCrit: true, life: 1.8 });
         UI.toast(`💀 【${stage.bossName || "大王"}】血量低於 50%，進入二階段狂暴！再生護盾並加速衝鋒！`, 4200);
@@ -1879,7 +2299,19 @@
         const teaGoldBonus = isPlayer ? Math.min(0.12, save.buildings.filter(b => b.id === "teahouse").length * 0.04) : 0;
         const diffGoldMul = isPlayer ? (activeDifficulty().goldMul || 1.0) : 1.0;
         const jgBonus = (1 + bondGoldBonus + teaGoldBonus + (rMods.goldKillMul || 0)) * diffGoldMul;
-        board.gold += Math.round((e.goldVal || 8) * jgBonus);
+        let killGold = Math.round((e.goldVal || 8) * jgBonus);
+        // 🦅 對空職業【鷹眼賞金】：擊落飛行敵軍額外掉落 💰+4！
+        if (e.lastHitHeroId) {
+          recordHeroDmg(board, e.lastHitHeroId, 0, true, false);
+          const killerH = D.heroes.find(x => x.id === e.lastHitHeroId);
+          if (e.flying && killerH && killerH.role === "對空") {
+            killGold += 4;
+            if (isPlayer) AUD.playSfx("coin");
+            const [kc, kr] = stage.path[Math.min(stage.path.length - 1, Math.floor(e.pathIdx))];
+            board.fxTexts.push({ cx: kc, cy: kr, ox: 0, oy: -24, text: "🦅賞金+4💰", color: "#ffe270", big: true, isCrit: false, life: 1.0 });
+          }
+        }
+        board.gold += killGold;
         if (isPlayer && battleMode === "coop" && NET && NET.isOnline()) {
           coopKillCounter++;
           if (coopKillCounter >= 10) {
@@ -1911,6 +2343,7 @@
         if (leakDmg > 0) {
           board.hp = Math.max(0, board.hp - leakDmg);
           board.lastLeakElem = e.elem; board.lastLeakWave = board.wave;
+          triggerShake(board, e.isBoss ? 9 : 4, 0.25);
           if (isPlayer && board.elemDmgStats[e.elem]) board.elemDmgStats[e.elem].leaks++;
           if (isPlayer && battleMode === "coop" && NET && NET.isOnline()) {
             partnerBoard.hp = board.hp;
@@ -1927,12 +2360,14 @@
     // 戰敗結算（v0.5.1 修正 W19 自殺刷軍功漏洞：戰敗軍功封頂 10 枚且不吃難度倍率，通關永大於戰敗！）
     if (isPlayer && board.running && board.hp <= 0) {
       board.running = false;
+      AUD.playSfx("defeat");
+      AUD.playBgm("battle");
       const medalsGot = board.wave >= 3 ? Math.min(10, Math.floor(board.wave * 0.45)) : 0;
       if (medalsGot > 0) save.res.medals += medalsGot;
       persist();
       const leakElemId = board.lastLeakElem || (board.curWaveDef && board.curWaveDef.elem) || "earth";
       if (NET && NET.isOnline()) NET.send({ type: (battleMode === "coop" ? "coop_defeat" : "defeat") });
-      openDefeatResultModal(stage, board.wave, medalsGot, leakElemId, board.runLoot);
+      openDefeatResultModal(stage, board.wave, medalsGot, leakElemId, board.runLoot, buildMvpRankingHtml(board));
       renderHudAndDocks(true);
       return;
     }
@@ -2031,13 +2466,16 @@
           }
           addLifeXp("drill", 40); addLifeXp("govern", 35);
           for (const u of board.units) if (u.demon) { const dog = save.dogsVillage.find(d => d.heroId === u.heroId); if (dog) dog.demonAfterglow = 45; }
+          AUD.playSfx("victory");
+          AUD.playBgm("battle");
           const snapHp = board.hp;
           const snapMaxHp = board.maxHp || 20;
           const mvpU = [...board.units].sort((a, b) => (b.dmgDealt || 0) - (a.dmgDealt || 0))[0];
           const mvpHero = mvpU ? D.heroes.find(x => x.id === mvpU.heroId) : D.heroes[0];
           const totDmg = Math.max(1, board.units.reduce((s, x) => s + (x.dmgDealt || 0), 0));
           const mvpInfo = mvpHero ? { name: mvpHero.fullName, img: mvpHero.imgBattle, pct: Math.round(((mvpU && mvpU.dmgDealt) || 0) * 100 / totDmg) } : null;
-          const snapLoot = { wood: board.runLoot.wood, meat: board.runLoot.meat, iron: board.runLoot.iron, medals: board.runLoot.medals || 0, mythicCores: board.runLoot.mythicCores || 0, maxHp: snapMaxHp, blueprints: [...board.runLoot.blueprints], mvp: mvpInfo };
+          const mvpChartHtml = buildMvpRankingHtml(board);
+          const snapLoot = { wood: board.runLoot.wood, meat: board.runLoot.meat, iron: board.runLoot.iron, medals: board.runLoot.medals || 0, mythicCores: board.runLoot.mythicCores || 0, maxHp: snapMaxHp, blueprints: [...board.runLoot.blueprints], mvp: mvpInfo, mvpChartHtml };
           playerBoard = createSoloBattleBoard(activeStage()); clearSelection(); persist();
           openVictoryResultModal(stage, snapHp, snapLoot);
         }
@@ -2087,6 +2525,7 @@
           <div class="resultLootRow" style="margin-top:2px">${medalChip}${coreChip}${bpChips}</div>
         </div>
       </div>
+      ${(loot && loot.mvpChartHtml) ? `<div class="cardPanel"><b>📊 本場武將貢獻排行 (Top MVP)</b><div style="margin-top:6px">${loot.mvpChartHtml}</div></div>` : ""}
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         ${stage.isRift
           ? `<button id="btnVicNextRift" class="mBtn purple" style="flex:1.2" type="button">🌀 挑戰下一層 T${save.riftTier}</button>`
@@ -2111,7 +2550,7 @@
     });
   }
 
-  function openDefeatResultModal(stage, waveReached, medalsGot, leakElemId, loot) {
+  function openDefeatResultModal(stage, waveReached, medalsGot, leakElemId, loot, mvpChartHtml) {
     const leakEl = D.ELEMENTS[leakElemId] || D.ELEMENTS.earth;
     const counterEl = Object.values(D.ELEMENTS).find(x => x.beats === leakEl.id) || D.ELEMENTS.fire;
     const bpChips = (loot && loot.blueprints && loot.blueprints.length)
@@ -2138,8 +2577,9 @@
       </div>
       <div class="cardPanel" style="border-color:#7be8ff">
         <b>🧠 戰術診斷：</b><br>
-        本場主要被 <b>${leakEl.ico}${leakEl.name}屬性</b> 敵軍突破！建議多派 <b>${counterEl.ico}${counterEl.name}屬性</b> 或把異屬放相鄰合成新元素，也可去犬王烤肉坊預訂「🛵動態剋屬便當」！
+        本場主要被 <b>${leakEl.ico}${leakEl.name}屬性</b> 敵軍突破！建議將王牌主將站上 <b>🥁戰鼓祭壇</b>（+35%攻/+45%速/+50%魔氣）、多派 <b>${counterEl.ico}${counterEl.name}屬性</b> 剋制，關鍵時刻敲響 <b>🥁擊鼓震陣</b>，或去犬王烤肉坊預訂「🛵動態剋屬便當」！
       </div>
+      ${mvpChartHtml ? `<div class="cardPanel"><b>📊 本場武將輸出統計</b><div style="margin-top:6px">${mvpChartHtml}</div></div>` : ""}
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button id="btnDefRetry" class="mBtn jade" style="flex:1" type="button">🔄 調整站位重打</button>
         <button id="btnDefVillage" class="mBtn amber" style="flex:1" type="button">🏡 回犬村補強</button>
@@ -4032,13 +4472,21 @@
         </div>
 
         <div class="devCard">
-          <div class="devSecTitle"><span>🌋 10 大相鄰元素合成表</span><small style="color:#b8ae99">上下左右相鄰自動生效</small></div>
+          <div class="devSecTitle"><span>🌈 五大元素固有特效（普攻自動觸發）</span><small style="color:#86ffbd">法師強化 +40%</small></div>
           <table class="wikiTable">
-            <tr><th>組合</th><th>合成元素</th><th>實戰效果</th></tr>
-            ${Object.entries(D.ELEM_COMBOS).map(([k, cb]) => {
-              const [e1, e2] = k.split("+");
-              return `<tr><td>${D.ELEMENTS[e1].ico}+${D.ELEMENTS[e2].ico}</td><td><b>${cb.ico}${cb.name}</b></td><td style="color:#ded3bc">${cb.desc.split("：")[1] || cb.desc}</td></tr>`;
+            <tr><th>元素</th><th>固有特效</th><th>實戰機制</th></tr>
+            ${D.ELEM_CYCLE.map(eid => {
+              const el = D.ELEMENTS[eid], inn = D.ELEM_INNATAS[eid];
+              return `<tr><td>${el.ico} ${el.name}</td><td><b>${inn.name}</b></td><td style="color:#ded3bc">${inn.desc}</td></tr>`;
             }).join("")}
+          </table>
+        </div>
+
+        <div class="devCard">
+          <div class="devSecTitle"><span>⚔️ 七大職業獨門絕學</span><small style="color:#ffe084">各司其職</small></div>
+          <table class="wikiTable">
+            <tr><th>職業</th><th>獨門絕學</th><th>實戰機制</th></tr>
+            ${Object.entries(D.CLASS_SIGNATURES).map(([role, cs]) => `<tr><td><b>${cs.ico} ${role}</b></td><td><b>${cs.name}</b></td><td style="color:#ded3bc">${cs.desc}</td></tr>`).join("")}
           </table>
         </div>
 
@@ -4788,9 +5236,17 @@
     const st = activeStage();
     if (c < 0 || c >= st.cols || r < 0 || r >= st.rows) { clearSelection(); return; }
     if (st.path.some(([pc, pr]) => pc === c && pr === r)) { clearSelection(); UI.toast("路面給敵軍、犬兵與外送員走，請點隆起高台！"); return; }
-    if (isDrumTile(playerBoard, c, r)) { clearSelection(); UI.toast("🥁 這是本場隨機生成的【戰鼓攻速台】（無法放武將）！把武將擺在它周圍 8 格即可享 +30% 攻速、+15% 攻擊＋擴大反隱！"); return; }
 
-    // v0.5.0：移位／互換高台模式（花費 💰15）
+    // v0.7.0 王牌戰鼓祭壇：若點擊「空戰鼓」且已蓄滿 100%（非移位中），直接親手敲響【擊鼓震陣】！否則正常放主將上戰鼓！
+    if (isDrumTile(playerBoard, c, r) && !playerBoard.repositionUid) {
+      const heroOnDrum = playerBoard.units.find(u => u.c === c && u.r === r);
+      if (!heroOnDrum && (playerBoard.drumCharge || 0) >= 100) {
+        triggerWarDrumBeat();
+        return;
+      }
+    }
+
+    // v0.5.0~v0.7.0：移位／互換高台模式（花費 💰15，亦可直接移上戰鼓祭壇！）
     if (playerBoard.repositionUid) {
       const mover = playerBoard.units.find(u => u.uid === playerBoard.repositionUid);
       if (!mover) { cancelReposition(); return; }
@@ -4803,12 +5259,13 @@
       mover.c = c; mover.r = r;
       if (target) { target.c = oldC; target.r = oldR; }
       recomputeBoardSynergies(playerBoard);
-      AUD.playSfx("coin");
+      AUD.playSfx(isDrumTile(playerBoard, c, r) ? "war_drum" : "coin");
       playerBoard.vfx.push({ kind: "levelup", c2: c, r2: r, color: "#88e2ff", life: 0.45, maxLife: 0.45 });
       if (target) playerBoard.vfx.push({ kind: "levelup", c2: oldC, r2: oldR, color: "#88e2ff", life: 0.45, maxLife: 0.45 });
       const mH = D.heroes.find(x => x.id === mover.heroId);
       const tH = target ? D.heroes.find(x => x.id === target.heroId) : null;
-      UI.toast(tH ? `🔄 【${mH.name}】與【${tH.name}】互換高台成功（-💰${reposCost}）！` : `🔄 【${mH.name}】已移位至 (${c},${r})（-💰${reposCost}）！`);
+      const drumNote = isDrumTile(playerBoard, c, r) ? "（🥁登上戰鼓祭壇！）" : "";
+      UI.toast(tH ? `🔄 【${mH.name}】與【${tH.name}】互換高台成功${drumNote}（-💰${reposCost}）！` : `🔄 【${mH.name}】已移位至 (${c},${r})${drumNote}（-💰${reposCost}）！`);
       cancelReposition();
       selCell = { c, r };
       openUnitDockBar(mover);
@@ -4822,6 +5279,16 @@
   document.getElementById("marchCanvas").addEventListener("click", handleMarchTap);
 
   UI.onTap(document.getElementById("btnWaveStart"), () => launchNextWave(false));
+  const pauseBtnEl = document.getElementById("btnBattlePause");
+  if (pauseBtnEl) UI.onTap(pauseBtnEl, () => toggleBattlePause());
+  const resumeBannerEl = document.getElementById("btnResumePauseBanner");
+  if (resumeBannerEl) UI.onTap(resumeBannerEl, () => toggleBattlePause(false));
+  const liveDpsEl = document.getElementById("btnLiveDps");
+  if (liveDpsEl) UI.onTap(liveDpsEl, openLiveDpsModal);
+  for (const id of ["btnWarDrum", "btnDeskWarDrum"]) {
+    const el = document.getElementById(id);
+    if (el) UI.onTap(el, triggerWarDrumBeat);
+  }
   for (const id of ["btnFactionSkill", "btnDeskFactionSkill"]) {
     const el = document.getElementById(id);
     if (el) UI.onTap(el, triggerFactionSkill);
@@ -4834,6 +5301,39 @@
   if (rcViewEl) UI.onTap(rcViewEl, openRunCardsOverviewModal);
   const cancelRepEl = document.getElementById("btnCancelRepos");
   if (cancelRepEl) UI.onTap(cancelRepEl, () => { cancelReposition(); UI.toast("已取消移位"); });
+
+  // v0.7.0 桌機鍵盤快捷鍵（Space 暫停/開波 · 1/2 倍速 · Q 勢力計策 · D 擊鼓震陣 · E 全軍魔化 · Esc 關閉）
+  window.addEventListener("keydown", (e) => {
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    const modalOpen = !document.getElementById("modalOverlay").classList.contains("hidden");
+    const storyOpen = !document.getElementById("storyOverlay").classList.contains("hidden");
+    if (e.key === "Escape") {
+      if (modalOpen) { UI.closeModal(false); return; }
+      if (screen === "march") { clearSelection(); return; }
+      return;
+    }
+    if (modalOpen || storyOpen || screen !== "march") return;
+    if (e.code === "Space") {
+      e.preventDefault();
+      if (!playerBoard.running && !playerBoard.paused && playerBoard.wave < 20) launchNextWave(false);
+      else if (battleMode === "solo") toggleBattlePause();
+    } else if (e.key === "1") {
+      speedMul = 1;
+      document.getElementById("btnSpeed").textContent = "1x";
+      UI.toast("⏩ 戰鬥速度：1x", 1000);
+    } else if (e.key === "2") {
+      speedMul = 2;
+      document.getElementById("btnSpeed").textContent = "2x";
+      UI.toast("⏩ 戰鬥速度：2x", 1000);
+    } else if (e.key === "q" || e.key === "Q") {
+      triggerFactionSkill();
+    } else if (e.key === "d" || e.key === "D") {
+      triggerWarDrumBeat();
+    } else if (e.key === "e" || e.key === "E") {
+      triggerAllDemonBurst();
+    }
+  });
   UI.onTap(document.getElementById("btnPvpSend"), () => {
     const nowMs = Date.now();
     if (nowMs - lastVsSendTs < 2500) {

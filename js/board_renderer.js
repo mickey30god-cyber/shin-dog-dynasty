@@ -172,11 +172,17 @@ window.SHIN_BOARD_GFX = (function () {
     ctx.save();
     ctx.scale(lay.dpr, lay.dpr);
 
+    // 3A 震屏效果（開局省電模式自動關閉）
+    if (board.shakeT > 0 && !(opts && opts.powerSaver)) {
+      const mag = (board.shakeMag || 4) * Math.min(1, board.shakeT * 5);
+      ctx.translate((Math.random() - 0.5) * 2 * mag, (Math.random() - 0.5) * 2 * mag);
+    }
+
     // 1. 國風青黛霧氣地景延展（告別死黑邊框）
     const bgG = ctx.createRadialGradient(lay.cw * 0.5, lay.ch * 0.45, 30, lay.cw * 0.5, lay.ch * 0.5, Math.max(lay.cw, lay.ch) * 0.85);
     bgG.addColorStop(0, opts && opts.isPvpEnemy ? "#4d2c25" : "#3a5241");
     bgG.addColorStop(1, opts && opts.isPvpEnemy ? "#2e1a16" : "#25362c");
-    ctx.fillStyle = bgG; ctx.fillRect(0, 0, lay.cw, lay.ch);
+    ctx.fillStyle = bgG; ctx.fillRect(-12, -12, lay.cw + 24, lay.ch + 24);
 
     ctx.strokeStyle = "rgba(180, 230, 195, 0.045)"; ctx.lineWidth = 1;
     const startX = lay.ox % lay.cell, startY = lay.oy % lay.cell;
@@ -198,7 +204,9 @@ window.SHIN_BOARD_GFX = (function () {
     const drumArr = (board.drumTiles && board.drumTiles.length) ? board.drumTiles : ((stage.special && stage.special.drum) || []);
     const spDrum = new Set(drumArr);
     const drumCoords = drumArr.map(k => k.split(",").map(Number));
-    const isBuffedByDrum = (cc, rr) => !spDrum.has(`${cc},${rr}`) && drumCoords.some(([dc, dr]) => Math.abs(cc - dc) <= 1 && Math.abs(rr - dr) <= 1);
+    const isBuffedByDrum = (cc, rr) => spDrum.has(`${cc},${rr}`) || drumCoords.some(([dc, dr]) => Math.abs(cc - dc) <= 1 && Math.abs(rr - dr) <= 1);
+    const drumCharge = Math.min(100, Math.max(0, board.drumCharge || 0));
+    const drumReady = drumCharge >= 100;
     const isTwinBridge = stage.id === "peach_2";
 
     // 2. 2.5D 水墨石磚立體格子（高台青石磚 ＋ 行軍土石路 ＋ 第二章雙橋木板）
@@ -254,15 +262,47 @@ window.SHIN_BOARD_GFX = (function () {
           ctx.lineWidth = isSel ? 2 : 1; ctx.stroke();
 
           if (spDrum.has(`${c},${r}`)) {
-            // 隨機戰鼓攻速台（無法放武將）：畫上金色鼓陣脈動光環與戰鼓立繪
-            const dPulse = 0.55 + Math.sin(timeSec * 4.5 + c) * 0.22;
-            ctx.strokeStyle = `rgba(255, 214, 92, ${dPulse})`; ctx.lineWidth = 2.2;
+            // v0.7.0 王牌戰鼓祭壇（可直接站主將！蓄滿100%亮金環可主動敲鼓震陣！）
+            const dcx = bx + bw * 0.5, dcy = topY + topH * 0.5;
+            const hasHeroOnDrum = board.units.some(u => u.c === c && u.r === r);
+            const dPulse = drumReady ? (0.72 + Math.sin(timeSec * 8 + c) * 0.28) : (0.50 + Math.sin(timeSec * 4 + c) * 0.18);
+            const dg = ctx.createRadialGradient(dcx, dcy, 2, dcx, dcy, bw * 0.62);
+            dg.addColorStop(0, drumReady ? "rgba(255, 224, 96, 0.52)" : "rgba(240, 185, 72, 0.28)");
+            dg.addColorStop(1, "rgba(240, 185, 72, 0)");
+            ctx.fillStyle = dg;
+            ctx.fillRect(bx, topY, bw, topH);
+
+            ctx.strokeStyle = drumReady ? `rgba(255, 232, 118, ${dPulse})` : `rgba(255, 206, 92, ${dPulse})`;
+            ctx.lineWidth = drumReady ? 2.8 : 2.0;
             rrect(ctx, bx + 1, topY + 1, bw - 2, topH - 2, 5); ctx.stroke();
-            if (propDrum) ctx.drawImage(propDrum, bx - s * 0.08, topY - s * 0.16, bw + s * 0.16, topH + s * 0.22);
-            ctx.fillStyle = "rgba(38, 24, 6, 0.88)";
-            rrect(ctx, bx + bw * 0.1, topY + topH - 12, bw * 0.8, 11, 4); ctx.fill();
-            ctx.fillStyle = "#ffe580"; ctx.font = "900 8.5px sans-serif"; ctx.textAlign = "center";
-            ctx.fillText("🥁周圍+速", bx + bw * 0.5, topY + topH - 3.5);
+
+            // 戰鼓立繪（若已站主將，縮小做底座光陣免遮擋英雄臉）
+            if (propDrum) {
+              ctx.save();
+              ctx.globalAlpha = hasHeroOnDrum ? 0.52 : 0.96;
+              if (hasHeroOnDrum) {
+                ctx.drawImage(propDrum, bx + bw * 0.12, topY + topH * 0.14, bw * 0.76, topH * 0.76);
+              } else {
+                ctx.drawImage(propDrum, bx - s * 0.06, topY - s * 0.14, bw + s * 0.12, topH + s * 0.18);
+              }
+              ctx.restore();
+            }
+
+            // 鼓韻蓄能金環（未滿顯示進度弧，蓄滿雙環呼吸發光）
+            ctx.save();
+            ctx.strokeStyle = drumReady ? "#fff08a" : "rgba(255, 212, 92, 0.78)";
+            ctx.lineWidth = drumReady ? 2.4 : 2.0;
+            ctx.beginPath();
+            ctx.arc(dcx, dcy, bw * 0.41, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * (drumCharge / 100));
+            ctx.stroke();
+            ctx.restore();
+
+            if (!hasHeroOnDrum) {
+              ctx.fillStyle = drumReady ? "rgba(130, 32, 12, 0.92)" : "rgba(38, 24, 6, 0.88)";
+              rrect(ctx, bx + bw * 0.06, topY + topH - 12.5, bw * 0.88, 11.5, 4); ctx.fill();
+              ctx.fillStyle = drumReady ? "#fff08a" : "#ffe580"; ctx.font = "900 8.2px sans-serif"; ctx.textAlign = "center";
+              ctx.fillText(drumReady ? "🥁點我敲鼓!" : "🥁可站主將", bx + bw * 0.5, topY + topH - 3.8);
+            }
           } else {
             // 若位於戰鼓周圍 8 格內，高台邊緣亮出淡金攻速光暈提示！
             if (isBuffedByDrum(c, r)) {
@@ -367,28 +407,7 @@ window.SHIN_BOARD_GFX = (function () {
       }
     }
 
-    // 5.5 相鄰不同元素合成光橋＋合成新元素浮動圖示！
-    for (const lnk of (board.comboLinks || [])) {
-      const x1 = lay.ox + (lnk.c1 + 0.5) * lay.cell, y1 = lay.oy + (lnk.r1 + 0.5) * lay.cell - depth * 0.3;
-      const x2 = lay.ox + (lnk.c2 + 0.5) * lay.cell, y2 = lay.oy + (lnk.r2 + 0.5) * lay.cell - depth * 0.3;
-      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
-      ctx.save();
-      const lg = ctx.createLinearGradient(x1, y1, x2, y2);
-      lg.addColorStop(0, lnk.cA); lg.addColorStop(0.5, lnk.combo.color); lg.addColorStop(1, lnk.cB);
-      ctx.strokeStyle = lg;
-      ctx.lineWidth = 3.2 + Math.sin(timeSec * 7) * 0.9;
-      ctx.globalAlpha = 0.85;
-      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-
-      // 兩格交界處浮動合成元素圖示徽章
-      const br = Math.max(9, lay.cell * 0.22);
-      ctx.fillStyle = "rgba(14, 12, 10, 0.92)";
-      ctx.beginPath(); ctx.arc(mx, my, br, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = lnk.combo.color; ctx.lineWidth = 1.6; ctx.stroke();
-      ctx.font = `${Math.max(10, Math.round(lay.cell * 0.23))}px sans-serif`;
-      ctx.textAlign = "center"; ctx.fillText(lnk.combo.ico, mx, my + 4);
-      ctx.restore();
-    }
+    // 5.5 v0.7.0 減法聚焦：已移除相鄰異屬合成光橋，改以戰鼓祭壇與元素固有特效作為戰場焦點！
 
     // 6. 路面犬兵與全程後勤犬（真水墨立繪＋依方向翻轉＋跑步彈跳揚塵＋動作光環！）
     for (const u of board.units) {
@@ -531,11 +550,36 @@ window.SHIN_BOARD_GFX = (function () {
         drawGradShield(ctx, pos.x + sx, pos.y - bob - rad * 0.12, rad * 1.08, timeSec, e.shield / Math.max(1, e.maxShield), e.shieldHit || 0);
       }
 
+      // v0.7.0 魔王蓄力預警紅圈（施放絕技前 1.2 秒紅圈收縮預警，讓玩家能開計策／敲戰鼓應對！）
+      if (e.telegraphT > 0) {
+        const tp = Math.max(0, Math.min(1, e.telegraphT / 1.2));
+        const tr = rad * (1.25 + tp * 1.35);
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 58, 72, ${0.95 - tp * 0.3})`;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.arc(pos.x + sx, pos.y - bob, tr, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "rgba(180, 18, 28, 0.90)";
+        rrect(ctx, pos.x - 26, pos.y - bob - rad * 2.05, 52, 13, 5); ctx.fill();
+        ctx.fillStyle = "#fff2a6"; ctx.font = "900 8.8px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(`⚠️蓄力 ${e.telegraphT.toFixed(1)}s`, pos.x, pos.y - bob - rad * 2.05 + 10);
+        ctx.restore();
+      }
+
       // 右上角迷你元素徽章（清晰辨認本隻怪屬性，不擋怪物臉！）
       ctx.fillStyle = "rgba(12, 10, 8, 0.82)";
       ctx.beginPath(); ctx.arc(pos.x + rad * 0.85, pos.y - bob - rad * 0.78, 7.5, 0, Math.PI * 2); ctx.fill();
       ctx.font = "9.5px sans-serif"; ctx.textAlign = "center";
       ctx.fillText(elDef.ico, pos.x + rad * 0.85, pos.y - bob - rad * 0.78 + 3.5);
+
+      // v0.7.0 元素固有異常狀態微型角標（🔥灼燒 / ❄️寒霜層數 / 🪨震甲破防）
+      const stIcons = [];
+      if ((e.burnT || 0) > 0) stIcons.push(`🔥${e.burnStacks > 1 ? e.burnStacks : ""}`);
+      if ((e.frostStacks || 0) > 0 && (e.frostT || 0) > 0) stIcons.push(`❄️${e.frostStacks}`);
+      if ((e.rockShredT || 0) > 0) stIcons.push("🪨");
+      if (stIcons.length) {
+        ctx.font = "8.5px sans-serif"; ctx.textAlign = "left";
+        ctx.fillText(stIcons.join(""), pos.x - rad * 1.15, pos.y - bob - rad * 0.78 + 3);
+      }
 
       drawHpBar3D(ctx, pos.x - rad * 1.15, pos.y - rad * 1.42 - bob * 0.3, rad * 2.3, e.hp, e.maxHp, e.ghostHp, 0, e.shield, e.maxShield);
     }
@@ -803,6 +847,40 @@ window.SHIN_BOARD_GFX = (function () {
         ctx.fillRect(x2 - colW / 2, y2 - lay.cell * 1.1, colW, lay.cell * 1.5);
         ctx.strokeStyle = "#ffe680"; ctx.lineWidth = 2.4 * alpha;
         ctx.beginPath(); ctx.ellipse(x2, y2 + lay.cell * 0.28, lay.cell * (0.28 + p * 0.55), lay.cell * (0.14 + p * 0.25), 0, 0, Math.PI * 2); ctx.stroke();
+      } else if (v.kind === "drum_wave") {
+        // v0.7.0 擊鼓震陣：雙層金色戰鼓音波震盪環！
+        const maxR = lay.cell * (v.radius || 3.2);
+        const rr = maxR * (0.15 + p * 0.85);
+        ctx.strokeStyle = `rgba(255, 224, 96, ${alpha * 0.95})`; ctx.lineWidth = (6 - p * 3.5);
+        ctx.beginPath(); ctx.arc(x2, y2, rr, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = `rgba(255, 146, 56, ${alpha * 0.72})`; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.arc(x2, y2, rr * 0.74, 0, Math.PI * 2); ctx.stroke();
+      } else if (v.kind === "cleave_arc") {
+        // v0.7.0 群攻第4擊「橫掃旋風」大範圍金碧刀弧
+        const rr = lay.cell * (0.45 + p * 0.95);
+        ctx.strokeStyle = v.color || "#6ef2b4"; ctx.lineWidth = 6 * alpha; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.arc(x2, y2, rr, -Math.PI * 0.8 + p * 2.2, Math.PI * 0.65 + p * 2.2); ctx.stroke();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.2 * alpha;
+        ctx.beginPath(); ctx.arc(x2, y2, rr * 0.88, -Math.PI * 0.6 + p * 2.2, Math.PI * 0.45 + p * 2.2); ctx.stroke();
+      } else if (v.kind === "frost_shatter") {
+        // v0.7.0 冰元素 4 層「碎冰爆裂」
+        const rr = lay.cell * (0.25 + p * 0.85);
+        ctx.strokeStyle = "#88f4ff"; ctx.lineWidth = 3.6 * alpha;
+        ctx.beginPath(); ctx.arc(x2, y2, rr, 0, Math.PI * 2); ctx.stroke();
+        for (let k = 0; k < 8; k++) {
+          const a = (Math.PI * 2 * k) / 8 + (v.seed || 0);
+          const px = x2 + Math.cos(a) * rr, py = y2 + Math.sin(a) * rr;
+          ctx.fillStyle = k % 2 ? "#ffffff" : "#62e6ff";
+          ctx.beginPath(); ctx.moveTo(px, py - 5); ctx.lineTo(px + 4, py); ctx.lineTo(px, py + 5); ctx.lineTo(px - 4, py); ctx.closePath(); ctx.fill();
+        }
+      } else if (v.kind === "execute_slash") {
+        // v0.7.0 破甲「殘血斬殺」緋紅交叉斬
+        const rSz = lay.cell * (0.38 + p * 0.25);
+        ctx.strokeStyle = "#ff3b5c"; ctx.lineWidth = 4.2 * alpha; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(x2 - rSz, y2 - rSz); ctx.lineTo(x2 + rSz, y2 + rSz); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x2 + rSz, y2 - rSz); ctx.lineTo(x2 - rSz, y2 + rSz); ctx.stroke();
+        ctx.strokeStyle = "#fff5d6"; ctx.lineWidth = 1.6 * alpha;
+        ctx.beginPath(); ctx.moveTo(x2 - rSz * 0.8, y2 - rSz * 0.8); ctx.lineTo(x2 + rSz * 0.8, y2 + rSz * 0.8); ctx.stroke();
       } else if (v.kind === "demonBurst") {
         const rr = lay.cell * (0.3 + p * 1.15);
         ctx.strokeStyle = "#ff2e63"; ctx.lineWidth = 5 * alpha;

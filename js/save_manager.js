@@ -5,9 +5,10 @@ window.SHIN_SAVE = (function () {
     const stUse = stageForDrums || (D.stages && D.stages[0]);
     const drums = (D.rollRandomDrums && stUse) ? D.rollRandomDrums(stUse) : [];
     return {
-      hp: 20, maxHp: 20, gold: 210, wave: 0, running: false, spawnLeft: 0, spawnTimer: 0,
+      hp: 20, maxHp: 20, gold: 210, wave: 0, running: false, paused: false, spawnLeft: 0, spawnTimer: 0,
       autoNextTimer: 0, curWaveDef: null, lastLeakElem: null, lastLeakWave: 0,
-      drumTiles: drums,
+      drumTiles: drums, drumCharge: 45, drumFlashT: 0,
+      hitStopT: 0, shakeT: 0, shakeMag: 0, battleElapsed: 0, heroDmg: {},
       units: [], enemies: [], vfx: [], fxTexts: [],
       oilPuddles: [], burnZones: [], deliveries: [],
       comboLinks: [], activeCombos: [], activeBonds: [], bondedUids: new Set(),

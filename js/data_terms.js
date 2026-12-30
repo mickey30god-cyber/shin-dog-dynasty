@@ -1,5 +1,5 @@
 window.SHIN_DATA = (function () {
-  const version = "v0.6.0";
+  const version = "v0.7.0";
   const storageKey = "shinDog_v1_save";
 
   const ELEMENTS = {
@@ -11,6 +11,27 @@ window.SHIN_DATA = (function () {
     light:   { id: "light",   name: "仁", ico: "✨", color: "#ffe985", beats: null }
   };
   const ELEM_CYCLE = ["fire", "ice", "wind", "earth", "thunder"];
+
+  // v0.7.0：五大元素固有普攻特效（清楚、直覺、無需硬背相鄰合成表）
+  const ELEM_INNATAS = {
+    fire:    { id: "fire",    name: "灼燒餘燼", ico: "🔥", short: "3s疊加灼燒", desc: "普攻附加 3 秒灼燒 DoT（最多疊 3 層），持續融化高血敵軍" },
+    ice:     { id: "ice",     name: "寒霜碎冰", ico: "❄️", short: "緩速+4層碎冰", desc: "普攻附帶 2.5 秒 -18% 緩速；疊滿 4 層寒霜引爆【碎冰真傷】並清空" },
+    wind:    { id: "wind",    name: "順風連擊", ico: "🌪️", short: "越打越快+20%", desc: "每次普攻疊加順風（最多 5 層，攻速最高 +20%），脫戰 3 秒衰減" },
+    earth:   { id: "earth",   name: "震甲破防", ico: "🪨", short: "雙防-12% 3s", desc: "普攻震裂敵軍 12% 物防與魔防持續 3 秒（全隊共享破防增傷）" },
+    thunder: { id: "thunder", name: "連鎖感電", ico: "⚡", short: "28%鏈電+2魔", desc: "28% 機率彈跳感電至周圍 1 敵（45% 傷）並額外回復自身 +2 魔氣" },
+    light:   { id: "light",   name: "仁德聖光", ico: "✨", short: "全圖光環支援", desc: "仁王專屬聖光：不直接普攻，常駐全圖攻擊光環並定時派出無敵後勤犬" }
+  };
+
+  // v0.7.0：七大職業獨門戰鬥機制
+  const CLASS_SIGNATURES = {
+    "群攻": { name: "橫掃旋風", ico: "🌀", short: "每4擊60%範圍橫掃", desc: "每第 4 次普攻發動大範圍橫掃，對目標周圍敵軍造成 60% 額外範圍傷害" },
+    "碎盾": { name: "破盾震爆", ico: "💥", short: "碎盾18%真傷+0.8s暈", desc: "對水藍能量盾 2.35× 傷；擊碎護盾瞬間引發震爆，周圍承受 18% 真傷並暈眩 0.8 秒" },
+    "破甲": { name: "殘血斬殺", ico: "🩸", short: "無視物防+殘血+35%", desc: "100% 無視高物防重甲，且對血量低於 30% 的目標額外觸發 +35% 斬殺增傷" },
+    "對空": { name: "鷹眼賞金", ico: "🦅", short: "擊落飛怪💰+4+易傷", desc: "遠距 1.55×＋對空 1.75×；擊落飛怪掉落 💰+4 賞金，普攻標記目標易傷 +15%" },
+    "控場": { name: "鎮壓易傷", ico: "⛓️", short: "暈眩目標全隊+20%傷", desc: "高機率震暈敵軍；處於暈眩或定身狀態的敵軍，承受全隊所有傷害額外 +20%" },
+    "法師": { name: "元素共鳴", ico: "✨", short: "無視物防+元素效+40%", desc: "專破高物防重甲，且自身觸發的「五大元素固有特效」威力與持續時間強化 +40%" },
+    "輔助": { name: "仁王後勤", ico: "👑", short: "全圖光環+無敵後勤", desc: "站高台提供全圖攻擊／暴擊光環並派出無敵後勤犬（不佔前線輸出，結算獨立統計）" }
+  };
 
   function getElemMult(atkElem, defElem) {
     const a = ELEMENTS[atkElem], d = ELEMENTS[defElem];
@@ -25,25 +46,9 @@ window.SHIN_DATA = (function () {
     return `<span class="elemBadge el-${e.id}">${e.ico}${e.name}${extraText || ""}</span>`;
   }
 
-  // 相鄰不同元素合成 10 大複合新元素（上下左右相鄰立即連線發光＋顯示圖示＋附專屬戰場特效！）
-  const ELEM_COMBOS = {
-    "earth+fire":    { id: "lava",      name: "熔岩", ico: "🌋", color: "#ff5522", dmgMul: 0.22, armorPen: 0.30, desc: "火＋岩：熔岩崩裂，無視30%物防並增傷22%" },
-    "ice+thunder":   { id: "supercond", name: "超導", ico: "⚛️", color: "#80e8ff", dmgMul: 0.18, defShred: 0.28, desc: "冰＋雷：超導雙破，同時削弱物防與魔防28%" },
-    "fire+wind":     { id: "wildfire",  name: "烈風", ico: "☄️", color: "#ff9933", dmgMul: 0.20, splash: true,   desc: "火＋風：烈焰風暴，附加範圍灼燒擴散" },
-    "ice+wind":      { id: "blizzard",  name: "暴雪", ico: "🌨️", color: "#a8f0ff", dmgMul: 0.15, slow: 0.35,     desc: "冰＋風：暴雪凜風，強力緩速35%" },
-    "thunder+wind":  { id: "storm",     name: "雷暴", ico: "⛈️", color: "#b68cff", dmgMul: 0.16, spdBonus: 0.15, desc: "雷＋風：雷暴疾風，攻速+15%並連鎖電擊" },
-    "fire+ice":      { id: "vapor",     name: "蒸發", ico: "💨", color: "#ffd1e6", dmgMul: 0.28, critDmg: 0.20,  desc: "火＋冰：熾霧蒸發，爆發增傷28%＋暴傷+20%" },
-    "fire+thunder":  { id: "overload",  name: "過載", ico: "💥", color: "#ff70cc", dmgMul: 0.24, rageAdd: 5,     desc: "火＋雷：過載等離子，增傷24%且魔氣加速" },
-    "earth+thunder": { id: "magnet",    name: "電磁", ico: "🧲", color: "#ffd866", dmgMul: 0.16, shieldMul: 0.35,desc: "岩＋雷：電磁力場，破盾效率+35%" },
-    "earth+ice":     { id: "crystal",   name: "晶霜", ico: "💎", color: "#82ffe6", dmgMul: 0.22, stunAdd: 0.15,  desc: "岩＋冰：晶霜碎裂，附帶冰晶定身" },
-    "earth+wind":    { id: "sandstorm", name: "沙暴", ico: "🏜️", color: "#e8c070", dmgMul: 0.16, slow: 0.25,     desc: "岩＋風：飛沙走石，壓制敵軍移速25%" }
-  };
-
-  function getElemCombo(e1, e2) {
-    if (!e1 || !e2 || e1 === e2 || e1 === "light" || e2 === "light") return null;
-    const key = [e1, e2].sort().join("+");
-    return ELEM_COMBOS[key] || null;
-  }
+  // v0.7.0 減法設計：移除 10 種相鄰異屬合成（保留空殼以維持舊存檔與外部介面相容），將戰術重心回歸「五行固有 × 七職業 × 戰鼓祭壇 × 三國大羈絆」
+  const ELEM_COMBOS = {};
+  function getElemCombo() { return null; }
 
   // 不限形狀群體羈絆（凡成員聚在附近 2 格連通範圍內即觸發，涵蓋 30 位三國名將！）
   const GROUP_BONDS = [
@@ -631,30 +636,33 @@ window.SHIN_DATA = (function () {
 
   function getHeroSpecialty(h) {
     if (!h) return "";
+    const elIn = ELEM_INNATAS[h.elem];
+    const elTxt = elIn ? `｜【${elIn.ico}${elIn.name}】${elIn.short}` : "";
     if (h.id === "liubei") return "全隊攻擊光環＋便當醫療犬（沿路幫高台補魔氣與+20%攻速，抵敵門修補犬村防禦❤️+1）";
     if (h.id === "caocao") return "全隊攻擊光環＋督戰搖旗犬（幫高台+20%攻速/+12%暴擊，並讓附近敵軍易傷+20%）";
     if (h.id === "sunquan") return "全隊攻擊光環＋運糧押鏢犬（沿路撿取💰銅錢，路面灑香油讓敵軍緩速-32%）";
     if (h.id === "huatuo") return "全隊攻擊光環＋神醫救急犬（沿路施放麻沸散+25%攻速/+25%暴傷並破隱，抵敵門補血❤️+1，滿血則轉贈全隊+22魔氣）";
-    if (h.isRangedPhys) return "遠距物理狙擊：射程越遠越痛（遠距1.55×／貼臉0.72×），對飛怪1.75×，無法直瞄草叢隱身";
+    if (h.isRangedPhys) return `鷹眼賞金（遠距1.55×／對空1.75×）：擊落飛怪掉落💰+4，命中標記+15%易傷${elTxt}`;
     if (h.dmgType === "magic") {
-      if (h.role === "控場") return `法術控場（${h.targets}目標）：無視高物防，${Math.round((h.stun || 0.3) * 100)}%機率定身控場`;
-      if (h.isBossHero) return `鬼神法師（高費核心）：${h.targets}目標雷煞橫掃，無視高物防、魔化爆發毀天滅地`;
-      return `元素法師（${h.targets}目標）：專破56%高物防鐵甲怪，不受遠近距離衰減`;
+      if (h.role === "控場") return `法術鎮壓控場（${h.targets}目標）：無視高物防，${Math.round((h.stun || 0.3) * 100)}%定身且暈眩目標全隊+20%傷${elTxt}`;
+      if (h.isBossHero) return `鬼神法師（高費核心）：${h.targets}目標雷煞橫掃，無視高物防、元素固有效果+40%${elTxt}`;
+      return `元素共鳴法師（${h.targets}目標）：專破56%高物防，元素固有效果威力與持續+40%${elTxt}`;
     }
-    if (h.role === "碎盾") return `物理碎盾（${h.targets}目標）：對水藍能量盾造成 2.35× 破盾暴擊，打高魔防敵軍極痛`;
-    if (h.role === "破甲") return `${h.isBossHero ? "鬼神破甲（高費核心）：" : "物理破甲："}${h.targets}目標100%無視敵軍物理防禦，專斬高物防重甲`;
-    if (h.role === "控場") return `近戰控場（${h.targets}目標）：${Math.round((h.stun || 0.3) * 100)}%機率震暈敵軍，貼近草叢可破隱`;
-    return `物理群攻（${h.targets}目標）：冷兵器大範圍清海，貼近伏擊草叢可破除敵軍隱身`;
+    if (h.role === "碎盾") return `破盾震爆（${h.targets}目標）：對藍盾2.35×傷，破盾瞬間觸發18%範圍真傷＋0.8s震暈${elTxt}`;
+    if (h.role === "破甲") return `${h.isBossHero ? "鬼神斬殺破甲：" : "殘血斬殺破甲："}${h.targets}目標100%無視物防，對<30%血目標傷害+35%${elTxt}`;
+    if (h.role === "控場") return `近戰鎮壓控場（${h.targets}目標）：${Math.round((h.stun || 0.3) * 100)}%震暈敵軍，被暈目標全隊受擊+20%傷${elTxt}`;
+    return `橫掃旋風群攻（${h.targets}目標）：每4擊發動60%大範圍橫掃，貼近草叢可破隱${elTxt}`;
   }
   const ENCYCLOPEDIA = [
-    { cat: "核心公式", name: "🧮 傷害與防禦算法", desc: "最終傷害 ＝ 攻擊力 × 光環 × 羈絆與元素合成 × 地形/便當 × 元素相剋 × 暴擊 × (1 - 有效防禦)。【高物防 56%】請派法師或破甲角；【高魔防 62%】請派物理或遠距角；【水藍護盾】一般傷害只打 0.28×，派「碎盾角」直接打 2.35× 秒破！" },
-    { cat: "射程與對空", name: "🏹 遠距狙擊 ＆ 🦇 防空規則", desc: "物理遠距（黃忠／孫尚香／太史慈／張郃）遵循「越遠越痛」：遠端目標 1.55×、中距 1.08×、貼臉 0.72×（法師免除衰減）。飛翼黑鴉無視重盾擋路，派「對空角」可打出 1.75× 擊落傷！" },
+    { cat: "核心公式", name: "🧮 傷害與防禦算法", desc: "最終傷害 ＝ 攻擊力 × 光環 × 戰鼓祭壇 × 群體羈絆 × 地形/便當 × 元素相剋 × 暴擊 × (1 - 有效防禦)。【高物防 56%】請派法師或破甲角；【高魔防 62%】請派物理或遠距角；【水藍護盾】一般傷害只打 0.28×，派「碎盾角」直接打 2.35× 秒破並引爆震暈！" },
+    { cat: "五行固有", name: "🌈 五大元素固有普攻特效", desc: "【🔥火・灼燒餘燼】3s疊加灼燒DoT(最多3層)；【❄️冰・寒霜碎冰】2.5s緩速-18%，疊滿4層引爆碎冰真傷；【🌪️風・順風連擊】越打越快最高+20%攻速；【🪨岩・震甲破防】削弱敵軍12%雙防3s全隊共享；【⚡雷・連鎖感電】28%彈跳感電45%傷＋回+2魔氣！" },
+    { cat: "七大職業", name: "⚔️ 七大職業獨門絕學", desc: "【群攻】每4擊60%範圍橫掃；【碎盾】破盾瞬間引發18%真傷＋0.8s震暈；【破甲】100%無視物防＋對<30%殘血斬殺+35%；【對空】遠距1.55×／對空1.75×＋擊落飛怪掉💰+4與+15%易傷；【控場】被暈目標承受全隊傷害+20%；【法師】元素固有威力與時間+40%；【輔助】全圖光環＋無敵後勤犬！" },
+    { cat: "王牌戰鼓", name: "🥁 戰鼓祭壇 ＋ 主動【擊鼓震陣】", desc: "每場隨機生成【🥁戰鼓祭壇】，可直接放王牌主將站上去當「擂鼓主將」（+35%攻 / +45%速 / +12%暴 / +50%魔氣）！周圍 8 格友軍同步享鄰鼓光環（+20%攻 / +28%速 / +6%暴 / +25%魔氣＋反隱）。戰鬥中鼓韻蓄滿 100% 後點擊【🥁擊鼓震陣】（或按鍵 D），立刻震暈周圍敵軍 1 秒＋破隱＋5 秒易傷，並讓鼓陣友軍進入 6 秒「戰意沸騰」！" },
     { cat: "精銳與升等", name: "⚔️ 12~15席大軍團・同名不限人數", desc: "戰前挑選 8 位精銳進點將池，進入戰場後可自由召喚最多 12 隻（主公府 Lv.3 擴至 15 隻）且完全不限同名重複上場！局內升等除了大幅提升攻擊力，每級還額外加 +4% 攻速。" },
     { cat: "四大輔助", name: "👑 劉備／曹操／孫權／華佗功能", desc: "輔助站高台提供【全圖光環（局外養成、裝備與專屬天賦皆可強化光環與派兵冷卻！）】並定時派出無敵後勤犬：劉備沿路補魔氣+20%攻速、走到底回防禦❤️+1；華佗施放青囊麻沸散+25%攻速/+25%暴傷並破隱，滿血走到底轉贈全隊+22魔氣；曹操插旗加暴擊並掛敵軍易傷+20%；孫權沿路撿💰銅錢並灑香油緩速敵軍-32%。" },
-    { cat: "保衛犬村", name: "🏡 終點即犬村・守住家園防禦", desc: "道路終點就是咱們建設的【犬村大門】（滿血 ❤️20）。妖獸大軍正企圖闖入犬村拆家，漏怪就會扣減犬村防禦值，歸零即村莊淪陷！" },
-    { cat: "戰場地形", name: "🌿 前線草叢 · 🟤 泥濘 · 🥁 隨機戰鼓", desc: "【🌿 伏擊草叢】設於戰場前半段，怪物踩入潛行 2.6 秒（遠距無法鎖定），須靠貼鄰近戰／法師、犬兵或戰鼓光環破隱。【🟤 沼澤泥濘】敵軍緩速 -40% 且受擊易傷 +18%。【🥁 戰鼓攻速台】每場隨機出現在高台且【無法放置武將】，擺在它周圍 8 格內的武將皆享 +30% 攻速、+15% 攻擊與擴大反隱視野！" },
-    { cat: "魔化爆發", name: "🩸 蓄魔 100%・14 秒覺醒", desc: "每次普攻累積魔氣，滿 100% 後點擊武將發動【魔化】：14 秒內傷害 1.45×、攻速 1.28×、暴擊 +12%，群攻角額外多砍 2 目標（魔化期間不受主公光環加成）。" },
-    { cat: "模擬犬村", name: "🏡 武將駐守・偷懶叫工・模擬城市", desc: "每棟功能工坊都可指派武將進駐開工（符合擅長工坊再享+30%效率）！駐守武將偶爾會偷溜出去摸魚閒晃導致設施暫停營業，只要餵 1 份【🦴零食】就能秒速叫回開工（多蓋武將宿舍可降低摸魚率）。還能雙指縮放自由鋪馬路、種松柏桃花、蓋溫泉與市集衝高城市繁榮度！" }
+    { cat: "戰場地形", name: "🌿 前線草叢 · 🟤 沼澤泥濘 · 🏡 犬村大門", desc: "【🌿 伏擊草叢】設於戰場前半段，怪物踩入潛行 2.6 秒（遠距無法鎖定），須靠貼鄰近戰／法師、犬兵、戰鼓光環或擊鼓震陣破隱。【🟤 沼澤泥濘】敵軍緩速 -40% 且受擊易傷 +18%。【🏡 犬村大門】道路終點即我方家園（滿血 ❤️20），守住即可凱旋！" },
+    { cat: "魔化爆發", name: "🩸 蓄魔 100%・14 秒覺醒", desc: "每次普攻累積魔氣，滿 100% 後點擊武將（或按鍵 E 全軍魔化）發動【魔化】：14 秒內傷害 1.45×、攻速 1.28×、暴擊 +12%，群攻角額外多砍 2 目標（魔化期間不受主公光環加成）。" },
+    { cat: "模擬犬村", name: "🏡 武將駐守・偷懶叫工・模擬城市", desc: "每棟功能工坊都可指派武將進駐開工（符合擅長工坊再享+30%效率）！駐守武將偶爾會偷溜出去摸魚閒晃導致設施暫停營業，只要餵 1 份【🦴零食】就能秒速叫回開工（多蓋武將宿舍可降低摸魚率）。" }
   ];
 
   const RIFT_AFFIXES = [
@@ -752,7 +760,7 @@ window.SHIN_DATA = (function () {
     };
   }
 
-  // ==================== v0.5.0：索敵優先權、三國勢力主公計策、18 張局內軍師錦囊 ====================
+  // ==================== v0.5.0~v0.7.0：索敵優先權、三國勢力主公計策、18 張局內軍師錦囊 ====================
   const TARGET_MODES = [
     { id: "first",     label: "最前", ico: "🎯", desc: "優先攻擊最接近犬村的敵軍" },
     { id: "strongest", label: "最強", ico: "💪", desc: "優先鎖定總血盾最高目標／大王" },
@@ -768,7 +776,7 @@ window.SHIN_DATA = (function () {
   };
 
   const TACTICAL_CARDS = [
-    { id: "card_combo_cap",   ico: "🔗", name: "連環火計", rar: "epic",   desc: "元素合成增傷上限由 45% 提升至 70%，並額外 +12% 合成傷", fx: { comboCapAdd: 0.25, comboDmgAdd: 0.12 } },
+    { id: "card_thunder_drum", ico: "🥁", name: "雷霆軍鼓", rar: "epic",   desc: "戰鼓蓄能速度 +40%，【擊鼓震陣】音波傷害 +65% 且震暈延長至 1.5 秒", fx: { drumChargeMul: 0.40, drumPowerAdd: 0.65 } },
     { id: "card_rage_surge",  ico: "🩸", name: "破釜沉舟", rar: "epic",   desc: "全軍蓄魔速度 +50%，魔化持續時間延長至 18 秒", fx: { rageMul: 0.50, demonDurAdd: 4 } },
     { id: "card_sky_eye",     ico: "🦅", name: "飛矢破霧", rar: "rare",   desc: "對空傷害 +35%，遠距物理可直接鎖定草叢潛行敵軍", fx: { airDmgAdd: 0.35, antiStealthRanged: 1 } },
     { id: "card_fast_up",     ico: "⚡", name: "兵貴神速", rar: "rare",   desc: "本局全軍升等費用永久 -20%", fx: { upCostDisc: 0.20 } },
@@ -789,7 +797,7 @@ window.SHIN_DATA = (function () {
   ];
 
   return {
-    version, storageKey, ELEMENTS, ELEM_CYCLE, ELEM_COMBOS, GROUP_BONDS,
+    version, storageKey, ELEMENTS, ELEM_CYCLE, ELEM_INNATAS, CLASS_SIGNATURES, ELEM_COMBOS, GROUP_BONDS,
     getElemMult, getElemCombo, elemBadgeHtml,
     FACTIONS, DIFFICULTIES, RARITY_META, BIOMES, LIFE_SKILLS, EQUIP_SLOTS, EQUIP_TEMPLATES, AFFIX_POOL, RESOURCE_META, LAND_TIERS,
     DEFAULT_SQUADS, getHeroSpecialty, rollRandomDrums, VILLAGE_PLOTS, VILLAGE_PATH_NODES, VILLAGE_DECORS, VILLAGE_BRUSHES, PROSPERITY_TIERS,

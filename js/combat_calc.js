@@ -13,6 +13,13 @@ window.SHIN_CALC = (function () {
     });
   }
 
+  // v0.7.0 戰鼓祭壇：可站主將（center: +35%攻/+45%速/+12%暴/+50%魔氣），周圍8格享鄰鼓光環（near: +20%攻/+28%速/+6%暴/+25%魔氣）
+  function getDrumTier(board, c, r) {
+    if (isDrumTile(board, c, r)) return { tier: "center", atk: 0.35, spd: 0.45, crit: 0.12, rage: 0.50, label: "🥁擂鼓主將 +35%攻/+45%速/+50%魔氣" };
+    if (isNearDrum(board, c, r)) return { tier: "near",   atk: 0.20, spd: 0.28, crit: 0.06, rage: 0.25, label: "🥁鄰鼓光環 +20%攻/+28%速/+25%魔氣" };
+    return null;
+  }
+
   function sortHeroesByRole(arr) {
     const order = { "群攻": 1, "碎盾": 2, "破甲": 3, "對空": 4, "法師": 5, "控場": 6, "輔助": 7 };
     return [...arr].sort((a, b) => {
@@ -135,35 +142,13 @@ window.SHIN_CALC = (function () {
   }
 
   function recomputeBoardSynergies(board) {
-    const links = [];
-    const comboMap = new Map();
     const bondMap = new Map();
     const bondedUids = new Set();
-    const activeCombos = [];
     const activeBonds = [];
 
     board.units.forEach(u => {
-      comboMap.set(u.uid, []);
       bondMap.set(u.uid, { dmg: 0, spd: 0, crit: 0, mpen: 0, goldBonus: 0, rageAdd: 0, names: [] });
     });
-
-    const seenComboIds = new Set();
-    for (let i = 0; i < board.units.length; i++) {
-      for (let j = i + 1; j < board.units.length; j++) {
-        const a = board.units[i], b = board.units[j];
-        if (Math.abs(a.c - b.c) + Math.abs(a.r - b.r) === 1) {
-          const ha = D.heroes.find(x => x.id === a.heroId), hb = D.heroes.find(x => x.id === b.heroId);
-          if (!ha || !hb) continue;
-          const cb = D.getElemCombo(ha.elem, hb.elem);
-          if (cb) {
-            links.push({ c1: a.c, r1: a.r, c2: b.c, r2: b.r, cA: D.ELEMENTS[ha.elem].color, cB: D.ELEMENTS[hb.elem].color, combo: cb });
-            comboMap.get(a.uid).push(cb);
-            comboMap.get(b.uid).push(cb);
-            if (!seenComboIds.has(cb.id)) { seenComboIds.add(cb.id); activeCombos.push(cb); }
-          }
-        }
-      }
-    }
 
     for (const bond of D.GROUP_BONDS) {
       const mems = board.units.filter(u => bond.members.includes(u.heroId));
@@ -199,11 +184,11 @@ window.SHIN_CALC = (function () {
       if (bestClusterTier) activeBonds.push({ ico: bond.ico, label: bestClusterTier.label, css: bond.css, goldBonus: bestClusterTier.goldBonus || 0 });
     }
 
-    board.comboLinks = links;
-    board.activeCombos = activeCombos;
+    board.comboLinks = [];
+    board.activeCombos = [];
     board.activeBonds = activeBonds;
     board.bondedUids = bondedUids;
-    board.unitComboMap = comboMap;
+    board.unitComboMap = new Map();
     board.unitBondMap = bondMap;
   }
 
@@ -271,7 +256,7 @@ window.SHIN_CALC = (function () {
 
   function getRunCardMods(runCards) {
     const out = {
-      comboCapAdd: 0, comboDmgAdd: 0, rageMul: 0, demonDurAdd: 0, airDmgAdd: 0,
+      drumChargeMul: 0, drumPowerAdd: 0, rageMul: 0, demonDurAdd: 0, airDmgAdd: 0,
       antiStealthRanged: 0, upCostDisc: 0, shieldBlockAdd: 0, solLifeAdd: 0,
       waveInterest: 0, atkPctAll: 0, spdAll: 0, critAll: 0, critDmgAll: 0,
       shieldMulAdd: 0, bossMulAdd: 0, supAuraAdd: 0, supCdMul: 0, goldKillMul: 0,
@@ -309,7 +294,7 @@ window.SHIN_CALC = (function () {
   }
 
   return {
-    isDrumTile, isNearDrum, sortHeroesByRole,
+    isDrumTile, isNearDrum, getDrumTier, sortHeroesByRole,
     getEquipStats, formatEquipStatsLine, getItemHolder, scoreEquipForHero,
     getTalentStats, getHeroFullStats, rangeBadgeText,
     recomputeBoardSynergies, detectWeakestElement, computeVillageProsperity,

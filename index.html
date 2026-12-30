@@ -7,11 +7,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#35271a">
-  <title>真•犬國無雙 v0.6.0</title>
+  <title>真•犬國無雙 v0.7.0</title>
   <link rel="manifest" href="manifest.json?v=0.1.8">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=0.1.8">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=0.1.8">
-  <link rel="stylesheet" href="css/style.css?v=0.6.0">
+  <link rel="stylesheet" href="css/style.css?v=0.7.0r2">
 </head>
 <body>
   <div id="app">
@@ -23,10 +23,10 @@
         <div class="titleHeroStage" id="titleHeroStage" aria-hidden="true"></div>
         <div class="titleTopTag">
           <span class="sealBadge" id="titleLordBadge">👤 封測主公</span>
-          <span class="verBadge" id="titleVerBadge">v0.6.0</span>
+          <span class="verBadge" id="titleVerBadge">v0.7.0</span>
         </div>
         <h1 class="titleLogo">真•犬國無雙</h1>
-        <p class="titleSub">物魔雙防 × 元素合成 × 軍師錦囊 × 手繪山水犬山寨</p>
+        <p class="titleSub">七大職業 × 五行固有 × 王牌戰鼓祭壇 × 國風交響配樂</p>
 
         <div class="titleHeroModes">
           <button id="btnTitleSolo" class="heroModeBtn jade" type="button">
@@ -67,7 +67,9 @@
             <button id="btnVilHome" class="ctlPillBtn vilNav hidden" type="button" title="返回主畫面">🏠 主頁</button>
             <button id="btnVilBattle" class="ctlPillBtn vilGo hidden" type="button" title="開始出征戰鬥">⚔️ 征戰</button>
             <button id="btnAutoWave" class="ctlPillBtn hidden" type="button" title="連續出怪開關">🔁連:關</button>
-            <button id="btnSpeed" class="ctlIconBtn hidden" type="button" title="倍速">1x</button>
+            <button id="btnBattlePause" class="ctlIconBtn hidden" type="button" title="暫停／繼續佈陣 (快捷鍵 Space)">⏸️</button>
+            <button id="btnSpeed" class="ctlIconBtn hidden" type="button" title="倍速切換 (快捷鍵 1 / 2)">1x</button>
+            <button id="btnLiveDps" class="ctlIconBtn hidden" type="button" title="本場即時傷害統計 (DPS)">📊</button>
             <button id="btnOpenSettings" class="ctlIconBtn" type="button" title="設定・百科・音量">⚙️<span class="vilSetTxt"> 設置</span></button>
           </div>
         </div>
@@ -83,21 +85,26 @@
       <!-- ========== 舞台 1：無框滿版出征棋盤（手機滿版／桌機三欄不遮棋盤！） ========== -->
       <main id="stageMarch" class="stageViewport active">
         <div class="marchDesktopShell" id="marchDesktopShell">
-          <!-- 桌機左側戰況與計策欄（>=960px 顯示） -->
+          <!-- 桌機左側戰況與計策欄（>=960px 顯示，胡桃木雕花 3A 面板） -->
           <aside id="deskLeftPanel" class="deskSidePanel deskLeftPanel" aria-label="戰況與計策面板">
             <div class="deskPanelCard">
-              <div class="deskPanelTitle">☯️ 五行相剋與敵情</div>
+              <div class="deskPanelTitle">☯️ 五行元素環</div>
               <div id="deskElemRing" class="deskElemRing"></div>
+            </div>
+            <div class="deskPanelCard">
+              <div class="deskPanelTitle">🎯 下波敵情預警</div>
               <div id="deskWaveInfo" class="deskWaveInfo"></div>
             </div>
             <div class="deskPanelCard">
-              <div class="deskPanelTitle">✨ 羈絆・合成・軍師錦囊</div>
+              <div class="deskPanelTitle">✨ 隊伍羈絆・軍師錦囊</div>
               <div id="deskBondList" class="deskBondList"></div>
             </div>
             <div class="deskPanelActions">
+              <button id="btnDeskWarDrum" class="skillActBtn drum cd" type="button">🥁 戰鼓 45%</button>
               <button id="btnDeskFactionSkill" class="skillActBtn faction" type="button">🍑 桃園結義 💰35</button>
-              <button id="btnDeskAllDemon" class="skillActBtn demonAll hidden" type="button">🩸 一鍵全軍魔化</button>
+              <button id="btnDeskAllDemon" class="skillActBtn demonAll hidden" type="button">🩸 全軍魔化</button>
             </div>
+            <div class="deskHotkeyBar">⌨️ Space 暫停/開波 · 1/2 速 · D 擊鼓 · Q 絕策 · E 魔化</div>
           </aside>
 
           <div id="battleArenaWrap" class="battleArenaWrap mode-solo">
@@ -127,6 +134,10 @@
               </div>
               <div class="canvasStage" id="playerCanvasStage">
                 <canvas id="marchCanvas"></canvas>
+                <div id="battlePauseBanner" class="battlePauseBanner hidden">
+                  <span>⏸️ 戰局暫停中 — 可安心調整索敵與規劃佈陣</span>
+                  <button id="btnResumePauseBanner" class="pActBtn ok" type="button">▶️ 繼續</button>
+                </div>
                 <div id="repositionBanner" class="repositionBanner hidden">
                   <span id="repositionBannerTxt">🔄 點任一高台移動或與他將互換 (💰15)</span>
                   <button id="btnCancelRepos" class="pActBtn no" type="button">✕ 取消</button>
@@ -139,24 +150,25 @@
 
           <!-- 桌機右側武將操控與點將提示欄（>=960px 顯示） -->
           <aside id="deskRightPanel" class="deskSidePanel deskRightPanel" aria-label="武將調遣面板">
-            <div class="deskPanelTitle">🎖️ 武將調遣與點將</div>
+            <div class="deskPanelTitle">🎖️ 英雄調遣與召喚</div>
             <div id="deskRightBody" class="deskRightBody">
-              <div class="deskRightEmpty">點擊棋盤空高台招將，或點擊已上陣武將進行升等、移位、切換索敵優先權與魔化！</div>
+              <div class="deskRightEmpty">點擊棋盤空高台或【🥁戰鼓祭壇】招將，或點擊已上陣武將進行升等、🔄移位、🎯切換索敵與🩸魔化！</div>
             </div>
           </aside>
         </div>
 
-        <!-- 底部極精簡列：平常顯示「羈絆/合成狀態＋勢力技/一鍵魔化＋開波大鈕」；點選已上陣武將時原地切換為「不擋棋盤操作卡」！ -->
+        <!-- 底部極精簡列：平常顯示「羈絆狀態＋戰鼓/勢力技/一鍵魔化＋開波大鈕」；點選已上陣武將時原地切換為「不擋棋盤操作卡」！ -->
         <footer class="marchDock" id="marchDock">
           <div id="marchNormalDock" class="marchNormalDock">
             <div class="marchDockLeft">
               <div class="marchQuickActions" id="marchQuickActions">
+                <button id="btnWarDrum" class="quickActPill drum cd" type="button">🥁 戰鼓 45%</button>
                 <button id="btnFactionSkill" class="quickActPill faction" type="button">🍑 桃園結義 💰35</button>
                 <button id="btnAllDemon" class="quickActPill demonAll hidden" type="button">🩸 全軍魔化!</button>
                 <button id="btnRunCardsView" class="quickActPill cards hidden" type="button">📜 錦囊(0)</button>
               </div>
               <div id="bondLiveStrip" class="bondLiveStrip">
-                <span class="bondHint">點任意高台招將（主公也在高台・相鄰異屬觸發合成！）</span>
+                <span class="bondHint">點任意高台招將 · 把王牌放【🥁戰鼓祭壇】吃超強加成！</span>
               </div>
             </div>
             <button id="btnWaveStart" class="dockWaveBtn" type="button">
@@ -220,6 +232,15 @@
       </div>
     </div>
 
+    <!-- ==================== 3A 絕技／魔王駕臨水墨捲軸切入條 ==================== -->
+    <div id="cutinBanner" class="cutinBanner" aria-live="polite">
+      <img id="cutinImg" class="cutinImg" src="" alt="">
+      <div class="cutinTextWrap">
+        <div id="cutinTitle" class="cutinTitle"></div>
+        <div id="cutinSub" class="cutinSub"></div>
+      </div>
+    </div>
+
     <!-- ==================== 全域共用浮窗 ==================== -->
     <div id="modalOverlay" class="modalOverlay hidden">
       <div class="modalSheet">
@@ -247,18 +268,18 @@
       }, true);
     })();
   </script>
-  <script src="js/data_terms.js?v=0.6.0"></script>
-  <script src="js/audio_engine.js?v=0.6.0"></script>
-  <script src="js/save_manager.js?v=0.6.0"></script>
-  <script src="js/combat_calc.js?v=0.6.0"></script>
-  <script src="js/funny_events.js?v=0.6.0"></script>
-  <script src="js/board_renderer.js?v=0.6.0"></script>
-  <script src="js/village_engine.js?v=0.6.0"></script>
-  <script src="js/ui_shell.js?v=0.6.0"></script>
-  <script src="js/autotest_sim.js?v=0.6.0"></script>
-  <script src="js/net_multiplayer.js?v=0.6.0"></script>
-  <script src="js/cloud_admin.js?v=0.6.0"></script>
-  <script src="js/game.js?v=0.6.0"></script>
+  <script src="js/data_terms.js?v=0.7.0"></script>
+  <script src="js/audio_engine.js?v=0.7.0"></script>
+  <script src="js/save_manager.js?v=0.7.0"></script>
+  <script src="js/combat_calc.js?v=0.7.0"></script>
+  <script src="js/funny_events.js?v=0.7.0"></script>
+  <script src="js/board_renderer.js?v=0.7.0"></script>
+  <script src="js/village_engine.js?v=0.7.0"></script>
+  <script src="js/ui_shell.js?v=0.7.0"></script>
+  <script src="js/autotest_sim.js?v=0.7.0"></script>
+  <script src="js/net_multiplayer.js?v=0.7.0"></script>
+  <script src="js/cloud_admin.js?v=0.7.0"></script>
+  <script src="js/game.js?v=0.7.0"></script>
   <script>
     setTimeout(function () {
       var stage = document.getElementById("titleHeroStage");

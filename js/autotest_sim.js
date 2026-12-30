@@ -17,8 +17,9 @@ window.SHIN_AUTOTEST = (function () {
     });
     add("五元素相剋環(1.5x/0.58x)", cycOk, "🔥▶❄️▶🌪️▶🪨▶⚡▶🔥 雙向倍率精準");
 
-    const comboCnt = Object.keys(D.ELEM_COMBOS).length;
-    add("相鄰元素合成(10種)", comboCnt === 10 && !!D.getElemCombo("fire", "earth") && !!D.getElemCombo("thunder", "ice"), `${comboCnt}種複合元素全對應`);
+    const innCnt = D.ELEM_CYCLE.filter(el => D.ELEM_INNATAS && D.ELEM_INNATAS[el]).length;
+    const clsCnt = D.CLASS_SIGNATURES ? Object.keys(D.CLASS_SIGNATURES).length : 0;
+    add("v0.7.0 五元素固有×七職業獨門", innCnt === 5 && clsCnt === 7 && Object.keys(D.ELEM_COMBOS || {}).length === 0, `元素固有${innCnt}/5・職業獨門${clsCnt}/7・減法移除相鄰合成`);
 
     const shuCnt = D.heroes.filter(h => h.faction === "shu").length;
     const weiCnt = D.heroes.filter(h => h.faction === "wei").length;
@@ -69,7 +70,8 @@ window.SHIN_AUTOTEST = (function () {
       });
     });
     const drumsTest = D.rollRandomDrums(D.stages[0], 101);
-    add("6章拓撲/前段潛行/隨機禁站戰鼓", pathClean && bushSafe && drumsTest.length >= 1, `6章零黏合=${pathClean}·潛行遠離犬村=${bushSafe}·隨機戰鼓=${drumsTest.join("/")}`);
+    const drumCardOk = (D.TACTICAL_CARDS || []).some(c => c.id === "card_thunder_drum");
+    add("6章拓撲/前段潛行/王牌戰鼓祭壇", pathClean && bushSafe && drumsTest.length >= 1 && drumCardOk, `6章零黏合=${pathClean}·潛行遠離犬村=${bushSafe}·戰鼓祭壇=${drumsTest.join("/")}`);
 
     const randSt = D.generateRandomStage(2026, 1);
     const randSt10 = D.generateRandomStage(2026, 10);
@@ -81,6 +83,12 @@ window.SHIN_AUTOTEST = (function () {
     const prosBattleOk = D.PROSPERITY_TIERS.every(t => typeof t.battleDesc === "string" && t.battleDesc.length > 0) && D.PROSPERITY_TIERS[D.PROSPERITY_TIERS.length - 1].w1BonusCard === true;
     const victoryVsDefeatOk = Math.round(14 * D.DIFFICULTIES[0].resMul) > Math.min(10, Math.floor(19 * 0.45));
     add("v0.5.1 Boss機制/4階技能樹/繁榮戰備/軍功防漏洞", bossSkillOk && talUiOk && prosBattleOk && victoryVsDefeatOk, `6王專屬技=${bossSkillOk}·全技能預覽=${talUiOk}·繁榮戰備=${prosBattleOk}·勝>敗軍功=${victoryVsDefeatOk}`);
+
+    const calcOk = !!(window.SHIN_CALC && typeof window.SHIN_CALC.getDrumTier === "function");
+    const mockDrumB = { drumTiles: drumsTest };
+    const [dc0, dr0] = drumsTest[0].split(",").map(Number);
+    const dtCenter = calcOk ? window.SHIN_CALC.getDrumTier(mockDrumB, dc0, dr0) : null;
+    add("v0.7.0 戰鼓祭壇雙階加成＆擊鼓蓄能", calcOk && dtCenter && dtCenter.tier === "center" && dtCenter.atk >= 0.35 && dtCenter.rage >= 0.50, `擂鼓主將=+${Math.round((dtCenter ? dtCenter.atk : 0) * 100)}%攻/+${Math.round((dtCenter ? dtCenter.spd : 0) * 100)}%速/+${Math.round((dtCenter ? dtCenter.rage : 0) * 100)}%魔氣`);
 
     return checks;
   }
@@ -122,15 +130,6 @@ window.SHIN_AUTOTEST = (function () {
     let boardGoldBonus = 0;
     units.forEach(u => { unitCombos.set(u.uid, []); unitBondBonus.set(u.uid, { dmg: 0, spd: 0, crit: 0, mpen: 0 }); });
 
-    for (let i = 0; i < units.length; i++) {
-      for (let j = i + 1; j < units.length; j++) {
-        const a = units[i], b = units[j];
-        if (Math.abs(a.c - b.c) + Math.abs(a.r - b.r) === 1) {
-          const cb = D.getElemCombo(a.h.elem, b.h.elem);
-          if (cb) { unitCombos.get(a.uid).push(cb); unitCombos.get(b.uid).push(cb); }
-        }
-      }
-    }
     for (const bond of D.GROUP_BONDS) {
       const mems = units.filter(u => bond.members.includes(u.h.id));
       if (mems.length < 2) continue;
@@ -173,15 +172,17 @@ window.SHIN_AUTOTEST = (function () {
     const drumSet = new Set(drumTiles);
     const drumPts = drumTiles.map(k => k.split(",").map(Number));
     const nearDrum = (cc, rr) => !drumSet.has(`${cc},${rr}`) && drumPts.some(([dc, dr]) => Math.abs(cc - dc) <= 1 && Math.abs(rr - dr) <= 1);
+    const onDrumCenter = (cc, rr) => drumSet.has(`${cc},${rr}`);
 
     const spots = [];
     for (let r = 0; r < stage.rows; r++) {
       for (let c = 0; c < stage.cols; c++) {
-        if (pathSet.has(`${c},${r}`) || drumSet.has(`${c},${r}`)) continue;
+        if (pathSet.has(`${c},${r}`)) continue;
         const adj = path.filter(([pc, pr]) => Math.hypot(pc - c, pr - r) <= 2.1).length;
         const distToSpawn = Math.hypot(c - path[0][0], r - path[0][1]);
+        const isCenterDrum = onDrumCenter(c, r);
         const gotDrum = nearDrum(c, r);
-        if (adj >= 1) spots.push({ adj: adj + (gotDrum && !opts.ignoreTerrain ? 2 : 0), distToSpawn, c, r });
+        if (adj >= 1) spots.push({ adj: adj + (isCenterDrum && !opts.ignoreTerrain ? 5 : (gotDrum && !opts.ignoreTerrain ? 2 : 0)), distToSpawn, c, r });
       }
     }
     spots.sort((a, b) => b.adj - a.adj);
@@ -333,10 +334,16 @@ window.SHIN_AUTOTEST = (function () {
           }
 
           if (u.isSupport) continue;
+          if ((u.windDecayT || 0) > 0) { u.windDecayT -= dt; if (u.windDecayT <= 0) u.windStacks = 0; }
           u.cd -= dt;
           if (u.cd <= 0 && enemies.length) {
             const h = u.h;
-            const onDrum = !opts.ignoreTerrain && nearDrum(u.c, u.r);
+            const isCenterD = !opts.ignoreTerrain && onDrumCenter(u.c, u.r);
+            const isNearD = !opts.ignoreTerrain && nearDrum(u.c, u.r);
+            const dAtk = isCenterD ? 0.35 : (isNearD ? 0.20 : 0);
+            const dSpd = isCenterD ? 0.45 : (isNearD ? 0.28 : 0);
+            const dCrit = isCenterD ? 0.12 : (isNearD ? 0.06 : 0);
+            const dRage = isCenterD ? 0.50 : (isNearD ? 0.25 : 0);
             const inR = enemies.filter(e => {
               const [ec, er] = path[Math.min(pathLen, Math.floor(e.p))];
               return Math.hypot(ec - u.c, er - u.r) <= h.range + 0.35;
@@ -344,22 +351,12 @@ window.SHIN_AUTOTEST = (function () {
             if (inR.length) {
               const demonOn = u.demonT > 0;
               const bb = unitBondBonus.get(u.uid);
-              const cbs = unitCombos.get(u.uid);
-              const cbSpd = cbs.reduce((acc, c) => acc + (c.spdBonus || 0), 0);
-              const cbDmg = Math.min(0.42, cbs.reduce((acc, c) => acc + (c.dmgMul || 0), 0));
-              let cbArmorPen = 0, cbDefShred = 0, cbCritDmg = 0, cbShieldMul = 0, cbRageAdd = 0, cbSlow = 0, cbStunAdd = 0, cbSplash = false;
-              for (const c of cbs) {
-                if (c.armorPen) cbArmorPen = Math.max(cbArmorPen, c.armorPen);
-                if (c.defShred) cbDefShred = Math.max(cbDefShred, c.defShred);
-                if (c.critDmg) cbCritDmg += c.critDmg;
-                if (c.shieldMul) cbShieldMul += c.shieldMul;
-                if (c.rageAdd) cbRageAdd += c.rageAdd;
-                if (c.slow) cbSlow = Math.max(cbSlow, c.slow);
-                if (c.stunAdd) cbStunAdd += c.stunAdd;
-                if (c.splash) cbSplash = true;
-              }
-              u.cd = Math.max(0.28, h.cd / (1 + cfg.metaSpd + (u.lv - 1) * 0.04 + bb.spd + cbSpd + (onDrum ? 0.30 : 0))) / (demonOn ? 1.28 : 1);
-              if (!demonOn) u.rage = Math.min(100, u.rage + 10 + cbRageAdd);
+              const mageBoost = (h.role === "法師" || h.dmgType === "magic") ? 1.40 : 1.0;
+              const windSpd = h.elem === "wind" ? Math.min(0.20 * mageBoost, (u.windStacks || 0) * 0.04 * mageBoost) : 0;
+              u.cd = Math.max(0.24, h.cd / (1 + cfg.metaSpd + (u.lv - 1) * 0.04 + bb.spd + dSpd + windSpd)) / (demonOn ? 1.28 : 1);
+              u.atkCount = (u.atkCount || 0) + 1;
+              if (h.elem === "wind") { u.windStacks = Math.min(5, (u.windStacks || 0) + 1); u.windDecayT = 3.0 * mageBoost; }
+              if (!demonOn) u.rage = Math.min(100, u.rage + Math.round(10 * (1 + dRage)));
               const cnt = (h.targets || 1) + (demonOn && h.role === "群攻" ? 2 : (demonOn && h.isBossHero ? 1 : 0));
               const tgts = (persona === "breaker_melee_archer" || (opts.customCfg && opts.customCfg.spotMode === "hugSpawn"))
                 ? inR.sort((a, b) => a.p - b.p).slice(0, cnt)
@@ -367,43 +364,72 @@ window.SHIN_AUTOTEST = (function () {
               const effAura = demonOn ? synMul : (supAura * synMul);
               const baseFlat = h.atk + cfg.metaAtk;
               const battleLvMul = 1 + (u.lv - 1) * (h.isBossHero ? 0.20 : 0.17);
+              const isCleaveProc = (h.role === "群攻" && (u.atkCount % 4 === 0));
               for (const e of tgts) {
                 const [ec, er] = path[Math.min(pathLen, Math.floor(e.p))];
                 const dist = Math.hypot(ec - u.c, er - u.r);
                 const distMul = h.isRangedPhys ? (dist <= 1.35 ? 0.72 : (dist >= h.range * 0.68 ? 1.55 : 1.08)) : 1.0;
                 const em = opts.ignoreElem ? { mult: 1.0, state: "normal" } : D.getElemMult(h.elem, e.elem);
-                const crit = rnd() < Math.min(0.88, h.crit + cfg.metaCrit + bb.crit + (demonOn ? 0.12 : 0));
+                const crit = rnd() < Math.min(0.88, h.crit + cfg.metaCrit + bb.crit + dCrit + (demonOn ? 0.12 : 0));
                 const inMudE = !e.flying && !opts.ignoreTerrain && !!(stage.special && stage.special.mud && stage.special.mud.includes(`${ec},${er}`));
-                const atk = baseFlat * battleLvMul * (onDrum ? 1.15 : 1.0);
-                const raw = atk * effAura * (1 + bb.dmg + cbDmg) * (1 + cfg.bentoPct) * distMul * em.mult * (inMudE ? 1.18 : 1.0)
+                const atk = baseFlat * battleLvMul * (1 + dAtk);
+                const stunVuln = e.stun > 0 ? 1.20 : 1.0;
+                const hawkVuln = (e.hawkVulnT || 0) > 0 ? 1.15 : 1.0;
+                const isExec = (h.role === "破甲" && e.shield <= 0 && e.hp > 0 && e.hp < (e.maxHp || e.hp) * 0.30);
+                const raw = atk * effAura * (1 + bb.dmg) * (1 + cfg.bentoPct) * distMul * em.mult * (inMudE ? 1.18 : 1.0)
                   * (em.state === "strong" ? 1 + cfg.metaElem : 1)
                   * (e.flying ? (h.role === "對空" ? 1.75 : (h.dmgType === "magic" ? 1.05 : 0.72)) : 1)
                   * ((wd.isBoss || wd.isElite) ? 1 + cfg.metaBoss : 1) * (demonOn ? 1.45 : 1)
-                  * (e.vulnT > 0 ? 1.2 : 1) * (crit ? (h.critDmg + cbCritDmg) : 1);
+                  * (e.vulnT > 0 ? 1.2 : 1) * stunVuln * hawkVuln * (isExec ? 1.35 : 1.0) * (crit ? h.critDmg : 1);
+
+                if (h.role === "對空") e.hawkVulnT = Math.max(e.hawkVulnT || 0, 3.5);
+                if (h.elem === "earth") { e.rockShredT = Math.max(e.rockShredT || 0, 3.0 * mageBoost); e.rockShredVal = Math.max(e.rockShredVal || 0, 0.12 * (mageBoost > 1 ? 1.4 : 1)); }
+                if (h.elem === "ice") {
+                  e.slowT = Math.max(e.slowT, 2.5 * mageBoost); e.slowVal = Math.max(e.slowVal || 0, 0.18 * (mageBoost > 1 ? 1.25 : 1));
+                  e.frostStacks = (e.frostStacks || 0) + 1;
+                  if (e.frostStacks >= 4) { e.frostStacks = 0; const sb = Math.max(2, Math.round(raw * 1.15 * (mageBoost > 1 ? 1.25 : 1))); e.hp -= sb; totalDmg += sb; }
+                }
+                if (h.elem === "fire") {
+                  e.burnStacks = Math.min(3, (e.burnStacks || 0) + 1);
+                  e.burnT = Math.max(e.burnT || 0, 3.0 * mageBoost);
+                  e.burnDps = Math.max(e.burnDps || 0, Math.max(2, raw * 0.10 * e.burnStacks * (mageBoost > 1 ? 1.35 : 1)));
+                }
+                if (h.elem === "thunder" && rnd() < (mageBoost > 1 ? 0.38 : 0.28)) {
+                  if (!demonOn) u.rage = Math.min(100, u.rage + 2);
+                  const ct = enemies.find(oe => oe !== e && oe.hp > 0 && Math.abs(oe.p - e.p) <= 2.4);
+                  if (ct) { const cd2 = Math.max(1, Math.round(raw * (mageBoost > 1 ? 0.62 : 0.45))); if (ct.shield > 0) ct.shield = Math.max(0, ct.shield - Math.round(cd2 * 0.45)); else ct.hp -= cd2; totalDmg += cd2; }
+                }
+
                 if (e.shield > 0) {
-                  const sMul = (h.role === "碎盾" ? 2.35 : (h.isBossHero ? 0.68 : 0.28)) * (1 + cfg.metaShield + cbShieldMul);
+                  const sMul = (h.role === "碎盾" ? 2.35 : (h.isBossHero ? 0.68 : 0.28)) * (1 + cfg.metaShield);
                   const sd = Math.max(1, Math.round(raw * sMul));
                   e.shield = Math.max(0, e.shield - sd);
                   totalDmg += sd;
+                  if (e.shield <= 0 && h.role === "碎盾") {
+                    const bmD = Math.max(4, Math.round((e.maxShield || sd * 2) * 0.18));
+                    for (const oe of enemies) {
+                      if (oe.hp > 0 && Math.abs(oe.p - e.p) <= 1.8) { oe.hp -= bmD; oe.stun = Math.max(oe.stun || 0, 0.8); totalDmg += bmD; }
+                    }
+                  }
                 } else {
+                  const rSh = (e.rockShredT || 0) > 0 ? (e.rockShredVal || 0.12) : 0;
                   let def = h.dmgType === "magic"
-                    ? Math.max(0, e.mdef - bb.mpen - cbDefShred)
-                    : (h.role === "破甲" ? 0 : Math.max(0, e.armor - cbArmorPen - cbDefShred));
+                    ? Math.max(0, e.mdef - bb.mpen - rSh)
+                    : (h.role === "破甲" ? 0 : Math.max(0, e.armor - rSh));
                   const hd = Math.max(1, Math.round(raw * (1 - def)));
                   e.hp -= hd;
                   totalDmg += hd;
-                  const stunCh = (h.stun || 0) + cbStunAdd;
-                  if (stunCh > 0 && rnd() < stunCh) e.stun = 0.7;
-                  if (cbSlow > 0) { e.slowT = Math.max(e.slowT, 2.0); e.slowVal = Math.max(e.slowVal || 0.30, cbSlow); }
-                  if (cbSplash) {
-                    let spCnt = 0;
+                  if (e.hp <= 0 && e.flying && h.role === "對空") gold += 4;
+                  if (h.stun && rnd() < h.stun) e.stun = Math.max(e.stun || 0, 0.75);
+                  if (isCleaveProc && e === tgts[0]) {
+                    let clv = 0;
                     for (const oe of enemies) {
-                      if (oe !== e && oe.hp > 0 && Math.abs(oe.p - e.p) <= 1.2 && spCnt < 2) {
-                        const spD = Math.max(1, Math.round(hd * 0.35));
-                        if (oe.shield > 0) oe.shield = Math.max(0, oe.shield - spD);
+                      if (oe !== e && oe.hp > 0 && Math.abs(oe.p - e.p) <= 1.65 && clv < 3) {
+                        const spD = Math.max(1, Math.round(hd * 0.60));
+                        if (oe.shield > 0) oe.shield = Math.max(0, oe.shield - Math.round(spD * 0.45));
                         else oe.hp -= spD;
                         totalDmg += spD;
-                        spCnt++;
+                        clv++;
                       }
                     }
                   }
@@ -414,8 +440,18 @@ window.SHIN_AUTOTEST = (function () {
         }
         for (let i = enemies.length - 1; i >= 0; i--) {
           const e = enemies[i];
+          if (!e.maxHp) e.maxHp = e.hp;
+          if (!e.maxShield) e.maxShield = e.shield || 0;
           if (e.slowT > 0) e.slowT -= dt;
           if (e.vulnT > 0) e.vulnT -= dt;
+          if ((e.hawkVulnT || 0) > 0) e.hawkVulnT -= dt;
+          if ((e.rockShredT || 0) > 0) { e.rockShredT -= dt; if (e.rockShredT <= 0) e.rockShredVal = 0; }
+          if ((e.burnT || 0) > 0) {
+            e.burnT -= dt;
+            e.hp -= (e.burnDps || 4) * dt;
+            totalDmg += (e.burnDps || 4) * dt;
+            if (e.burnT <= 0) { e.burnStacks = 0; e.burnDps = 0; }
+          }
           if (e.stun > 0) { e.stun -= dt; continue; }
           const [ec, er] = path[Math.min(pathLen, Math.floor(e.p))];
           const inMud = !e.flying && !opts.ignoreTerrain && !!(stage.special && stage.special.mud && stage.special.mud.includes(`${ec},${er}`));
