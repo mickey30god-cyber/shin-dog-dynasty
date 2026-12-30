@@ -1,5 +1,5 @@
 window.SHIN_DATA = (function () {
-  const version = "v0.5.0";
+  const version = "v0.5.1";
   const storageKey = "shinDog_v1_save";
 
   const ELEMENTS = {
@@ -147,38 +147,38 @@ window.SHIN_DATA = (function () {
   ];
 
   function makeTree(tagA, tagB, role) {
-    let u1Node = { id: "u1", x: 26, y: 89, req: ["b1", "b2"], reqAny: true, cost: 65, name: "宗師極意", desc: "目標 +1・攻擊 +1", fx: { targets: 1, flatAtk: 1 } };
+    let u1Node = { id: "u1", tier: 4, ico: "🎯", shortFx: "目標+1 · 攻+1", x: 26, y: 89, req: ["b1", "b2"], reqAny: true, cost: 65, name: "宗師極意", desc: "每次普攻額外鎖定 +1 個目標，並永久提高基礎攻擊 +1", fx: { targets: 1, flatAtk: 1 } };
     if (role === "對空") {
-      u1Node = { id: "u1", x: 26, y: 89, req: ["b1", "b2"], reqAny: true, cost: 65, name: "百步穿雲", desc: "暴傷 +30%・攻擊 +12%", fx: { critDmg: 0.30, atkPct: 0.12 } };
+      u1Node = { id: "u1", tier: 4, ico: "🦅", shortFx: "暴傷+30% · 攻+12%", x: 26, y: 89, req: ["b1", "b2"], reqAny: true, cost: 65, name: "百步穿雲", desc: "遠距狙擊極致化：暴擊傷害 +30%，總攻擊力 +12%", fx: { critDmg: 0.30, atkPct: 0.12 } };
     } else if (role === "破甲") {
-      u1Node = { id: "u1", x: 26, y: 89, req: ["b1", "b2"], reqAny: true, cost: 65, name: "裂甲無雙", desc: "打王傷 +28%・攻擊 +12%", fx: { bossBonus: 0.28, atkPct: 0.12 } };
+      u1Node = { id: "u1", tier: 4, ico: "🪓", shortFx: "打王+28% · 攻+12%", x: 26, y: 89, req: ["b1", "b2"], reqAny: true, cost: 65, name: "裂甲無雙", desc: "專斬重甲頭目：對精英與章節魔王傷害 +28%，總攻擊 +12%", fx: { bossBonus: 0.28, atkPct: 0.12 } };
     } else if (role === "碎盾") {
-      u1Node = { id: "u1", x: 26, y: 89, req: ["b1", "b2"], reqAny: true, cost: 65, name: "碎盾連環", desc: "碎盾傷 +35%・攻速 +12%", fx: { shieldBonus: 0.35, spd: 0.12 } };
+      u1Node = { id: "u1", tier: 4, ico: "💎", shortFx: "碎盾+35% · 速+12%", x: 26, y: 89, req: ["b1", "b2"], reqAny: true, cost: 65, name: "碎盾連環", desc: "專破水藍護盾：對能量護盾傷害額外 +35%，攻速 +12%", fx: { shieldBonus: 0.35, spd: 0.12 } };
     }
     return [
-      { id: "root", x: 50, y: 14, req: [], cost: 18, name: "本命覺醒", desc: "攻擊 +1", fx: { flatAtk: 1 } },
-      { id: "b",    x: 26, y: 38, req: ["root"], cost: 28, name: tagA + "進階", desc: "攻速 +14%", fx: { spd: 0.14 } },
-      { id: "c",    x: 74, y: 38, req: ["root"], cost: 28, name: tagB + "強化", desc: "暴擊 +8%", fx: { crit: 0.08 } },
-      { id: "b1",   x: 15, y: 65, req: ["b"], cost: 40, name: "迅影連擊", desc: "攻速 +16%", fx: { spd: 0.16 } },
-      { id: "b2",   x: 38, y: 65, req: ["b"], cost: 40, name: "帶兵協同", desc: "犬兵加速與延時", fx: { solLife: 4 } },
-      { id: "c1",   x: 62, y: 65, req: ["c"], cost: 40, name: "剋屬精通", desc: "元素剋傷 +20%", fx: { elemBonus: 0.20 } },
-      { id: "c2",   x: 85, y: 65, req: ["c"], cost: 40, name: "魔氣湧動", desc: "魔化增傷 +25%", fx: { demonDmg: 0.25 } },
+      { id: "root", tier: 1, ico: "⚔️", shortFx: "基礎攻+1",      x: 50, y: 14, req: [],     cost: 18, name: "本命覺醒",      desc: "永久提升此武將基礎攻擊力 +1（同步吃滿升等與裝備百分比放大）", fx: { flatAtk: 1 } },
+      { id: "b",    tier: 2, ico: "⚡", shortFx: "攻速+14%",       x: 26, y: 38, req: ["root"], cost: 28, name: tagA + "進階", desc: "武技流派（左線）：攻擊速度永久 +14%，普攻與蓄魔更流暢", fx: { spd: 0.14 } },
+      { id: "c",    tier: 2, ico: "💥", shortFx: "暴擊+8%",        x: 74, y: 38, req: ["root"], cost: 28, name: tagB + "強化", desc: "爆發流派（右線）：暴擊率永久 +8%，大幅提高致命一擊頻率", fx: { crit: 0.08 } },
+      { id: "b1",   tier: 3, ico: "🌪️", shortFx: "攻速+16%",       x: 15, y: 65, req: ["b"],  cost: 40, name: "迅影連擊",      desc: "攻擊速度再 +16%（搭配戰鼓與光環可達極限連斬）", fx: { spd: 0.16 } },
+      { id: "b2",   tier: 3, ico: "🐕", shortFx: "犬兵+4秒",       x: 38, y: 65, req: ["b"],  cost: 40, name: "帶兵協同",      desc: "由護國兵營派出的專屬路面犬兵作戰壽命延長 +4 秒", fx: { solLife: 4 } },
+      { id: "c1",   tier: 3, ico: "🌈", shortFx: "剋屬+20%",       x: 62, y: 65, req: ["c"],  cost: 40, name: "剋屬精通",      desc: "攻擊五行被剋敵軍時，元素剋制傷害額外 +20%", fx: { elemBonus: 0.20 } },
+      { id: "c2",   tier: 3, ico: "🔥", shortFx: "魔化傷+25%",     x: 85, y: 65, req: ["c"],  cost: 40, name: "魔氣湧動",      desc: "開啟 🩸 魔化覺醒期間，造成的總傷害額外 +25%", fx: { demonDmg: 0.25 } },
       u1Node,
-      { id: "u2",   x: 74, y: 89, req: ["c1", "c2"], reqAny: true, cost: 65, name: "修羅魔尊", desc: "魔化爆發再 +35%", fx: { demonDmg: 0.35 } }
+      { id: "u2",   tier: 4, ico: "👹", shortFx: "魔化傷+35%",     x: 74, y: 89, req: ["c1", "c2"], reqAny: true, cost: 65, name: "修羅魔尊", desc: "終極魔化奧義：開啟 🩸 魔化覺醒期間，傷害再額外暴增 +35%", fx: { demonDmg: 0.35 } }
     ];
   }
 
   function makeSupportTree(tagA, tagB) {
     return [
-      { id: "root", x: 50, y: 14, req: [], cost: 18, name: "仁德號召", desc: "全隊光環 +3%", fx: { auraPct: 0.03 } },
-      { id: "b",    x: 26, y: 38, req: ["root"], cost: 28, name: tagA + "提速", desc: "後勤派兵冷卻 -14%", fx: { solCdPct: 0.14 } },
-      { id: "c",    x: 74, y: 38, req: ["root"], cost: 28, name: tagB + "督戰", desc: "全隊光環 +4%", fx: { auraPct: 0.04 } },
-      { id: "b1",   x: 15, y: 65, req: ["b"], cost: 40, name: "疾行押運", desc: "後勤移速 +20%", fx: { solSpd: 0.20 } },
-      { id: "b2",   x: 38, y: 65, req: ["b"], cost: 40, name: "長效激勵", desc: "激勵持續 +2秒", fx: { buffDur: 2.0 } },
-      { id: "c1",   x: 62, y: 65, req: ["c"], cost: 40, name: "精銳統御", desc: "全隊光環 +5%", fx: { auraPct: 0.05 } },
-      { id: "c2",   x: 85, y: 65, req: ["c"], cost: 40, name: "暴擊鼓舞", desc: "全隊暴擊 +4%", fx: { auraCrit: 0.04 } },
-      { id: "u1",   x: 26, y: 89, req: ["b1", "b2"], reqAny: true, cost: 65, name: "金牌後勤", desc: "後勤冷卻 -18%・光環 +4%", fx: { solCdPct: 0.18, auraPct: 0.04 } },
-      { id: "u2",   x: 74, y: 89, req: ["c1", "c2"], reqAny: true, cost: 65, name: "仁王降世", desc: "全隊光環 +8%・暴擊 +4%", fx: { auraPct: 0.08, auraCrit: 0.04 } }
+      { id: "root", tier: 1, ico: "👑", shortFx: "光環+3%攻",     x: 50, y: 14, req: [],     cost: 18, name: "仁德號召",      desc: "上陣時提供給全圖友軍的攻擊光環永久 +3%", fx: { auraPct: 0.03 } },
+      { id: "b",    tier: 2, ico: "🚩", shortFx: "派兵CD-14%",     x: 26, y: 38, req: ["root"], cost: 28, name: tagA + "提速", desc: "後勤流派（左線）：後勤犬自動出車冷卻縮短 14%", fx: { solCdPct: 0.14 } },
+      { id: "c",    tier: 2, ico: "✨", shortFx: "光環+4%攻",     x: 74, y: 38, req: ["root"], cost: 28, name: tagB + "督戰", desc: "光環流派（右線）：全圖友軍攻擊光環再 +4%", fx: { auraPct: 0.04 } },
+      { id: "b1",   tier: 3, ico: "💨", shortFx: "後勤速+20%",     x: 15, y: 65, req: ["b"],  cost: 40, name: "疾行押運",      desc: "後勤犬沿路奔跑支援移速 +20%，更快抵達終點回血／發錢", fx: { solSpd: 0.20 } },
+      { id: "b2",   tier: 3, ico: "⏱️", shortFx: "激勵+2秒",       x: 38, y: 65, req: ["b"],  cost: 40, name: "長效激勵",      desc: "後勤犬賦予友軍的攻速／暴擊／暴傷激勵狀態延長 +2 秒", fx: { buffDur: 2.0 } },
+      { id: "c1",   tier: 3, ico: "⚔️", shortFx: "光環+5%攻",     x: 62, y: 65, req: ["c"],  cost: 40, name: "精銳統御",      desc: "全圖友軍攻擊光環再強化 +5%", fx: { auraPct: 0.05 } },
+      { id: "c2",   tier: 3, ico: "💥", shortFx: "光環+4%暴",     x: 85, y: 65, req: ["c"],  cost: 40, name: "暴擊鼓舞",      desc: "全圖友軍額外獲得 +4% 常駐暴擊率光環", fx: { auraCrit: 0.04 } },
+      { id: "u1",   tier: 4, ico: "🏅", shortFx: "CD-18%·光環+4%", x: 26, y: 89, req: ["b1", "b2"], reqAny: true, cost: 65, name: "金牌後勤", desc: "終極後勤奧義：後勤出車冷卻再 -18%，且全隊攻擊光環 +4%", fx: { solCdPct: 0.18, auraPct: 0.04 } },
+      { id: "u2",   tier: 4, ico: "🌟", shortFx: "光環+8%攻/+4%暴",x: 74, y: 89, req: ["c1", "c2"], reqAny: true, cost: 65, name: "仁王降世", desc: "終極統御奧義：全圖友軍攻擊光環 +8%、暴擊光環 +4%", fx: { auraPct: 0.08, auraCrit: 0.04 } }
     ];
   }
 
@@ -327,19 +327,19 @@ window.SHIN_DATA = (function () {
   ];
 
   const buildings = [
-    // 🏛️ 軍政核心（限蓋 1 棟，皆可指派武將駐守開工＋升 Lv.3 進階外觀）
-    { id: "hall",     cat: "core",  multi: false, canGarrison: true,  prosperity: 35, name: "主公府",     ico: "🏯", w: 3, h: 3, wood: 30, meat: 10, resKey: "wood", rate: 10, color: "#d69e36", lifeSkill: "govern",  actionLabel: "拓荒／軍功", img: "assets/village/buildings/bldg_mansion.png",  imgLv3: "assets/village/buildings/bldg_mansion_lv3.png",  desc: "3×3 封地核心：拓荒至 32×32（Lv.3 擴編至 15 席出戰位）＋軍功兌換" },
-    { id: "bbq",      cat: "core",  multi: false, canGarrison: true,  prosperity: 28, name: "鮮肉烤坊",   ico: "🍖", w: 3, h: 3, wood: 25, meat: 0,  resKey: "meat", rate: 14, color: "#d95b38", lifeSkill: "cook",    actionLabel: "動態便當",   img: "assets/village/buildings/bldg_bbq.png",      imgLv3: "assets/village/buildings/bldg_bbq_lv3.png",      desc: "3×3 產烤鮮肉＆零食＋預訂【動態剋屬和牛便當】（柴犬外送員飆車送達）" },
-    { id: "forge",    cat: "core",  multi: false, canGarrison: true,  prosperity: 26, name: "百煉鍛造坊", ico: "⚒️", w: 2, h: 2, wood: 20, meat: 10, resKey: "iron", rate: 8,  color: "#7f8f9e", lifeSkill: "smith",   actionLabel: "打鐵煉裝",   img: "assets/village/buildings/bldg_forge.png",    imgLv3: "assets/village/buildings/bldg_forge_lv3.png",    desc: "2×2 依已打到的【製作圖】打造神兵＆搞笑裝（駐守神匠提升極品率）" },
-    { id: "academy",  cat: "core",  multi: false, canGarrison: true,  prosperity: 26, name: "觀星演武院", ico: "🔭", w: 2, h: 2, wood: 22, meat: 14, resKey: "wood", rate: 7,  color: "#7f5ce6", lifeSkill: "scholar", actionLabel: "培養／天賦", img: "assets/village/buildings/bldg_academy.png",  imgLv3: "assets/village/buildings/bldg_academy_lv3.png",  desc: "2×2 武將全屬性檢視、4槽配裝、一鍵穿裝與 9 節點天賦樹" },
-    { id: "barracks", cat: "core",  multi: false, canGarrison: true,  prosperity: 30, name: "護國兵營",   ico: "⛺", w: 3, h: 3, wood: 32, meat: 14, resKey: "iron", rate: 8,  color: "#3d8cc4", lifeSkill: "drill",   actionLabel: "解鎖犬兵",   img: "assets/village/buildings/bldg_barracks.png", imgLv3: "assets/village/buildings/bldg_barracks_lv3.png", desc: "3×3 蓋好後出征才會派路面犬兵助戰！升級延長小兵作戰秒數" },
-    { id: "kennel",   cat: "core",  multi: false, canGarrison: true,  prosperity: 22, name: "豪華狗窩",   ico: "🏠", w: 2, h: 2, wood: 16, meat: 8,  resKey: "meat", rate: 6,  color: "#5ba668", lifeSkill: null,      actionLabel: "毛球／零食", img: "assets/village/buildings/bldg_kennel.png",   imgLv3: "assets/village/buildings/bldg_kennel_lv3.png",   desc: "2×2 深夜休息、毛球換資源＆兌換【🦴叫工零食】" },
+    // 🏛️ 軍政核心（限蓋 1 棟，必須興建才解鎖對應功能，升 Lv.3 進階外觀）
+    { id: "hall",     cat: "core",  multi: false, canGarrison: true,  prosperity: 35, name: "主公府",     ico: "🏯", w: 3, h: 3, wood: 30, meat: 10, resKey: "wood", rate: 10, color: "#d69e36", lifeSkill: "govern",  actionLabel: "拓荒／軍功", img: "assets/village/buildings/bldg_mansion.png",  imgLv3: "assets/village/buildings/bldg_mansion_lv3.png",  desc: "封地核心：拓荒至 32×32、軍功兌換商店，升至 Lv.3 出戰上限擴編至 15 席！" },
+    { id: "bbq",      cat: "core",  multi: false, canGarrison: true,  prosperity: 28, name: "鮮肉烤坊",   ico: "🍖", w: 3, h: 3, wood: 25, meat: 0,  resKey: "meat", rate: 14, color: "#d95b38", lifeSkill: "cook",    actionLabel: "動態便當",   img: "assets/village/buildings/bldg_bbq.png",      imgLv3: "assets/village/buildings/bldg_bbq_lv3.png",      desc: "穩定產鮮肉與零食，並解鎖【動態剋屬和牛便當】（柴犬外送員戰場飆車送達）" },
+    { id: "forge",    cat: "core",  multi: false, canGarrison: true,  prosperity: 26, name: "百煉鍛造坊", ico: "⚒️", w: 2, h: 2, wood: 20, meat: 10, resKey: "iron", rate: 8,  color: "#7f8f9e", lifeSkill: "smith",   actionLabel: "打鐵／神話", img: "assets/village/buildings/bldg_forge.png",    imgLv3: "assets/village/buildings/bldg_forge_lv3.png",    desc: "解鎖神兵鍛造、定向圖紙打造、指定部位鍛造券、升星、神話昇華與重鑄！" },
+    { id: "academy",  cat: "core",  multi: false, canGarrison: true,  prosperity: 26, name: "觀星演武院", ico: "🔭", w: 2, h: 2, wood: 22, meat: 14, resKey: "wood", rate: 7,  color: "#7f5ce6", lifeSkill: "scholar", actionLabel: "培養／天賦", img: "assets/village/buildings/bldg_academy.png",  imgLv3: "assets/village/buildings/bldg_academy_lv3.png",  desc: "解鎖武將特訓升等、4 槽配裝更換與 4 階技能天賦樹研習！" },
+    { id: "barracks", cat: "core",  multi: false, canGarrison: true,  prosperity: 30, name: "護國兵營",   ico: "⛺", w: 3, h: 3, wood: 32, meat: 14, resKey: "iron", rate: 8,  color: "#3d8cc4", lifeSkill: "drill",   actionLabel: "犬兵／誓師", img: "assets/village/buildings/bldg_barracks.png", imgLv3: "assets/village/buildings/bldg_barracks_lv3.png", desc: "解鎖戰場路面犬兵助戰，並可發動【出征誓師】讓下場犬兵速出＋雙倍傷害＋額外擋怪！" },
+    { id: "kennel",   cat: "core",  multi: false, canGarrison: true,  prosperity: 22, name: "豪華狗窩",   ico: "🏠", w: 2, h: 2, wood: 16, meat: 8,  resKey: "meat", rate: 6,  color: "#5ba668", lifeSkill: null,      actionLabel: "梳毛／兌換", img: "assets/village/buildings/bldg_kennel.png",   imgLv3: "assets/village/buildings/bldg_kennel_lv3.png",   desc: "解鎖免費定時【梳毛領毛球＆零食】與毛球換肉鐵／零食！" },
 
-    // 🛏️ 民生社區（模擬城市擴建：可蓋多棟排街區、可拆除都更、大幅提升城市繁榮度！）
-    { id: "dorm",     cat: "civic", multi: true,  canGarrison: true,  prosperity: 25, name: "武將宿舍",   ico: "🛏️", w: 2, h: 2, wood: 24, meat: 10, resKey: "wood", rate: 7,  color: "#8f6f46", lifeSkill: null,      actionLabel: "休憩降摸魚", img: "assets/village/buildings/bldg_dorm.png",     imgLv3: "assets/village/buildings/bldg_dorm.png",         desc: "2×2 給武將睡覺的溫馨客棧！每蓋 1 棟大幅降低全村武將偷懶機率＋繁榮+25" },
-    { id: "onsen",    cat: "civic", multi: true,  canGarrison: true,  prosperity: 35, name: "犬湯溫泉",   ico: "♨️", w: 3, h: 3, wood: 34, meat: 16, resKey: "fur",  rate: 5,  color: "#3f9c8f", lifeSkill: null,      actionLabel: "泡湯產零食", img: "assets/village/buildings/bldg_onsen.png",    imgLv3: "assets/village/buildings/bldg_onsen.png",        desc: "3×3 露天翡翠溫泉！穩定產毛球與免費領泡湯零食點心＋繁榮+35" },
-    { id: "market",   cat: "civic", multi: true,  canGarrison: true,  prosperity: 30, name: "犬村市集",   ico: "🏮", w: 2, h: 2, wood: 26, meat: 12, resKey: "iron", rate: 7,  color: "#c96a38", lifeSkill: null,      actionLabel: "買零食／貿易", img: "assets/village/buildings/bldg_market.png",  imgLv3: "assets/village/buildings/bldg_market.png",       desc: "2×2 繁華商街！隨時可用鮮肉／木材買【🦴叫工零食】與資源互換＋繁榮+30" },
-    { id: "teahouse", cat: "civic", multi: true,  canGarrison: false, prosperity: 20, name: "觀景茶亭",   ico: "🍵", w: 2, h: 2, wood: 18, meat: 6,  resKey: "wood", rate: 5,  color: "#5b8c64", lifeSkill: null,      actionLabel: "喝茶造景",   img: "assets/village/buildings/bldg_teahouse.png", imgLv3: "assets/village/buildings/bldg_teahouse.png",     desc: "2×2 八角青瓦茶亭！美化街區庭園、提升城市繁榮度+20" }
+    // 🛏️ 民生社區（每棟都有獨家戰略功能，可多蓋排街區＋衝高城市繁榮解鎖戰鬥增益！）
+    { id: "dorm",     cat: "civic", multi: true,  canGarrison: true,  prosperity: 25, name: "武將宿舍",   ico: "🛏️", w: 2, h: 2, wood: 24, meat: 10, resKey: "wood", rate: 7,  color: "#8f6f46", lifeSkill: null,      actionLabel: "開局魔氣",   img: "assets/village/buildings/bldg_dorm.png",     imgLv3: "assets/village/buildings/bldg_dorm.png",         desc: "每棟讓全軍下場開局自帶 +10% 初始魔氣（最多3棟=+30%）並大幅降低摸魚率！" },
+    { id: "onsen",    cat: "civic", multi: true,  canGarrison: true,  prosperity: 35, name: "犬湯溫泉",   ico: "♨️", w: 3, h: 3, wood: 34, meat: 16, resKey: "fur",  rate: 5,  color: "#3f9c8f", lifeSkill: null,      actionLabel: "溫泉祭1.5×", img: "assets/village/buildings/bldg_onsen.png",    imgLv3: "assets/village/buildings/bldg_onsen.png",        desc: "產毛球、🐾2換🦴3零食，獨享【全村溫泉祭】180秒全村1.5×產出＋全體爆幹勁！" },
+    { id: "market",   cat: "civic", multi: true,  canGarrison: true,  prosperity: 30, name: "犬村市集",   ico: "🏮", w: 2, h: 2, wood: 26, meat: 12, resKey: "iron", rate: 7,  color: "#c96a38", lifeSkill: null,      actionLabel: "商貿／零食", img: "assets/village/buildings/bldg_market.png",  imgLv3: "assets/village/buildings/bldg_market.png",       desc: "解鎖商隊貿易：可用多餘木材換鮮肉/玄鐵（🪵40→🍖20/🔩15）並買叫工零食！" },
+    { id: "teahouse", cat: "civic", multi: true,  canGarrison: false, prosperity: 20, name: "觀景茶亭",   ico: "🍵", w: 2, h: 2, wood: 18, meat: 6,  resKey: "wood", rate: 5,  color: "#5b8c64", lifeSkill: null,      actionLabel: "品茗／錦囊", img: "assets/village/buildings/bldg_teahouse.png", imgLv3: "assets/village/buildings/bldg_teahouse.png",     desc: "每棟提升戰場擊殺銅錢 +4%（上限+12%）與史詩錦囊機率，還可【品茶悟道】獲錦囊免費重抽！" }
   ];
 
   // 🛣️ 模擬城市：鋪路與種樹筆刷清單（連續點塗，1格1格規劃你的理想城鎮！）
@@ -360,11 +360,11 @@ window.SHIN_DATA = (function () {
   ];
 
   const PROSPERITY_TIERS = [
-    { min: 0,   name: "荒郊犬村", bonus: 0.00 },
-    { min: 100, name: "桃園小鎮", bonus: 0.12 },
-    { min: 220, name: "錦繡縣城", bonus: 0.25 },
-    { min: 380, name: "三國名都", bonus: 0.40 },
-    { min: 600, name: "無雙帝城", bonus: 0.60 }
+    { min: 0,   name: "荒郊犬村", bonus: 0.00, startGold: 0,  gateHpAdd: 0, critAdd: 0,    offlineHrs: 0, w1BonusCard: false, bpBonus: 0,    battleDesc: "建設犬村提升繁榮度，即可解鎖永久出征戰鬥加成！" },
+    { min: 100, name: "桃園小鎮", bonus: 0.12, startGold: 20, gateHpAdd: 0, critAdd: 0,    offlineHrs: 0, w1BonusCard: false, bpBonus: 0,    battleDesc: "出征開局銅錢 +20（💰230 起步）" },
+    { min: 220, name: "錦繡縣城", bonus: 0.25, startGold: 20, gateHpAdd: 3, critAdd: 0,    offlineHrs: 0, w1BonusCard: false, bpBonus: 0,    battleDesc: "開局銅錢 +20 · 單人犬村防禦上限 +3（❤️23）" },
+    { min: 380, name: "三國名都", bonus: 0.40, startGold: 20, gateHpAdd: 3, critAdd: 0.05, offlineHrs: 8, w1BonusCard: false, bpBonus: 0,    battleDesc: "開局+20金 · 防禦+3 · 全軍暴擊 +5% · 解鎖 8 小時離線掛機收益！" },
+    { min: 600, name: "無雙帝城", bonus: 0.60, startGold: 20, gateHpAdd: 3, critAdd: 0.05, offlineHrs: 8, w1BonusCard: true,  bpBonus: 0.15, battleDesc: "以上全部 ＋ W1 開局免費抽 1 張軍師錦囊 ＋ 製作圖掉率 +15%！" }
   ];
 
   // 20 波物防／魔防分化波次（杜絕秒殺波＋逼出物理/法師/遠距/碎盾/破甲協作！）
@@ -448,6 +448,7 @@ window.SHIN_DATA = (function () {
   const stages = [
     {
       id: "bamboo_1", bannerImg: "assets/ui/banner_ch1.jpg", name: "第一章・犬村竹林外圍", shortName: "竹林 5×9", biome: "bamboo", bossName: "魔罐牛魔王", bossImg: "assets/enemies/enemy_boss_bull.png",
+      bossSkill: { id: "bull_charge", name: "蠻牛狂衝", ico: "🐂", desc: "移速+45%霸體衝鋒3.5秒並震退前方犬兵！" },
       diffLabel: "20 波 · 保衛犬村 5×9", cols: 5, rows: 9, drumCount: 1,
       // 伏擊草叢嚴格設在前段(路6/20)，絕不靠近終點犬村大門！戰鼓由每場隨機生成
       special: { mud: ["2,5"], bush: ["0,2"], drum: [] },
@@ -471,6 +472,7 @@ window.SHIN_DATA = (function () {
     },
     {
       id: "peach_2", bannerImg: "assets/ui/banner_ch2.jpg", name: "第二章・犬村雙橋防線", shortName: "雙橋 6×10", biome: "chibi", bossName: "雙橋毒蛟王", bossImg: "assets/enemies/enemy_boss_jiao.png",
+      bossSkill: { id: "jiao_stealth", name: "毒霧潛行", ico: "🐍", desc: "潛行3.2秒避開遠距鎖定並再生25%魔盾！" },
       diffLabel: "20 波 · 雙橋護村 6×10", cols: 6, rows: 10, drumCount: 2,
       special: { mud: ["4,3","2,7"], bush: ["0,2"], drum: [] },
       rewards: {
@@ -490,6 +492,7 @@ window.SHIN_DATA = (function () {
     },
     {
       id: "hulao_3", bannerImg: "assets/ui/banner_ch3.jpg", name: "第三章・犬村外城石牆", shortName: "城牆 6×10", biome: "wall", bossName: "虎牢魔猿王", bossImg: "assets/enemies/enemy_boss_ape.png",
+      bossSkill: { id: "ape_roar", name: "震山魔吼", ico: "🦍", desc: "震懾周圍武將延遲攻擊1.8秒並提升雙防+10%！" },
       diffLabel: "20 波 · 城牆防禦 6×10", cols: 6, rows: 10, drumCount: 2,
       special: { mud: ["1,3","3,7"], bush: ["5,2"], drum: [] },
       rewards: {
@@ -509,6 +512,7 @@ window.SHIN_DATA = (function () {
     },
     {
       id: "changban_4", bannerImg: "assets/ui/banner_ch4.jpg", name: "第四章・長坂秋林阻敵", shortName: "長坂 6×10", biome: "autumn", bossName: "長坂妖狐王", bossImg: "assets/enemies/enemy_boss_fox.png",
+      bossSkill: { id: "fox_shift", name: "狐影幻形", ico: "🦊", desc: "即時切換五行屬性並召喚2隻高速妖狐分身！" },
       diffLabel: "20 波 · 迷霧伏擊", cols: 6, rows: 10, drumCount: 2,
       special: { mud: ["3,5","2,7"], bush: ["0,2","5,4"], drum: [] },
       rewards: {
@@ -528,6 +532,7 @@ window.SHIN_DATA = (function () {
     },
     {
       id: "snow_5", bannerImg: "assets/ui/banner_ch5.jpg", name: "第五章・寒松雪原護村", shortName: "雪原 6×10", biome: "snow", bossName: "寒松冰熊王", bossImg: "assets/enemies/enemy_boss_bear.png",
+      bossSkill: { id: "bear_frost", name: "極地冰封", ico: "🐻‍❄️", desc: "凍結周圍武將攻速-35%(4.5秒)並再生35%冰盾！" },
       diffLabel: "20 波 · 霜雪防線", cols: 6, rows: 10, drumCount: 2,
       special: { mud: ["1,3","3,7"], bush: ["4,2"], drum: [] },
       rewards: {
@@ -547,6 +552,7 @@ window.SHIN_DATA = (function () {
     },
     {
       id: "wuzhang_6", bannerImg: "assets/ui/banner_ch6.jpg", name: "第六章・五丈原犬村終戰", shortName: "終戰 6×10", biome: "demon", bossName: "五丈魔罐龍王", bossImg: "assets/enemies/enemy_boss_dragon.png",
+      bossSkill: { id: "dragon_cataclysm", name: "天雷滅世", ico: "🐉", desc: "召喚3名雷霆護衛、再生30%魔盾並震散全軍20魔氣！" },
       diffLabel: "20 波 · 終局護村", cols: 6, rows: 10, drumCount: 2,
       special: { mud: ["3,3","2,5"], bush: ["0,2","5,4"], drum: [] },
       rewards: {
@@ -600,8 +606,17 @@ window.SHIN_DATA = (function () {
     { cat: "模擬犬村", name: "🏡 武將駐守・偷懶叫工・模擬城市", desc: "每棟功能工坊都可指派武將進駐開工（符合擅長工坊再享+30%效率）！駐守武將偶爾會偷溜出去摸魚閒晃導致設施暫停營業，只要餵 1 份【🦴零食】就能秒速叫回開工（多蓋武將宿舍可降低摸魚率）。還能雙指縮放自由鋪馬路、種松柏桃花、蓋溫泉與市集衝高城市繁榮度！" }
   ];
 
-  function generateRandomStage(seedNum) {
-    let s = Math.abs(Math.floor(seedNum || (Date.now() % 99999))) + 17;
+  const RIFT_AFFIXES = [
+    { id: "double_drum",  ico: "🥁", name: "雙倍戰鼓", desc: "本局高台額外多生 1 座隨機戰鼓（我方火力大增）" },
+    { id: "double_rage",  ico: "🩸", name: "魔潮沸騰", desc: "全軍蓄魔速度 +50%，敵軍血量 +12%" },
+    { id: "all_shield",   ico: "💎", name: "晶盾浪潮", desc: "全波敵軍皆附加水藍能量護盾（碎盾角必帶！）" },
+    { id: "swift_tide",   ico: "💨", name: "疾風敵潮", desc: "全波敵軍移速 +16%，擊殺銅錢額外 +15%" },
+    { id: "iron_legion",  ico: "🛡️", name: "厚甲軍團", desc: "全波敵軍物防與魔防 +12%，破甲／法師收益大增" }
+  ];
+
+  function generateRandomStage(seedNum, tier) {
+    const riftTier = Math.max(1, Math.min(99, Math.floor(Number(tier) || 1)));
+    let s = Math.abs(Math.floor(seedNum || (Date.now() % 99999))) + 17 + riftTier * 131;
     const rng = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
     const biomeKeys = Object.keys(BIOMES);
     const biomeId = biomeKeys[Math.floor(rng() * biomeKeys.length)];
@@ -626,18 +641,63 @@ window.SHIN_DATA = (function () {
       const m1 = midLateRoad[Math.floor(rng() * midLateRoad.length)];
       mud.push(`${m1[0]},${m1[1]}`);
     }
+
+    // 抽 1~2 條無盡裂隙詞綴（Tier 5+ 起出現 2 條詞綴！）
+    const afxPool = [...RIFT_AFFIXES];
+    for (let i = afxPool.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [afxPool[i], afxPool[j]] = [afxPool[j], afxPool[i]];
+    }
+    const riftAffixes = afxPool.slice(0, riftTier >= 5 ? 2 : 1);
+    const afxIds = new Set(riftAffixes.map(a => a.id));
+
+    const scale = Number((1.45 + (riftTier - 1) * 0.18).toFixed(2));
+    const waves = build20Waves(elems, scale).map(w => {
+      const nw = { ...w };
+      if (afxIds.has("double_rage")) nw.hp = Math.round(nw.hp * 1.12);
+      if (afxIds.has("all_shield") && !nw.shield) nw.shield = Math.round(nw.hp * 0.42);
+      if (afxIds.has("swift_tide")) {
+        nw.speed = Number((nw.speed * 1.16).toFixed(3));
+        nw.goldPerKill = Math.round(nw.goldPerKill * 1.15);
+      }
+      if (afxIds.has("iron_legion")) {
+        nw.armor = Math.min(0.68, Number(((nw.armor || 0) + 0.12).toFixed(2)));
+        nw.mdef = Math.min(0.68, Number(((nw.mdef || 0) + 0.12).toFixed(2)));
+      }
+      return nw;
+    });
+
+    const rewardScale = 1 + (riftTier - 1) * 0.12;
+    const scaledRewards = {};
+    for (const [k, rw] of Object.entries(tmpl.rewards || {})) {
+      scaledRewards[k] = {
+        wood: Math.round(rw.wood * rewardScale),
+        meat: Math.round(rw.meat * rewardScale),
+        iron: Math.round(rw.iron * rewardScale),
+        bpPool: rw.bpPool
+      };
+    }
+
+    const baseDrums = tmpl.cols <= 5 ? 1 : 2;
     return {
-      id: `rand_${seedNum || s}`,
-      name: `🎲 隨機秘境・${BIOMES[biomeId].name} (#${seedNum || (s % 9999)})`,
-      shortName: `秘境 ${tmpl.cols}×${tmpl.rows}`,
+      id: `rift_t${riftTier}_${seedNum || (s % 9999)}`,
+      name: `🌀 無盡裂隙 T${riftTier}・${BIOMES[biomeId].name}`,
+      shortName: `裂隙 T${riftTier}`,
       biome: biomeId,
+      bossName: tmpl.bossName || "裂隙魔尊",
+      bossImg: tmpl.bossImg,
+      bossSkill: tmpl.bossSkill,
       isRandom: true,
-      diffLabel: `20 波 · 隨機 ${BIOMES[biomeId].name}`,
-      cols: tmpl.cols, rows: tmpl.rows, drumCount: tmpl.cols <= 5 ? 1 : 2,
+      isRift: true,
+      riftTier,
+      riftAffixes,
+      diffLabel: `20 波 · 無盡 T${riftTier} (${scale}×) · ${riftAffixes.map(a => a.ico + a.name).join(" / ")}`,
+      cols: tmpl.cols, rows: tmpl.rows,
+      drumCount: baseDrums + (afxIds.has("double_drum") ? 1 : 0),
       special: { mud, bush, drum },
-      rewards: tmpl.rewards,
+      rewards: scaledRewards,
       path: tmpl.path,
-      waves: build20Waves(elems, 1.38)
+      waves
     };
   }
 
@@ -682,7 +742,7 @@ window.SHIN_DATA = (function () {
     getElemMult, getElemCombo, elemBadgeHtml,
     FACTIONS, DIFFICULTIES, RARITY_META, BIOMES, LIFE_SKILLS, EQUIP_SLOTS, EQUIP_TEMPLATES, AFFIX_POOL, LAND_TIERS,
     DEFAULT_SQUADS, getHeroSpecialty, rollRandomDrums, VILLAGE_BRUSHES, PROSPERITY_TIERS,
-    TARGET_MODES, FACTION_SKILLS, TACTICAL_CARDS,
+    TARGET_MODES, FACTION_SKILLS, TACTICAL_CARDS, RIFT_AFFIXES,
     heroes, buildings, stages, generateRandomStage, ENCYCLOPEDIA
   };
 })();

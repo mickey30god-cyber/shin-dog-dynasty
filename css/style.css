@@ -2688,5 +2688,259 @@ html, body {
     flex: 0 0 calc(84px + var(--safe-b)) !important;
   }
 }
+
+/* ==================== v0.5.1 犬村介面翻新 ＋ 4階技能天賦檢視樹 ＋ 建築總覽 ＋ 無盡裂隙 ==================== */
+.vilPhasePill {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 22;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #fff6de;
+  background: rgba(24, 20, 15, 0.84);
+  border: 1.3px solid rgba(234, 185, 85, 0.56);
+  backdrop-filter: blur(4px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+.vilPhasePill.boost {
+  border-color: #ffe070;
+  background: linear-gradient(135deg, rgba(130, 62, 16, 0.92), rgba(58, 28, 10, 0.92));
+  color: #ffe89e;
+}
+.vilZoomCluster {
+  top: 10px !important;
+  right: 10px !important;
+}
+.villageDock {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  padding: 7px calc(8px + var(--safe-r)) calc(8px + var(--safe-b)) calc(8px + var(--safe-l)) !important;
+}
+.villageDock .vDockBtn {
+  min-height: 44px;
+  font-size: 12px;
+  font-weight: 900;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+
+/* 建築總覽列表卡 */
+.bldgDirGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 7px;
+  margin-top: 6px;
+}
+@media (min-width: 640px) {
+  .bldgDirGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.bldgDirCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, #27211a, #16130f);
+  border: 1.4px solid rgba(234, 185, 85, 0.36);
+}
+.bldgDirCard.built {
+  border-color: rgba(110, 242, 180, 0.52);
+  background: linear-gradient(180deg, #1b2e25, #121b17);
+}
+.bldgDirCard.locked {
+  border-style: dashed;
+  border-color: rgba(255, 200, 120, 0.32);
+}
+.bldgDirTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.bldgDirName {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #fff4d6;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.bldgDirDesc {
+  font-size: 11.5px;
+  color: #d6cbb5;
+  line-height: 1.45;
+}
+.bldgDirFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+/* 重新設計：4 階清晰技能天賦樹 ＋ 先檢視再確認點亮面板 */
+.talInspector {
+  padding: 11px 12px;
+  border-radius: 13px;
+  margin-bottom: 10px;
+  background: linear-gradient(160deg, #2d2418, #17130e);
+  border: 1.6px solid rgba(234, 185, 85, 0.68);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+.talInspHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+.talInspTitle {
+  font-size: 14.5px;
+  font-weight: 900;
+  color: #ffe699;
+}
+.talTierPill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 900;
+  background: rgba(234, 185, 85, 0.2);
+  color: #ffe28a;
+  border: 1px solid rgba(234, 185, 85, 0.48);
+}
+.talInspDesc {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #f4ebd8;
+  margin-bottom: 7px;
+}
+.talInspFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.talSummaryStrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: rgba(255, 224, 130, 0.08);
+  border: 1px solid rgba(234, 185, 85, 0.26);
+  margin-bottom: 8px;
+  font-size: 11.5px;
+  color: #e6dac2;
+}
+.talTierTree {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.talTierRow {
+  display: grid;
+  gap: 6px;
+}
+.talTierRow.t1 { grid-template-columns: minmax(0, 220px); justify-content: center; }
+.talTierRow.t2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.talTierRow.t3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.talTierRow.t4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 560px) {
+  .talTierRow.t3 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.talTierLabel {
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #c7b89c;
+  letter-spacing: 0.4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.talTierLabel::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(234, 185, 85, 0.22);
+}
+.talNodeCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 8px 9px;
+  border-radius: 11px;
+  text-align: left;
+  color: #f6eedc;
+  background: linear-gradient(180deg, #27211a, #171410);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+.talNodeCard:active { transform: scale(0.97); }
+.talNodeCard.on {
+  background: linear-gradient(160deg, #224d39, #12291e);
+  border-color: #6ef2b4;
+}
+.talNodeCard.avail {
+  background: linear-gradient(160deg, #3b301a, #1f190d);
+  border-color: #eab955;
+}
+.talNodeCard.locked {
+  opacity: 0.58;
+}
+.talNodeCard.selected {
+  border-color: #fff2a6 !important;
+  box-shadow: 0 0 0 2px rgba(255, 224, 120, 0.48), 0 6px 14px rgba(0, 0, 0, 0.5);
+  opacity: 1 !important;
+}
+.talNodeName {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #fff6de;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  justify-content: space-between;
+}
+.talNodeFx {
+  font-size: 11px;
+  font-weight: 800;
+  color: #88ffd0;
+  line-height: 1.25;
+}
+.talNodeCost {
+  font-size: 10.5px;
+  color: #ffd87a;
+  font-weight: 800;
+}
+
+/* 無盡裂隙層數選擇列 */
+.riftTierRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 6px 0;
+}
+.riftTierPill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 900;
+  background: rgba(160, 108, 255, 0.22);
+  color: #e2c8ff;
+  border: 1px solid rgba(196, 138, 255, 0.55);
+}
+
 .hidden { display: none !important; }
+
 

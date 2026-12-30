@@ -28,6 +28,25 @@ window.SHIN_VILLAGE = (function () {
     cam.y = Math.max(-lim, Math.min(lim, cam.y));
   }
 
+  function rrect(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  function focusOnTile(gx, gy) {
+    if (!lastRenderMeta) { resetCam(); return; }
+    const tile = lastRenderMeta.tile || 36;
+    cam.x = Math.round((MAP_N / 2 - gx) * tile);
+    cam.y = Math.round((MAP_N / 2 - gy) * tile);
+    clampCam();
+  }
+
   function setZoom(z) { cam.zoom = clampZoom(z); clampCam(); return cam.zoom; }
   function zoomBy(delta) { return setZoom(cam.zoom + delta); }
   function getZoom() { return cam.zoom; }
@@ -294,11 +313,16 @@ window.SHIN_VILLAGE = (function () {
       }
     }
 
-    // 封地金框邊界
-    ctx.strokeStyle = "rgba(234, 185, 85, 0.52)"; ctx.lineWidth = 2;
-    ctx.strokeRect(ox + tier.min * tile, oy + tier.min * tile, tier.size * tile, tier.size * tile);
+    // 柔和封地金竹邊界（圓角虛線＋淡霧氣，告別生硬方框！）
+    ctx.save();
+    rrect(ctx, ox + tier.min * tile - 2, oy + tier.min * tile - 2, tier.size * tile + 4, tier.size * tile + 4, 14);
+    ctx.strokeStyle = "rgba(244, 206, 118, 0.56)";
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([8, 6]);
+    ctx.stroke();
+    ctx.restore();
 
-    // 玩家種植的樹木與燈籠造景（遇到建築自動避讓，按 Y 排序自然透視）
+    // 玩家種植的樹木與燈籠造景（遇到建築自動避讓，按 Y 排序自然透視；夜晚石燈籠發暖光！）
     const propEntries = Object.entries(customProps).map(([k, kind]) => {
       const [x, y] = k.split(",").map(Number);
       return { x, y, kind };
@@ -311,6 +335,13 @@ window.SHIN_VILLAGE = (function () {
       const pImg = propImgs[dp.kind];
       if (!pImg) continue;
       if (dp.kind === "lantern") {
+        if (phase.isNight) {
+          const lg = ctx.createRadialGradient(dpx + tile * 0.5, dpy + tile * 0.1, 2, dpx + tile * 0.5, dpy + tile * 0.25, tile * 1.6);
+          lg.addColorStop(0, "rgba(255, 224, 130, 0.42)");
+          lg.addColorStop(1, "rgba(255, 175, 65, 0)");
+          ctx.fillStyle = lg;
+          ctx.beginPath(); ctx.arc(dpx + tile * 0.5, dpy + tile * 0.2, tile * 1.6, 0, Math.PI * 2); ctx.fill();
+        }
         ctx.drawImage(pImg, dpx + tile * 0.06, dpy - tile * 0.35, tile * 0.88, tile * 1.18);
       } else {
         ctx.drawImage(pImg, dpx - tile * 0.34, dpy - tile * 0.66, tile * 1.68, tile * 1.68);
@@ -322,6 +353,7 @@ window.SHIN_VILLAGE = (function () {
       const da = D.buildings.find(x => x.id === a.id), db = D.buildings.find(x => x.id === b.id);
       return (a.y + (da ? da.h : 2)) - (b.y + (db ? db.h : 2));
     });
+    const RES_ICONS = { wood: "🪵", meat: "🍖", iron: "🔩", fur: "🐾" };
 
     for (const b of sortedBldgs) {
       const def = D.buildings.find(x => x.id === b.id);
@@ -335,20 +367,23 @@ window.SHIN_VILLAGE = (function () {
       if (isMovingThis) ctx.globalAlpha = 0.38;
       const lv = b.lv || 1;
       const isSlacking = b.workerId && b.workerState === "slacking";
+      const isBoosted = (b.boostTimer || 0) > 0 || (state.villageOnsenBoost || 0) > 0;
 
-      // 柔邊落地影＋進階呼吸環
-      ctx.fillStyle = "rgba(0, 0, 0, 0.36)";
+      // 柔邊落地影＋狀態光環（爆幹勁暖金焰／偷懶柔橘提醒／進階綠金環）
+      ctx.fillStyle = "rgba(14, 18, 12, 0.34)";
       ctx.beginPath();
-      ctx.ellipse(bx + bw * 0.5, by + bh * 0.86, bw * 0.48, bh * 0.22, 0, 0, Math.PI * 2);
+      ctx.ellipse(bx + bw * 0.5, by + bh * 0.88, bw * 0.48, bh * 0.21, 0, 0, Math.PI * 2);
       ctx.fill();
-      if (lv >= 2 || isSlacking) {
-        const glowA = 0.32 + Math.sin(timeSec * (isSlacking ? 7 : 3.2) + b.x) * 0.14;
-        ctx.strokeStyle = isSlacking
-          ? `rgba(255, 102, 72, ${glowA + 0.25})`
-          : (lv >= 3 ? `rgba(255, 218, 92, ${glowA})` : `rgba(110, 245, 180, ${glowA})`);
-        ctx.lineWidth = lv >= 3 || isSlacking ? 2.8 : 2;
+      if (lv >= 2 || isSlacking || isBoosted) {
+        const glowA = 0.36 + Math.sin(timeSec * (isBoosted ? 6 : (isSlacking ? 5 : 3)) + b.x) * 0.16;
+        ctx.strokeStyle = isBoosted
+          ? `rgba(255, 198, 72, ${glowA + 0.28})`
+          : (isSlacking
+            ? `rgba(255, 146, 84, ${glowA + 0.18})`
+            : (lv >= 3 ? `rgba(255, 224, 108, ${glowA})` : `rgba(110, 245, 180, ${glowA})`));
+        ctx.lineWidth = (isBoosted || lv >= 3) ? 2.8 : 2;
         ctx.beginPath();
-        ctx.ellipse(bx + bw * 0.5, by + bh * 0.84, bw * 0.5, bh * 0.23, 0, 0, Math.PI * 2);
+        ctx.ellipse(bx + bw * 0.5, by + bh * 0.86, bw * 0.50, bh * 0.22, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
 
@@ -357,61 +392,76 @@ window.SHIN_VILLAGE = (function () {
         const imgPad = lv >= 3 ? 8 : 5;
         ctx.drawImage(bImg, bx - imgPad, by - imgPad * 2.1, bw + imgPad * 2, bh + imgPad * 2.1);
       } else {
-        ctx.fillStyle = def.color; ctx.fillRect(bx + 4, by + 5, bw - 8, bh * 0.48);
+        rrect(ctx, bx + 4, by + 5, bw - 8, bh * 0.55, 10);
+        ctx.fillStyle = def.color; ctx.fill();
         ctx.font = `${Math.max(16, Math.round(tile * 0.68))}px sans-serif`; ctx.textAlign = "center";
         ctx.fillText(def.ico, bx + bw / 2, by + bh * 0.58);
       }
 
-      // 底部建築暖胡桃木雕牌（取代死黑條）
-      const lvTag = lv >= 3 ? `👑Lv.${lv}` : (lv === 2 ? `★Lv.${lv}` : `Lv.${lv}`);
-      ctx.fillStyle = isSlacking ? "rgba(108, 28, 20, 0.94)" : (lv >= 3 ? "rgba(68, 46, 18, 0.95)" : "rgba(42, 30, 20, 0.92)");
-      ctx.fillRect(bx + 2, by + bh - 15, bw - 4, 14);
-      ctx.strokeStyle = isSlacking ? "rgba(255, 138, 118, 0.78)" : "rgba(214, 170, 90, 0.72)";
-      ctx.lineWidth = 1;
-      ctx.strokeRect(bx + 2.5, by + bh - 14.5, bw - 5, 13);
-      ctx.fillStyle = isSlacking ? "#ffd2c6" : (lv >= 3 ? "#ffe88a" : "#fff4d6");
-      ctx.font = `900 ${Math.max(8.5, Math.min(11, Math.round(tile * 0.30)))}px sans-serif`;
+      // 底部精緻圓角木金名牌膠囊（置中自適應寬度，絕不壓死畫面！）
+      const lvTag = lv >= 3 ? `👑${lv}` : `Lv.${lv}`;
+      const labelStr = `${def.name} ${lvTag}`;
+      const fSize = Math.max(9, Math.min(11, Math.round(tile * 0.28)));
+      ctx.font = `900 ${fSize}px sans-serif`;
+      const pillW = Math.min(bw + 12, Math.max(54, ctx.measureText(labelStr).width + 14));
+      const pillH = 16;
+      const pillX = bx + (bw - pillW) / 2;
+      const pillY = by + bh - 14;
+      rrect(ctx, pillX, pillY, pillW, pillH, 8);
+      ctx.fillStyle = isBoosted
+        ? "rgba(82, 46, 12, 0.94)"
+        : (isSlacking ? "rgba(102, 40, 20, 0.92)" : (lv >= 3 ? "rgba(64, 44, 16, 0.92)" : "rgba(32, 24, 16, 0.88)"));
+      ctx.fill();
+      ctx.strokeStyle = isBoosted ? "#ffd966" : (isSlacking ? "#ffaa78" : "rgba(232, 190, 104, 0.72)");
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.fillStyle = isBoosted ? "#ffe88c" : (isSlacking ? "#ffd9c2" : "#fff6de");
       ctx.textAlign = "center";
-      ctx.fillText(`${def.name} ${lvTag}`, bx + bw / 2, by + bh - 4.5);
+      ctx.fillText(labelStr, bx + bw / 2, pillY + 11.5);
 
-      // 👷 進駐武將頭像圓徽章（一眼看出誰在裡面開工，或是誰溜出去摸魚！）
+      // 👷 左上角精簡圓徽章（緊貼建築，絕不再伸出醜長條擋到旁邊建築！）
       if (def.canGarrison && b.workerId) {
         const wh = D.heroes.find(x => x.id === b.workerId);
         if (wh) {
-          const avR = Math.max(11, Math.min(16, tile * 0.40));
+          const avR = Math.max(10, Math.min(14, tile * 0.34));
           const ax = bx + avR + 2, ay = by + avR + 2;
           ctx.save();
-          ctx.fillStyle = isSlacking ? "rgba(120, 24, 18, 0.92)" : "rgba(18, 52, 34, 0.92)";
+          ctx.fillStyle = isSlacking ? "rgba(116, 36, 18, 0.92)" : "rgba(18, 46, 32, 0.92)";
           ctx.beginPath(); ctx.arc(ax, ay, avR, 0, Math.PI * 2); ctx.fill();
           const wImg = GFX.getImg(wh.imgCasual) || GFX.getImg(wh.imgBattle);
           if (wImg) {
             ctx.save();
             ctx.beginPath(); ctx.arc(ax, ay, avR - 1.5, 0, Math.PI * 2); ctx.clip();
-            if (isSlacking) ctx.globalAlpha = 0.42;
+            if (isSlacking) ctx.globalAlpha = 0.45;
             ctx.drawImage(wImg, ax - avR, ay - avR * 0.92, avR * 2, avR * 2);
             ctx.restore();
           }
-          ctx.strokeStyle = isSlacking ? "#ff6b57" : "#6effb8";
+          ctx.strokeStyle = isBoosted ? "#ffd858" : (isSlacking ? "#ff925c" : "#6effb8");
           ctx.lineWidth = 2;
           ctx.beginPath(); ctx.arc(ax, ay, avR, 0, Math.PI * 2); ctx.stroke();
 
-          // 右側小狀態標籤（🟢關羽 / ⚠️摸魚!）
-          const tagTxt = isSlacking ? "⚠️摸魚!" : `🟢${wh.name}`;
-          const tw = Math.max(36, tagTxt.length * 8.5);
-          ctx.fillStyle = isSlacking ? "rgba(145, 28, 18, 0.94)" : "rgba(14, 34, 24, 0.90)";
-          ctx.fillRect(ax + avR - 2, ay - 7, tw, 14);
-          ctx.fillStyle = isSlacking ? "#ffe07d" : "#a8ffd4";
-          ctx.font = "900 9px sans-serif"; ctx.textAlign = "left";
-          ctx.fillText(tagTxt, ax + avR + 1, ay + 3);
+          // 徽章右下小圓點狀態（🔥爆幹勁 / 🐟摸魚 / 🟢開工）
+          ctx.fillStyle = isBoosted ? "#ff9c2a" : (isSlacking ? "#ff6844" : "#3be898");
+          ctx.beginPath(); ctx.arc(ax + avR * 0.72, ay + avR * 0.72, 4.2, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#181410"; ctx.lineWidth = 1.2; ctx.stroke();
           ctx.restore();
         }
       }
 
-      if (b.pending >= 2) {
-        const bob = Math.sin(timeSec * 4) * 2.5;
-        ctx.fillStyle = "#ffe07d"; ctx.beginPath(); ctx.arc(bx + bw - 9, by + 9 + bob, 8.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#261605"; ctx.font = "900 8.5px sans-serif"; ctx.textAlign = "center";
-        ctx.fillText("+" + Math.floor(b.pending), bx + bw - 9, by + 12 + bob);
+      // 右上角浮動收成氣泡（帶真實資源圖示，如 🍖+8）
+      if (b.pending >= 1) {
+        const bob = Math.sin(timeSec * 3.8 + b.x) * 2.5;
+        const rIco = RES_ICONS[def.resKey] || "🎁";
+        const pTxt = `${rIco}+${Math.floor(b.pending)}`;
+        ctx.font = "900 9.5px sans-serif";
+        const pW = Math.max(30, ctx.measureText(pTxt).width + 10);
+        const pxB = bx + bw - pW + 2, pyB = by - 2 + bob;
+        rrect(ctx, pxB, pyB, pW, 16, 8);
+        ctx.fillStyle = "rgba(255, 226, 118, 0.96)";
+        ctx.fill();
+        ctx.strokeStyle = "#5c390a"; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.fillStyle = "#261605"; ctx.textAlign = "center";
+        ctx.fillText(pTxt, pxB + pW / 2, pyB + 11.5);
       }
       ctx.restore();
     }
@@ -424,17 +474,17 @@ window.SHIN_VILLAGE = (function () {
         const ok = canPlaceBuilding(state, def, pm.gx, pm.gy, pm.moveUid);
         const px = ox + pm.gx * tile, py = oy + pm.gy * tile;
         const pw = def.w * tile, ph = def.h * tile;
+        rrect(ctx, px + 1, py + 1, pw - 2, ph - 2, 10);
         ctx.fillStyle = ok ? "rgba(75, 224, 155, 0.35)" : "rgba(235, 68, 58, 0.42)";
-        ctx.fillRect(px, py, pw, ph);
+        ctx.fill();
         ctx.strokeStyle = ok ? "#80ffbe" : "#ff8a80";
         ctx.lineWidth = 2.5;
-        ctx.strokeRect(px + 1, py + 1, pw - 2, ph - 2);
+        ctx.stroke();
         ctx.fillStyle = "#fff"; ctx.font = "900 12px sans-serif"; ctx.textAlign = "center";
         ctx.fillText(ok ? `${def.ico} 可放此處` : "🚫 空間不足/重疊", px + pw / 2, py + ph / 2 + 4);
       }
     }
 
-    // 查哪些武將正在屋內乖乖開工（開工中的留在屋裡頭像框，只有「沒被指派」或「偷溜出來摸魚」的武將才會在外面閒晃！）
     const workingInside = new Set();
     const slackingMap = new Map();
     for (const b of state.buildings) {
@@ -443,16 +493,23 @@ window.SHIN_VILLAGE = (function () {
       else workingInside.add(b.workerId);
     }
 
-    // 犬村散步武將（名牌移至腳底下絕不擋頭！偷懶中的武將頭頂飄「🐟摸魚中」氣泡，點他直接餵零食叫回開工！）
+    // 精控散步犬將密度（優先顯示摸魚中，最多同時顯示 8 隻漫步武將，畫面清爽不擠一團！）
+    const visibleDogs = [];
     for (const dog of state.dogsVillage) {
       if (workingInside.has(dog.heroId)) continue;
+      if (slackingMap.has(dog.heroId)) visibleDogs.unshift(dog);
+      else if (visibleDogs.length < 8) visibleDogs.push(dog);
+    }
+    visibleDogs.sort((a, b) => a.y - b.y);
+
+    for (const dog of visibleDogs) {
       const h = D.heroes.find(x => x.id === dog.heroId);
       if (!h) continue;
       const dx = ox + dog.x * tile + tile * 0.5, dy = oy + dog.y * tile + tile * 0.5;
       if (dx < -54 || dy < -54 || dx > cw + 54 || dy > ch + 54) continue;
       const isDoingAct = dog.actState === "idle";
       const walkStep = isDoingAct ? Math.sin(timeSec * 3.2 + dog.x) * 0.25 : Math.sin(timeSec * 8 + dog.x * 2.5);
-      const bob = isDoingAct ? Math.abs(Math.sin(timeSec * 2.8 + dog.y)) * 1.4 : Math.abs(walkStep) * 3.8;
+      const bob = isDoingAct ? Math.abs(Math.sin(timeSec * 2.8 + dog.y)) * 1.4 : Math.abs(walkStep) * 3.6;
       const slackB = slackingMap.get(dog.heroId);
 
       if (dog.fightTimer > 0) {
@@ -468,24 +525,23 @@ window.SHIN_VILLAGE = (function () {
       } else {
         if (!(opts && opts.powerSaver) && Math.abs(walkStep) > 0.85) {
           ctx.fillStyle = "rgba(235, 224, 200, 0.36)";
-          ctx.beginPath(); ctx.arc(dx - (dog.vx >= 0 ? 6 : -6), dy + tile * 0.28, 3, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(dx - (dog.vx >= 0 ? 6 : -6), dy + tile * 0.28, 2.8, 0, Math.PI * 2); ctx.fill();
         }
-        ctx.fillStyle = "rgba(0,0,0,0.42)";
-        ctx.beginPath(); ctx.ellipse(dx, dy + tile * 0.3, tile * 0.34, tile * 0.13, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(10, 14, 10, 0.36)";
+        ctx.beginPath(); ctx.ellipse(dx, dy + tile * 0.3, tile * 0.33, tile * 0.12, 0, 0, Math.PI * 2); ctx.fill();
 
-        // 偷懶中角色腳下加一圈閃爍警示光環，方便一眼找到點他餵零食
         if (slackB) {
-          ctx.strokeStyle = "rgba(255, 130, 72, 0.88)"; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.ellipse(dx, dy + tile * 0.3, tile * 0.44, tile * 0.18, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = "rgba(255, 196, 86, 0.92)"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(dx, dy + tile * 0.3, tile * 0.44, tile * 0.17, 0, 0, Math.PI * 2); ctx.stroke();
         }
 
         const cImg = GFX.getImg(h.imgCasual) || GFX.getImg(h.imgBattle);
         if (cImg) {
           ctx.save();
           ctx.translate(dx, dy - bob);
-          ctx.rotate(walkStep * 0.06);
+          ctx.rotate(walkStep * 0.055);
           ctx.scale(dog.vx < 0 ? -1 : 1, 1);
-          ctx.drawImage(cImg, -tile * 0.58, -tile * 0.78, tile * 1.16, tile * 1.16);
+          ctx.drawImage(cImg, -tile * 0.56, -tile * 0.76, tile * 1.12, tile * 1.12);
           ctx.restore();
         } else {
           ctx.fillStyle = dog.demonAfterglow > 0 ? "#9c42cf" : h.color;
@@ -493,36 +549,37 @@ window.SHIN_VILLAGE = (function () {
           ctx.strokeStyle = "#fff5dc"; ctx.lineWidth = 1.4; ctx.stroke();
         }
 
-        // 名牌移至「腳底正下方」黑金膠囊，100% 不遮臉不擋頭盔！
+        // 柔和圓角名牌膠囊（腳底正下方）
         const lbl = h.name;
-        const pillW = Math.max(28, lbl.length * 10 + 10);
-        const pyLbl = dy + tile * 0.38;
-        ctx.fillStyle = slackB ? "rgba(138, 38, 22, 0.92)" : "rgba(64, 46, 28, 0.88)";
-        ctx.fillRect(dx - pillW / 2, pyLbl, pillW, 13);
-        ctx.strokeStyle = slackB ? "rgba(255, 208, 104, 0.72)" : "rgba(234, 185, 85, 0.48)";
+        ctx.font = "900 9px sans-serif";
+        const pillW = Math.max(30, ctx.measureText(lbl).width + 12);
+        const pyLbl = dy + tile * 0.36;
+        rrect(ctx, dx - pillW / 2, pyLbl, pillW, 13.5, 6.5);
+        ctx.fillStyle = slackB ? "rgba(136, 44, 18, 0.92)" : "rgba(44, 32, 20, 0.84)";
+        ctx.fill();
+        ctx.strokeStyle = slackB ? "rgba(255, 212, 108, 0.8)" : "rgba(234, 185, 85, 0.48)";
         ctx.lineWidth = 0.9;
-        ctx.strokeRect(dx - pillW / 2 + 0.5, pyLbl + 0.5, pillW - 1, 12);
-        ctx.fillStyle = slackB ? "#ffe388" : "#fff6de";
-        ctx.font = "900 9.5px sans-serif"; ctx.textAlign = "center";
+        ctx.stroke();
+        ctx.fillStyle = slackB ? "#ffe68a" : "#fff6de";
+        ctx.textAlign = "center";
         ctx.fillText(lbl, dx, pyLbl + 10);
 
-        // 偷懶中或深夜睡覺小狀態浮在右上側（高於頭頂不擋臉）
         if (slackB) {
           const floatY = dy - tile * 0.88 - Math.sin(timeSec * 5) * 2.5;
-          ctx.fillStyle = "rgba(150, 34, 18, 0.94)";
-          ctx.fillRect(dx - 28, floatY - 11, 56, 14);
-          ctx.strokeStyle = "#ffd866"; ctx.lineWidth = 1; ctx.strokeRect(dx - 28, floatY - 11, 56, 14);
-          ctx.fillStyle = "#fff4cc"; ctx.font = "900 9px sans-serif"; ctx.textAlign = "center";
-          ctx.fillText("🐟摸魚中!", dx, floatY - 1);
+          rrect(ctx, dx - 34, floatY - 12, 68, 15, 7.5);
+          ctx.fillStyle = "rgba(150, 48, 16, 0.95)"; ctx.fill();
+          ctx.strokeStyle = "#ffe078"; ctx.lineWidth = 1.1; ctx.stroke();
+          ctx.fillStyle = "#fff5cc"; ctx.font = "900 8.8px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("🦴餵食爆幹勁!", dx, floatY - 1.5);
         } else if (dog.actState === "idle" && dog.actLabel) {
           const floatY = dy - tile * 0.84 - Math.sin(timeSec * 3.2 + dog.x) * 1.8;
-          const aW = Math.max(40, dog.actLabel.length * 9 + 10);
-          ctx.fillStyle = "rgba(38, 28, 19, 0.88)";
-          ctx.fillRect(dx - aW / 2, floatY - 11, aW, 13);
-          ctx.strokeStyle = "rgba(218, 178, 98, 0.62)"; ctx.lineWidth = 0.9;
-          ctx.strokeRect(dx - aW / 2, floatY - 11, aW, 13);
-          ctx.fillStyle = "#fff4d4"; ctx.font = "800 8.5px sans-serif"; ctx.textAlign = "center";
-          ctx.fillText(dog.actLabel, dx, floatY - 1.5);
+          ctx.font = "800 8.5px sans-serif";
+          const aW = Math.max(40, ctx.measureText(dog.actLabel).width + 12);
+          rrect(ctx, dx - aW / 2, floatY - 12, aW, 14, 7);
+          ctx.fillStyle = "rgba(38, 28, 19, 0.86)"; ctx.fill();
+          ctx.strokeStyle = "rgba(218, 178, 98, 0.62)"; ctx.lineWidth = 0.9; ctx.stroke();
+          ctx.fillStyle = "#fff4d4"; ctx.textAlign = "center";
+          ctx.fillText(dog.actLabel, dx, floatY - 2);
         } else if (phase.isNight && !dog.demonAfterglow) {
           ctx.fillStyle = "#b8e4ff"; ctx.font = "900 10px sans-serif"; ctx.textAlign = "left";
           ctx.fillText("💤", dx + tile * 0.32, dy - tile * 0.56 - bob);
@@ -550,11 +607,17 @@ window.SHIN_VILLAGE = (function () {
 
     if (!(opts && opts.powerSaver)) {
       ctx.save();
-      for (let i = 0; i < 8; i++) {
-        const pxP = ((i * 173 + timeSec * (14 + (i % 3) * 4)) % (cw + 20)) - 10;
-        const pyP = ((i * 97 + timeSec * (10 + (i % 2) * 5) + Math.sin(timeSec + i) * 12) % (ch + 20)) - 10;
-        ctx.fillStyle = "rgba(255, 196, 210, 0.55)";
-        ctx.beginPath(); ctx.ellipse(pxP, pyP, 3.2, 1.8, timeSec * 1.1 + i, 0, Math.PI * 2); ctx.fill();
+      for (let i = 0; i < 9; i++) {
+        const pxP = ((i * 173 + timeSec * (phase.isNight ? 8 : 14 + (i % 3) * 4)) % (cw + 20)) - 10;
+        const pyP = ((i * 97 + timeSec * (phase.isNight ? 5 : 10 + (i % 2) * 5) + Math.sin(timeSec * 1.4 + i) * 14) % (ch + 20)) - 10;
+        if (phase.isNight) {
+          const fl = 0.35 + 0.55 * Math.abs(Math.sin(timeSec * 2.6 + i * 1.7));
+          ctx.fillStyle = `rgba(255, 238, 128, ${fl})`;
+          ctx.beginPath(); ctx.arc(pxP, pyP, 2.4, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.fillStyle = "rgba(255, 206, 218, 0.58)";
+          ctx.beginPath(); ctx.ellipse(pxP, pyP, 3.2, 1.8, timeSec * 1.1 + i, 0, Math.PI * 2); ctx.fill();
+        }
       }
       ctx.restore();
     }
@@ -563,5 +626,5 @@ window.SHIN_VILLAGE = (function () {
     return phase;
   }
 
-  return { render, getDayPhase, canPlaceBuilding, getTileType, isWalkable, bindInteractions, cycleZoom, zoomBy, setZoom, getZoom, resetCam, triggerUpgradeFx };
+  return { render, getDayPhase, canPlaceBuilding, getTileType, isWalkable, bindInteractions, cycleZoom, zoomBy, setZoom, getZoom, resetCam, focusOnTile, triggerUpgradeFx };
 })();

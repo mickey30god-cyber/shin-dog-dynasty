@@ -7,11 +7,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#35271a">
-  <title>真•犬國無雙 v0.5.0</title>
+  <title>真•犬國無雙 v0.5.1</title>
   <link rel="manifest" href="manifest.json?v=0.1.8">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=0.1.8">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=0.1.8">
-  <link rel="stylesheet" href="css/style.css?v=0.5.0">
+  <link rel="stylesheet" href="css/style.css?v=0.5.1">
 </head>
 <body>
   <div id="app">
@@ -23,7 +23,7 @@
         <div class="titleHeroStage" id="titleHeroStage" aria-hidden="true"></div>
         <div class="titleTopTag">
           <span class="sealBadge" id="titleLordBadge">👤 封測主公</span>
-          <span class="verBadge" id="titleVerBadge">v0.5.0</span>
+          <span class="verBadge" id="titleVerBadge">v0.5.1</span>
         </div>
         <h1 class="titleLogo">真•犬國無雙</h1>
         <p class="titleSub">物魔雙防 × 元素合成 × 軍師錦囊 × 32×32自由犬村</p>
@@ -180,21 +180,20 @@
               <button id="btnCancelPlace" class="pActBtn no" type="button">✕ 取消</button>
             </div>
           </div>
+          <button id="vilPhasePill" class="vilPhasePill" type="button" title="點擊切換犬村時段">☀️ 白天 D1</button>
           <div id="vilZoomCluster" class="vilZoomCluster">
             <button id="btnVilZoomIn" class="vzBtn" type="button" title="放大">＋</button>
             <button id="btnVilZoomOut" class="vzBtn" type="button" title="縮小">－</button>
             <button id="btnVilZoomReset" class="vzBtn" type="button" title="置中">🎯</button>
           </div>
-          <div id="vfLogPill" class="vfLogBanner">📜 雙指縮放自由規劃犬村・點擊摸魚武將或建築可餵🦴零食叫工</div>
           <div id="buildDrawer" class="buildDrawer hidden"></div>
         </div>
 
         <footer class="villageDock">
           <button id="btnToggleBuild" class="vDockBtn amber" type="button">🏗️ 建設</button>
-          <button id="btnOpenHeroes" class="vDockBtn jade" type="button">🥋 培養武將</button>
+          <button id="btnBuildingDir" class="vDockBtn jade" type="button">🗺️ 建築總覽</button>
           <button id="btnClaimAll" class="vDockBtn" type="button">🧺 收菜</button>
-          <button id="btnSkipDay" class="vDockBtn" type="button">🌓 時段</button>
-          <button id="btnZoomVillage" class="vDockBtn" type="button">🔍 縮放</button>
+          <button id="btnVillageInfo" class="vDockBtn" type="button">📜 繁榮動態</button>
         </footer>
       </main>
     </div>
@@ -248,18 +247,18 @@
       }, true);
     })();
   </script>
-  <script src="js/data_terms.js?v=0.5.0"></script>
-  <script src="js/audio_engine.js?v=0.5.0"></script>
-  <script src="js/save_manager.js?v=0.5.0"></script>
-  <script src="js/combat_calc.js?v=0.5.0"></script>
-  <script src="js/funny_events.js?v=0.5.0"></script>
-  <script src="js/board_renderer.js?v=0.5.0"></script>
-  <script src="js/village_engine.js?v=0.5.0"></script>
-  <script src="js/ui_shell.js?v=0.5.0"></script>
-  <script src="js/autotest_sim.js?v=0.5.0"></script>
-  <script src="js/net_multiplayer.js?v=0.5.0"></script>
-  <script src="js/cloud_admin.js?v=0.5.0"></script>
-  <script src="js/game.js?v=0.5.0"></script>
+  <script src="js/data_terms.js?v=0.5.1"></script>
+  <script src="js/audio_engine.js?v=0.5.1"></script>
+  <script src="js/save_manager.js?v=0.5.1"></script>
+  <script src="js/combat_calc.js?v=0.5.1"></script>
+  <script src="js/funny_events.js?v=0.5.1"></script>
+  <script src="js/board_renderer.js?v=0.5.1"></script>
+  <script src="js/village_engine.js?v=0.5.1"></script>
+  <script src="js/ui_shell.js?v=0.5.1"></script>
+  <script src="js/autotest_sim.js?v=0.5.1"></script>
+  <script src="js/net_multiplayer.js?v=0.5.1"></script>
+  <script src="js/cloud_admin.js?v=0.5.1"></script>
+  <script src="js/game.js?v=0.5.1"></script>
   <script>
     setTimeout(function () {
       var stage = document.getElementById("titleHeroStage");

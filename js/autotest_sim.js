@@ -71,9 +71,16 @@ window.SHIN_AUTOTEST = (function () {
     const drumsTest = D.rollRandomDrums(D.stages[0], 101);
     add("6章拓撲/前段潛行/隨機禁站戰鼓", pathClean && bushSafe && drumsTest.length >= 1, `6章零黏合=${pathClean}·潛行遠離犬村=${bushSafe}·隨機戰鼓=${drumsTest.join("/")}`);
 
-    const randSt = D.generateRandomStage(2026);
+    const randSt = D.generateRandomStage(2026, 1);
+    const randSt10 = D.generateRandomStage(2026, 10);
     const diffOk = D.DIFFICULTIES.length === 4 && D.DIFFICULTIES.some(d => d.bossPhase2 && d.resMul >= 2) && !!D.RARITY_META.mythic;
-    add("隨機秘境/4階難度倍率/神話昇華", !!randSt && randSt.waves.length === 20 && diffOk, `${randSt.name} · ${D.DIFFICULTIES.length}階難度·神話裝已啟用`);
+    add("無盡裂隙/4階難度倍率/神話昇華", !!randSt && randSt.waves.length === 20 && randSt10.waves[19].hp > randSt.waves[19].hp && diffOk, `${randSt.name} → T10 血量×${(randSt10.waves[19].hp / randSt.waves[19].hp).toFixed(2)} · ${D.DIFFICULTIES.length}階難度`);
+
+    const bossSkillOk = D.stages.every(st => st.bossSkill && st.bossSkill.id && st.bossSkill.name && st.bossSkill.desc);
+    const talUiOk = D.heroes.every(h => h.tree.every(n => n.tier >= 1 && n.tier <= 4 && !!n.ico && !!n.shortFx && !!n.desc));
+    const prosBattleOk = D.PROSPERITY_TIERS.every(t => typeof t.battleDesc === "string" && t.battleDesc.length > 0) && D.PROSPERITY_TIERS[D.PROSPERITY_TIERS.length - 1].w1BonusCard === true;
+    const victoryVsDefeatOk = Math.round(14 * D.DIFFICULTIES[0].resMul) > Math.min(10, Math.floor(19 * 0.45));
+    add("v0.5.1 Boss機制/4階技能樹/繁榮戰備/軍功防漏洞", bossSkillOk && talUiOk && prosBattleOk && victoryVsDefeatOk, `6王專屬技=${bossSkillOk}·全技能預覽=${talUiOk}·繁榮戰備=${prosBattleOk}·勝>敗軍功=${victoryVsDefeatOk}`);
 
     return checks;
   }
