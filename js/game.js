@@ -791,22 +791,32 @@
     const nxtW = Math.min(20, curW + (playerBoard.running ? 1 : 0));
     const wd = st.waves[Math.min(st.waves.length - 1, nxtW - 1)];
     if (!wd) return "";
+    const clsMap = { boss: "boss", elite: "boss", turtle: "shield", crow: "air", boar: "armor", cat: "mdef", rat: "" };
     const cards = [];
-    if (wd.flying) cards.push({ img: "assets/enemies/enemy_crow_fly.png", label: "飛行", tag: "🦇對空", cls: "air" });
-    if ((wd.shield || 0) > 0) cards.push({ img: "assets/enemies/enemy_turtle_shield.png", label: "重盾", tag: "💎碎盾", cls: "shield" });
-    if ((wd.armor || 0) >= 0.40) cards.push({ img: "assets/enemies/enemy_boar_armor.png", label: "鐵甲", tag: "🔮破甲", cls: "armor" });
-    if ((wd.mdef || 0) >= 0.40) cards.push({ img: "assets/enemies/enemy_cat_mres.png", label: "魔抗", tag: "⚔️物理", cls: "mdef" });
-    if (wd.isBoss) cards.push({ img: st.bossImg || "assets/enemies/enemy_boss_bull.png", label: "首領", tag: "👹魔王", cls: "boss" });
-    if (!cards.length) cards.push({ img: "assets/enemies/enemy_rat.png", label: "常規軍", tag: "⚔️清海", cls: "" });
-    // 預告若 20 波即將到來且尚未列入，補一張首領預警卡
-    if (!wd.isBoss && nxtW >= 18) cards.push({ img: st.bossImg || "assets/enemies/enemy_boss_bull.png", label: `W20首領`, tag: "👹預警", cls: "boss" });
+    if (Array.isArray(wd.composition) && wd.composition.length) {
+      for (const c of wd.composition) {
+        cards.push({
+          img: c.kind === "boss" ? (st.bossImg || c.img) : c.img,
+          label: `${c.name.slice(-2)} ×${c.count}`,
+          tag: c.tag,
+          cls: clsMap[c.kind] || ""
+        });
+      }
+    } else {
+      if (wd.flying) cards.push({ img: "assets/enemies/enemy_crow_fly.png", label: "飛行", tag: "🦇對空", cls: "air" });
+      if ((wd.shield || 0) > 0) cards.push({ img: "assets/enemies/enemy_turtle_shield.png", label: "重盾", tag: "💎碎盾", cls: "shield" });
+      if ((wd.armor || 0) >= 0.40) cards.push({ img: "assets/enemies/enemy_boar_armor.png", label: "鐵甲", tag: "🪓破甲", cls: "armor" });
+      if ((wd.mdef || 0) >= 0.40) cards.push({ img: "assets/enemies/enemy_cat_mres.png", label: "魔抗", tag: "⚔️物理", cls: "mdef" });
+      if (wd.isBoss) cards.push({ img: st.bossImg || "assets/enemies/enemy_boss_bull.png", label: "首領", tag: "👹魔王", cls: "boss" });
+      if (!cards.length) cards.push({ img: "assets/enemies/enemy_rat.png", label: "常規軍", tag: "🌀清海", cls: "" });
+    }
     return `
       <div class="waveIntelHead">
-        <span>${playerBoard.running ? `下波 W${nxtW}` : `本波 W${nxtW}`}</span>
+        <span>${playerBoard.running ? `下波 W${nxtW}` : `本波 W${nxtW}`} <small style="opacity:0.82">共${wd.count}隻</small></span>
         ${D.elemBadgeHtml(wd.elem)}
       </div>
       <div class="enemyWarnCards">
-        ${cards.slice(0, 3).map(c => `
+        ${cards.slice(0, 6).map(c => `
           <div class="enemyWarnCard ${c.cls}">
             <img src="${c.img}" alt="${c.label}" onerror="this.style.display='none'">
             <div class="ewLabel">${c.label}</div>
@@ -1555,6 +1565,8 @@
       const wDefSync = st.waves[forcedWave - 1];
       playerBoard.wave = forcedWave;
       playerBoard.curWaveDef = wDefSync;
+      const syncQ = Array.isArray(wDefSync.spawnQueue) ? [...wDefSync.spawnQueue] : [];
+      playerBoard.spawnQueue = (playerBoard.running && Array.isArray(playerBoard.spawnQueue)) ? playerBoard.spawnQueue.concat(syncQ) : syncQ;
       playerBoard.spawnLeft = (playerBoard.running ? playerBoard.spawnLeft : 0) + wDefSync.count;
       playerBoard.spawnTimer = 0.25;
       playerBoard.running = true;
@@ -1567,12 +1579,13 @@
     playerBoard.wave++;
     const wDef = st.waves[playerBoard.wave - 1];
     playerBoard.curWaveDef = wDef;
+    playerBoard.spawnQueue = Array.isArray(wDef.spawnQueue) ? [...wDef.spawnQueue] : [];
     playerBoard.spawnLeft = wDef.count;
     playerBoard.spawnTimer = 0.35;
     playerBoard.running = true;
     playerBoard.autoNextTimer = 0;
 
-    // v0.7.0：開波戰鼓聲 ＋ W15/W20 無縫淡接魔王決戰配樂 ＋ W20 魔王駕臨緋紅捲軸！
+    // v0.7.0~v0.8.0：開波戰鼓聲 ＋ W15/W20 無縫淡接魔王決戰配樂 ＋ W20 魔王駕臨緋紅捲軸！
     if (playerBoard.wave === 20 || wDef.isBoss) {
       AUD.playBgm("boss");
       AUD.playSfx("boss_gong");
@@ -1607,6 +1620,7 @@
       } else {
         partnerBoard.wave = playerBoard.wave;
         partnerBoard.curWaveDef = wDef;
+        partnerBoard.spawnQueue = Array.isArray(wDef.spawnQueue) ? [...wDef.spawnQueue] : [];
         partnerBoard.spawnLeft = wDef.count;
         partnerBoard.spawnTimer = 0.4;
         partnerBoard.running = true;
@@ -1641,13 +1655,21 @@
     const st = getHeroFullStats(u.heroId, u.lv);
     const rMods = CALC.getRunCardMods(board.runCards);
     const drillBonus = (getLifeSkillInfo("drill").lv - 1) * 2;
-    const startIdx = u.isSupport
-      ? stage.path.length - 1
-      : Math.min(stage.path.length - 2, Math.max(1, Math.floor((u.r / stage.rows) * (stage.path.length - 2))));
+    // v0.8.0 修復犬兵出兵位置：所有犬兵（後勤與戰鬥犬兵）皆從犬村大門／武將身旁出發，逆向迎擊往敵門推進！
+    let startIdx = stage.path.length - 1;
+    if (!u.isSupport) {
+      let bestI = stage.path.length - 2, bestD = 999;
+      for (let i = 2; i < stage.path.length - 1; i++) {
+        const [pc, pr] = stage.path[i];
+        const d = Math.hypot(pc - u.c, pr - u.r);
+        if (d < bestD) { bestD = d; bestI = i; }
+      }
+      startIdx = Math.min(stage.path.length - 1, Math.max(2, bestI));
+    }
     u.soldier = {
       active: true, kind: h.soldier, pathIdx: startIdx,
-      life: u.isSupport ? 999 : (13 + st.solLife + drillBonus + (rMods.solLifeAdd || 0)),
-      returning: false, blockId: null, blockIds: [], actCd: 0.4, actAnim: 0
+      life: u.isSupport ? 999 : (14 + st.solLife + drillBonus + (rMods.solLifeAdd || 0)),
+      returning: false, blockId: null, blockIds: [], actCd: 0.35, actAnim: 0
     };
   }
 
@@ -1680,19 +1702,41 @@
       if (board.spawnTimer <= 0) {
         board.spawnTimer = wd.spawnGap;
         const dMul = isPlayer ? activeDifficulty().mul : 1.0;
-        const isTrueBossUnit = wd.isBoss && board.spawnLeft === wd.count;
-        const baseUnitHp = wd.isBoss ? (isTrueBossUnit ? wd.hp : (wd.escortHp || Math.round(wd.hp * 0.28))) : wd.hp;
-        const eHp = Math.round(baseUnitHp * dMul);
-        const eSh = Math.round((isTrueBossUnit ? (wd.shield || 0) : (wd.isBoss ? Math.round((wd.shield || 0) * 0.35) : (wd.shield || 0))) * dMul);
+        // v0.8.0 混編大軍陣出兵：依序自 spawnQueue 取出各兵種原型（鼠海/盾龜/鐵甲豬/魔抗貓/飛鴉/精銳/魔王）
+        const nextKind = (board.spawnQueue && board.spawnQueue.length) ? board.spawnQueue.shift() : null;
+        const comp = (nextKind && Array.isArray(wd.composition)) ? wd.composition.find(x => x.kind === nextKind) : null;
+        let eHp, eSh, eArmor, eMdef, eSpeed, eFlying, eIsBoss, eIsElite, eGold;
+        if (comp) {
+          eHp = Math.max(6, Math.round(comp.hp * dMul));
+          eSh = Math.round((comp.shield || 0) * dMul);
+          eArmor = comp.armor || 0;
+          eMdef = comp.mdef || 0;
+          eSpeed = Number(((wd.speed || 0.68) * (comp.speedMul || 1)).toFixed(3));
+          eFlying = !!comp.flying;
+          eIsBoss = !!comp.isBoss;
+          eIsElite = !!comp.isElite;
+          eGold = comp.gold || wd.goldPerKill || 3;
+        } else {
+          const isTrueBossUnit = wd.isBoss && board.spawnLeft === wd.count;
+          const baseUnitHp = wd.isBoss ? (isTrueBossUnit ? wd.hp : (wd.escortHp || Math.round(wd.hp * 0.28))) : wd.hp;
+          eHp = Math.round(baseUnitHp * dMul);
+          eSh = Math.round((isTrueBossUnit ? (wd.shield || 0) : (wd.isBoss ? Math.round((wd.shield || 0) * 0.35) : (wd.shield || 0))) * dMul);
+          eArmor = wd.armor || 0;
+          eMdef = wd.mdef || 0;
+          eSpeed = isTrueBossUnit ? wd.speed : (wd.isBoss ? 0.66 : wd.speed);
+          eFlying = !!wd.flying;
+          eIsBoss = isTrueBossUnit;
+          eIsElite = wd.isElite || (wd.isBoss && !isTrueBossUnit);
+          eGold = isTrueBossUnit ? wd.goldPerKill : (wd.isBoss ? 6 : wd.goldPerKill);
+        }
         board.enemies.push({
-          id: Math.random(), pathIdx: 0, hp: eHp, maxHp: eHp, ghostHp: eHp,
-          shield: eSh, maxShield: eSh, armor: wd.armor, mdef: wd.mdef || 0, elem: wd.elem,
-          speed: isTrueBossUnit ? wd.speed : (wd.isBoss ? 0.66 : wd.speed),
-          flying: wd.flying, isBoss: isTrueBossUnit, isElite: wd.isElite || (wd.isBoss && !isTrueBossUnit),
+          id: Math.random(), kind: nextKind || (eIsBoss ? "boss" : "rat"), pathIdx: 0, hp: eHp, maxHp: eHp, ghostHp: eHp,
+          shield: eSh, maxShield: eSh, armor: eArmor, mdef: eMdef, elem: wd.elem,
+          speed: eSpeed, flying: eFlying, isBoss: eIsBoss, isElite: eIsElite,
           stealthed: false, stealthTimer: 0,
-          goldVal: isTrueBossUnit ? wd.goldPerKill : (wd.isBoss ? 6 : wd.goldPerKill),
-          isPvpSent: false, hitFlash: 0, hitShake: 0, shieldHit: 0, stun: 0, slowT: 0, vulnT: 0, shredT: 0,
-          burnT: 0, burnDps: 0, burnAcc: 0, burnStacks: 0, burnSrc: null,
+          goldVal: eGold, isPvpSent: false, hitFlash: 0, hitShake: 0, shieldHit: 0,
+          stun: 0, stunVulnExtra: 0, slowT: 0, vulnT: 0, shredT: 0,
+          burnT: 0, burnDps: 0, burnAcc: 0, burnStacks: 0, burnSrc: null, burnExplode: false,
           frostStacks: 0, frostT: 0, rockShredT: 0, rockShredVal: 0, hawkVulnT: 0,
           telegraphT: 0, pendingBossSkill: null, lastHitHeroId: null
         });
@@ -1736,8 +1780,8 @@
         supAuraSum += 0.12 + ((s.lv || 1) - 1) * 0.04;
       }
     }
-    const supportAura = 1 + Math.min(1.40, supAuraSum);
-    const supportCritAura = Math.min(0.32, supCritSum);
+    const supportAura = 1 + Math.min(1.45, supAuraSum);
+    const supportCritAura = Math.min(0.35, supCritSum);
     board.supAuraPct = supportAura - 1;
 
     for (const u of board.units) {
@@ -1753,7 +1797,7 @@
         if (u.demonTimer <= 0) { u.demon = false; u.rage = rMods.demonRefund || 0; }
       }
 
-      // 小兵與全程後勤犬（加快移速＋真實動作動畫！）
+      // 小兵與全程後勤犬（v0.8.0 修復：戰鬥犬兵與後勤犬全面逆向往敵門迎敵，收隊才退回犬村！）
       if (!u.soldier || !u.soldier.active) {
         if (board.running && (u.isSupport || (isPlayer && hasBarracks()))) {
           u.solCd -= dt;
@@ -1764,7 +1808,7 @@
             if (canSpawnNow) {
               spawnSoldier(board, u, stage);
               const baseSupCd = isPlayer ? getHeroFullStats(u.heroId, u.lv).supSolCd : 36;
-              u.solCd = u.isSupport ? Math.max(10, Math.round(baseSupCd / (1 + (rMods.supCdMul || 0)))) : (board.barracksVow ? 29 : 42);
+              u.solCd = u.isSupport ? Math.max(10, Math.round(baseSupCd / (1 + (rMods.supCdMul || 0)))) : (board.barracksVow ? 28 : 40);
             } else {
               u.solCd = 1.5;
             }
@@ -1777,8 +1821,8 @@
         const [sc, sr] = stage.path[Math.max(0, Math.min(stage.path.length - 1, Math.floor(s.pathIdx)))];
 
         if (u.isSupport) {
-          // 後勤兵從犬村大門一路快跑到尾（敵門），沿途積極觸發動作與 Buff！
-          const supSt = isPlayer ? getHeroFullStats(u.heroId, u.lv) : { supSolSpd: 2.15, supBuffDur: 6.0 };
+          // 後勤兵從犬村大門一路快跑到敵門，沿途觸發 Buff＋抵達發動專屬天賦回血／發錢／充魔！
+          const supSt = isPlayer ? getHeroFullStats(u.heroId, u.lv) : { supSolSpd: 2.15, supBuffDur: 6.0, logiHealBonus: 0, logiGoldAdd: 0, logiRageAdd: 0 };
           s.pathIdx -= dt * (supSt.supSolSpd || 2.15);
           if (s.actCd <= 0) {
             s.actCd = 1.65; s.actAnim = 1;
@@ -1818,42 +1862,62 @@
           }
           if (s.pathIdx <= 0) {
             const maxHpNow = (battleMode === "coop" && NET && NET.isOnline()) ? 30 : (board.maxHp || 20);
-            if ((u.heroId === "liubei" || u.heroId === "huatuo") && board.hp < maxHpNow) {
-              board.hp = Math.min(maxHpNow, board.hp + 1);
-              board.fxTexts.push({ cx: sc, cy: sr, ox: 0, oy: -18, text: "❤️+1犬村", color: "#5effad", big: true, isCrit: false, life: 0.95 });
+            const healBase = (u.heroId === "liubei" || u.heroId === "huatuo") ? 1 : 0;
+            const totalHeal = healBase + (supSt.logiHealBonus || 0);
+            if (totalHeal > 0 && board.hp < maxHpNow) {
+              board.hp = Math.min(maxHpNow, board.hp + totalHeal);
+              board.fxTexts.push({ cx: sc, cy: sr, ox: 0, oy: -18, text: `❤️+${totalHeal}犬村`, color: "#5effad", big: true, isCrit: false, life: 0.95 });
               if (isPlayer && battleMode === "coop" && NET && NET.isOnline()) {
                 partnerBoard.hp = board.hp;
-                NET.send({ type: "coop_heal", amt: 1 });
+                NET.send({ type: "coop_heal", amt: totalHeal });
               }
             } else if (u.heroId === "huatuo") {
               board.units.forEach(a => { if (!a.isSupport && !a.demon) a.rage = Math.min(100, (a.rage || 0) + 22); });
               board.fxTexts.push({ cx: sc, cy: sr, ox: 0, oy: -18, text: "💊全軍+22魔!", color: "#78ffd6", big: true, isCrit: false, life: 0.95 });
             }
+            if ((supSt.logiGoldAdd || 0) > 0) {
+              board.gold += supSt.logiGoldAdd;
+              board.fxTexts.push({ cx: sc, cy: sr, ox: 12, oy: -26, text: `💰+${supSt.logiGoldAdd}`, color: "#ffe67a", big: true, isCrit: false, life: 1.0 });
+            }
+            if ((supSt.logiRageAdd || 0) > 0) {
+              board.units.forEach(a => { if (!a.isSupport && !a.demon) a.rage = Math.min(100, (a.rage || 0) + supSt.logiRageAdd); });
+              board.fxTexts.push({ cx: sc, cy: sr, ox: -10, oy: -28, text: `🔥全軍+${supSt.logiRageAdd}魔`, color: "#ff9b78", big: true, isCrit: false, life: 1.0 });
+            }
             s.active = false;
           }
         } else {
+          // v0.8.0 修復：戰鬥犬兵（重盾犬/長槍犬/弓箭犬）主動往敵門（pathIdx 減小方向）迎擊敵軍！
           s.life -= dt;
           if (s.life <= 0) s.returning = true;
           if (!s.returning) {
-            const nearE = board.enemies.find(e => Math.abs(e.pathIdx - s.pathIdx) <= (s.kind === "弓箭犬" ? 2.6 : 0.85));
+            const nearE = board.enemies.find(e => e.hp > 0 && Math.abs(e.pathIdx - s.pathIdx) <= (s.kind === "弓箭犬" ? 2.8 : 0.95));
             const vowMul = board.barracksVow ? 2 : 1;
             if (nearE && s.actCd <= 0) {
-              s.actCd = 1.1; s.actAnim = 1;
+              s.actCd = 1.05; s.actAnim = 1;
               const [ec, er] = stage.path[Math.min(stage.path.length - 1, Math.floor(nearE.pathIdx))];
               if (s.kind === "弓箭犬") {
-                nearE.hp -= 2 * vowMul;
+                nearE.hp -= 3 * vowMul; nearE.lastHitHeroId = u.heroId;
                 board.vfx.push({ kind: "arrow", c1: sc, r1: sr, c2: ec, r2: er, color: "#80ffbd", life: 0.2, maxLife: 0.2 });
               } else if (s.kind === "長槍犬") {
-                nearE.vulnT = 3.5; nearE.hp -= 2 * vowMul;
+                nearE.vulnT = 3.5; nearE.hp -= 3 * vowMul; nearE.lastHitHeroId = u.heroId;
                 board.vfx.push({ kind: "slash", c1: sc, r1: sr, c2: ec, r2: er, color: "#7cc8ff", life: 0.2, maxLife: 0.2 });
               } else {
-                nearE.hp -= 1 * vowMul;
+                nearE.hp -= 2 * vowMul; nearE.lastHitHeroId = u.heroId;
                 board.vfx.push({ kind: "earth", c2: sc, r2: sr, color: "#6ec8ff", life: 0.22, maxLife: 0.22 });
               }
             }
             const hasBlocking = (s.blockIds && s.blockIds.length > 0) || !!s.blockId;
-            if (!hasBlocking) s.pathIdx = Math.min(stage.path.length - 2, s.pathIdx + dt * 0.98);
+            if (!hasBlocking) {
+              // 主動逆向往敵門（index 0）迎敵；若前方已有更靠近犬村的敵人則回頭攔截！
+              const aheadEnemy = board.enemies.find(e => e.hp > 0 && !e.flying && e.pathIdx > s.pathIdx + 0.65);
+              if (aheadEnemy && s.kind !== "弓箭犬") {
+                s.pathIdx = Math.min(stage.path.length - 1.5, s.pathIdx + dt * 1.35);
+              } else if (!nearE || s.kind === "重盾犬") {
+                s.pathIdx = Math.max(1.0, s.pathIdx - dt * 1.15);
+              }
+            }
           } else {
+            // 下班撤回犬村大門（pathIdx 增大方向）
             s.pathIdx = Math.min(stage.path.length - 1, s.pathIdx + dt * 2.9);
             if (s.pathIdx >= stage.path.length - 1) s.active = false;
           }
@@ -1877,8 +1941,9 @@
         const activeBuffCritDmg = (u.buffTimer > 0 && u.buffType === "huatuo") ? 0.25 : 0;
         const groomSpd = (isPlayer && board.wave <= (board.groomSpdWaves || 0)) ? 0.12 : 0;
         const frostPenalty = (u.frostT || 0) > 0 ? -0.35 : 0;
-        const mageBoost = (h.role === "法師" || h.dmgType === "magic") ? 1.40 : 1.0;
-        const windSpdBonus = h.elem === "wind" ? Math.min(0.20 * mageBoost, (u.windStacks || 0) * 0.04 * mageBoost) : 0;
+        const mageBoost = (h.role === "法師" || h.dmgType === "magic") ? 1.50 : 1.0;
+        const windMaxCap = 5 + (st.windCapAdd || 0);
+        const windSpdBonus = h.elem === "wind" ? Math.min(windMaxCap * 0.04 * mageBoost, (u.windStacks || 0) * 0.04 * mageBoost) : 0;
         const buffSpd = Math.max(-0.35, activeBuffSpd + (drumTier ? drumTier.spd : 0) + windSpdBonus + (rMods.spdAll || 0) + groomSpd + frostPenalty);
         const drumAtkMul = drumTier ? (1 + drumTier.atk) : 1.0;
         const drumCritAdd = drumTier ? drumTier.crit : 0;
@@ -1893,15 +1958,16 @@
         });
         if (inRng.length) {
           const riftRageAdd = (stage.riftAffixes && stage.riftAffixes.some(a => a.id === "double_rage")) ? 0.50 : 0;
-          u.cdTimer = Math.max(0.24, st.realCd / Math.max(0.55, 1 + bm.spd + buffSpd)) / (u.demon ? 1.28 : 1);
+          u.cdTimer = Math.max(0.22, st.realCd / Math.max(0.55, 1 + bm.spd + buffSpd)) / (u.demon ? 1.28 : 1);
           u.atkAnim = 1;
           u.atkCount = (u.atkCount || 0) + 1;
-          // 🌪️ 風元素固有【順風連擊】：每次普攻疊加順風（最多5層，攻速最高+20%）
+          // 🌪️ 風元素固有【順風連擊】：每次普攻疊加順風（預設5層+天賦擴容）
           if (h.elem === "wind") {
-            u.windStacks = Math.min(5, (u.windStacks || 0) + 1);
+            u.windStacks = Math.min(windMaxCap, (u.windStacks || 0) + 1);
             u.windDecayT = 3.0 * mageBoost;
           }
-          if (!u.demon) u.rage = Math.min(100, (u.rage || 0) + Math.round((10 + bm.rageAdd) * (1 + drumRageMul + (rMods.rageMul || 0) + riftRageAdd)));
+          const baseRageGain = Math.round((10 + bm.rageAdd) * (1 + drumRageMul + (rMods.rageMul || 0) + riftRageAdd));
+          if (!u.demon) u.rage = Math.min(100, (u.rage || 0) + baseRageGain);
           const cnt = Math.max(1, st.targets + (u.demon && h.role === "群攻" ? 2 : (u.demon && h.isBossHero ? 1 : 0)));
           const list = CALC.sortTargetsByMode(inRng, u, h, stage).slice(0, cnt);
 
@@ -1919,13 +1985,14 @@
           }
 
           const prosCritAdd = isPlayer ? (computeVillageProsperity().tier.critAdd || 0) : 0;
-          const isCleaveProc = (h.role === "群攻" && (u.atkCount % 4 === 0));
+          const cleaveInterval = (st.cleaveEvery3 > 0) ? 3 : 4;
+          const isCleaveProc = ((h.role === "群攻" || st.cleaveEvery3 > 0) && (u.atkCount % cleaveInterval === 0));
 
           for (const e of list) {
             const [ec, er] = stage.path[Math.min(stage.path.length - 1, Math.floor(e.pathIdx))];
             const dist = Math.hypot(ec - u.c, er - u.r);
             const distMul = h.isRangedPhys
-              ? (dist <= 1.35 ? 0.72 : (dist >= h.range * 0.68 ? 1.55 : 1.08))
+              ? (dist <= 1.35 ? 0.72 : (dist >= h.range * 0.68 ? (1.55 + (st.snipeMulAdd || 0)) : 1.08))
               : 1.0;
 
             const em = D.getElemMult(h.elem, e.elem);
@@ -1933,72 +2000,94 @@
 
             const bentoMul = (isPlayer && board.activeBentoPct > 0 && board.activeBentoElem === e.elem) ? (1 + board.activeBentoPct) : 1;
             const elemExtra = em.state === "strong" ? (1 + st.elemBonus + synElemExtra + (rMods.elemStrongAdd || 0)) : 1;
-            const flyMul = e.flying ? ((h.role === "對空" ? 1.75 : (h.dmgType === "magic" ? 1.05 : 0.72)) + (rMods.airDmgAdd || 0)) : 1.0;
+            // v0.8.0 鮮明對空分化：對空職業 2.25×(+天賦)，法師 1.0×，其他遠距 0.90×，近戰打飛怪僅 0.35×！
+            const baseFlyMul = h.role === "對空"
+              ? (2.25 + (st.airDmgAdd || 0))
+              : (h.dmgType === "magic" ? 1.00 : (h.isRangedPhys ? 0.90 : 0.35));
+            const flyMul = e.flying ? (baseFlyMul + (rMods.airDmgAdd || 0)) : 1.0;
+            const isAirWeak = e.flying && baseFlyMul < 0.50;
             const bossMul = (e.isBoss || e.isElite) ? (1 + st.bossBonus + (rMods.bossMulAdd || 0)) : 1.0;
-            const critChance = Math.min(0.92, st.crit + bm.crit + drumCritAdd + (u.demon ? 0 : supportCritAura) + activeBuffCrit + (u.demon ? 0.12 : 0) + (rMods.critAll || 0) + prosCritAdd);
+            const critChance = Math.min(0.94, st.crit + bm.crit + drumCritAdd + (u.demon ? 0 : supportCritAura) + activeBuffCrit + (u.demon ? 0.12 : 0) + (rMods.critAll || 0) + prosCritAdd);
             const crit = Math.random() < critChance;
+            if (crit && st.critDoubleRage && !u.demon) {
+              u.rage = Math.min(100, (u.rage || 0) + Math.round(baseRageGain * 0.8));
+            }
             const demonMul = u.demon ? (1.45 + st.demonDmg + (rMods.demonDmgAdd || 0)) : 1.0;
             const effAura = u.demon ? synMul : (supportAura * synMul);
             const inMudTgt = !e.flying && !!(stage.special && stage.special.mud && stage.special.mud.includes(`${ec},${er}`));
-            // 控場【鎮壓易傷】：暈眩中敵軍承受全隊傷害 +20%！對空【鷹眼標記】：+15% 易傷！
-            const stunVulnMul = (e.stun > 0) ? 1.20 : 1.0;
-            const hawkVulnMul = (e.hawkVulnT > 0) ? 1.15 : 1.0;
+            // v0.8.0 控場【鎮壓易傷】：暈眩中敵軍承受全隊傷害 +28%(+天賦)！對空【鷹眼標記】：+20% 易傷！
+            const stunVulnMul = (e.stun > 0) ? (1.28 + (e.stunVulnExtra || 0)) : 1.0;
+            const hawkVulnMul = (e.hawkVulnT > 0) ? 1.20 : 1.0;
             const vulnMul = (e.vulnT > 0 ? 1.25 : 1.0) * (inMudTgt ? 1.18 : 1.0) * stunVulnMul * hawkVulnMul;
             const cardAtkMul = 1 + (rMods.atkPctAll || 0);
-            // 破甲【殘血斬殺】：對生命 < 30% 目標傷害 +35%
-            const isExecute = (h.role === "破甲" && e.shield <= 0 && e.hp > 0 && (e.hp / Math.max(1, e.maxHp)) < 0.30);
-            const execMul = isExecute ? 1.35 : 1.0;
+            // v0.8.0 破甲【殘血斬殺】：對生命 < 35%(+天賦) 目標傷害 +45%(+天賦)
+            const canExec = (h.role === "破甲" || (st.execDmgAdd || 0) > 0);
+            const execThreshold = 0.35 + (st.execPct || 0);
+            const isExecute = (canExec && e.shield <= 0 && e.hp > 0 && (e.hp / Math.max(1, e.maxHp)) < execThreshold);
+            const execMul = isExecute ? (1 + (h.role === "破甲" ? 0.45 : 0) + (st.execDmgAdd || 0)) : 1.0;
 
             const raw = st.totalAtk * cardAtkMul * drumAtkMul * effAura * (1 + bm.dmg) * bentoMul * distMul * em.mult * elemExtra * flyMul * bossMul * demonMul * vulnMul * execMul * (crit ? (st.critDmg + activeBuffCritDmg + (rMods.critDmgAll || 0)) : 1);
 
-            // 對空職業【鷹眼標記】：普攻標記目標 3.5 秒 +15% 易傷
+            // 對空職業【鷹眼標記】：普攻標記目標 3.5 秒 +20% 易傷
             if (h.role === "對空") e.hawkVulnT = Math.max(e.hawkVulnT || 0, 3.5);
 
-            // 🪨 岩元素固有【震甲破防】：3s 削弱 12% 雙防（法師強化至 17% / 4.2s）
+            // 🪨 岩元素固有【震甲破防】：3s 削弱 12%(+天賦) 雙防（法師強化 +50%）
             if (h.elem === "earth") {
               e.rockShredT = Math.max(e.rockShredT || 0, 3.0 * mageBoost);
-              e.rockShredVal = Math.max(e.rockShredVal || 0, 0.12 * (mageBoost > 1 ? 1.40 : 1.0));
+              e.rockShredVal = Math.max(e.rockShredVal || 0, Math.min(0.45, (0.12 + (st.rockShredAdd || 0)) * (mageBoost > 1 ? 1.50 : 1.0)));
             }
-            // ❄️ 冰元素固有【寒霜碎冰】：2.5s -18% 緩速，疊滿 4 層觸發【碎冰爆裂】真傷！
+            // ❄️ 冰元素固有【寒霜碎冰】：2.5s -18% 緩速，疊滿 4 層（天賦降為 3 層）觸發【碎冰爆裂】真傷！
             if (h.elem === "ice") {
               e.slowT = Math.max(e.slowT || 0, 2.5 * mageBoost);
-              e.slowVal = Math.max(e.slowVal || 0, Math.min(0.32, 0.18 * (mageBoost > 1 ? 1.25 : 1.0)));
-              e.frostT = 4.0 * mageBoost;
+              e.slowVal = Math.max(e.slowVal || 0, Math.min(0.36, 0.18 * (mageBoost > 1 ? 1.30 : 1.0)));
+              e.frostT = 4.2 * mageBoost;
               e.frostStacks = (e.frostStacks || 0) + 1;
-              if (e.frostStacks >= 4) {
+              const frostNeed = (st.frostNeed3 > 0) ? 3 : 4;
+              if (e.frostStacks >= frostNeed) {
                 e.frostStacks = 0;
-                const shBurst = Math.max(2, Math.round(raw * 1.15 * (mageBoost > 1 ? 1.25 : 1.0)));
+                const shBurst = Math.max(2, Math.round(raw * 1.18 * (mageBoost > 1 ? 1.30 : 1.0)));
                 e.hp -= shBurst; e.hitFlash = 0.18; e.lastHitHeroId = u.heroId;
+                if (st.frostFreeze > 0) {
+                  e.stun = Math.max(e.stun || 0, 1.1);
+                  if ((st.stunVulnAdd || 0) > 0) e.stunVulnExtra = Math.max(e.stunVulnExtra || 0, st.stunVulnAdd);
+                }
                 u.dmgDealt = (u.dmgDealt || 0) + shBurst;
                 recordHeroDmg(board, u.heroId, shBurst, false, false);
                 if (isPlayer) AUD.playSfx("shatter");
                 board.vfx.push({ kind: "frost_shatter", c2: ec, r2: er, color: "#78f2ff", life: 0.36, maxLife: 0.36, seed: Math.random() * 6 });
-                board.fxTexts.push({ cx: ec, cy: er, ox: 0, oy: -26, text: `❄️碎冰-${shBurst}!`, color: "#7cf4ff", big: true, isCrit: false, life: 1.15 });
+                board.fxTexts.push({ cx: ec, cy: er, ox: 0, oy: -26, text: `❄️${st.frostFreeze ? "冰封" : "碎冰"}-${shBurst}!`, color: "#7cf4ff", big: true, isCrit: false, life: 1.15 });
               }
             }
-            // 🔥 火元素固有【灼燒餘燼】：3s 可疊 3 層灼燒 DoT
+            // 🔥 火元素固有【灼燒餘燼】：3s 可疊 3(+天賦) 層灼燒 DoT；天賦解鎖敵亡火爆！
             if (h.elem === "fire") {
-              e.burnStacks = Math.min(3, (e.burnStacks || 0) + 1);
-              e.burnT = Math.max(e.burnT || 0, 3.0 * mageBoost);
-              const burnPerSec = Math.max(2, raw * 0.10 * e.burnStacks * (mageBoost > 1 ? 1.35 : 1.0));
+              const burnCap = 3 + (st.burnCapAdd || 0);
+              e.burnStacks = Math.min(burnCap, (e.burnStacks || 0) + 1);
+              e.burnT = Math.max(e.burnT || 0, 3.2 * mageBoost);
+              const burnPerSec = Math.max(2, raw * 0.11 * e.burnStacks * (mageBoost > 1 ? 1.45 : 1.0));
               e.burnDps = Math.max(e.burnDps || 0, burnPerSec);
               e.burnSrc = u.heroId;
+              if (st.burnExplode > 0) e.burnExplode = true;
             }
-            // ⚡ 雷元素固有【連鎖感電】：28% 機率彈跳電擊周圍 1 敵 (45% 傷) ＋ 回 +2 魔氣
-            if (h.elem === "thunder" && Math.random() < (mageBoost > 1 ? 0.38 : 0.28)) {
+            // ⚡ 雷元素固有【連鎖感電】：28% 機率彈跳電擊周圍 1(+天賦) 敵 ＋ 回 +2 魔氣
+            if (h.elem === "thunder" && Math.random() < (mageBoost > 1 ? 0.42 : 0.28)) {
               if (!u.demon) u.rage = Math.min(100, (u.rage || 0) + 2);
-              const chainTgt = board.enemies.find(oe => oe !== e && oe.hp > 0 && Math.abs(oe.pathIdx - e.pathIdx) <= 2.4);
-              if (chainTgt) {
+              const chainMax = 1 + (st.chainAdd || 0);
+              const chainTgts = board.enemies.filter(oe => oe !== e && oe.hp > 0 && Math.abs(oe.pathIdx - e.pathIdx) <= 2.6).slice(0, chainMax);
+              let prevC = ec, prevR = er;
+              for (const chainTgt of chainTgts) {
                 const [cc2, cr2] = stage.path[Math.min(stage.path.length - 1, Math.floor(chainTgt.pathIdx))];
-                const chainDmg = Math.max(1, Math.round(raw * (mageBoost > 1 ? 0.62 : 0.45)));
-                if (chainTgt.shield > 0) chainTgt.shield = Math.max(0, chainTgt.shield - Math.round(chainDmg * 0.45));
-                else {
+                const chainDmg = Math.max(1, Math.round(raw * (mageBoost > 1 ? 0.65 : 0.48)));
+                if (chainTgt.shield > 0) {
+                  const chShMul = h.role === "碎盾" ? 1.8 : 0.20;
+                  chainTgt.shield = Math.max(0, chainTgt.shield - Math.max(1, Math.round(chainDmg * chShMul)));
+                } else {
                   chainTgt.hp -= chainDmg; chainTgt.hitFlash = 0.12; chainTgt.lastHitHeroId = u.heroId;
                   u.dmgDealt = (u.dmgDealt || 0) + chainDmg;
                   recordHeroDmg(board, u.heroId, chainDmg, false, false);
                 }
-                board.vfx.push({ kind: "lightning", c1: ec, r1: er, c2: cc2, r2: cr2, color: "#d498ff", life: 0.22, maxLife: 0.22, seed: Math.random() * 10 });
-                board.fxTexts.push({ cx: cc2, cy: cr2, ox: 0, oy: -18, text: `⚡感電-${chainDmg}`, color: "#dc9eff", big: false, isCrit: false, life: 0.8 });
+                board.vfx.push({ kind: "lightning", c1: prevC, r1: prevR, c2: cc2, r2: cr2, color: "#d498ff", life: 0.22, maxLife: 0.22, seed: Math.random() * 10 });
+                board.fxTexts.push({ cx: cc2, cy: cr2, ox: 0, oy: -18, text: `⚡-${chainDmg}`, color: "#dc9eff", big: false, isCrit: false, life: 0.75 });
+                prevC = cc2; prevR = cr2;
               }
             }
 
@@ -2020,7 +2109,8 @@
             }
 
             if (e.shield > 0) {
-              const sMul = (h.role === "碎盾" ? 2.35 : (h.isBossHero ? 0.68 : 0.28)) * (1 + st.shieldBonus + (rMods.shieldMulAdd || 0));
+              // v0.8.0 鮮明碎盾分化：碎盾角色 3.8×，鬼神客卿 0.45×，其餘非碎盾角色僅 0.15×（明顯刮痧提示 🛡️需碎盾！）
+              const sMul = (h.role === "碎盾" ? 3.80 : (h.isBossHero ? 0.45 : 0.15)) * (1 + st.shieldBonus + (rMods.shieldMulAdd || 0));
               const sDmg = Math.max(1, Math.round(raw * sMul));
               e.shield = Math.max(0, e.shield - sDmg);
               e.shieldHit = 1.0;
@@ -2030,14 +2120,16 @@
               if (e.shield <= 0) {
                 if (isPlayer) AUD.playSfx("shatter");
                 board.vfx.push({ kind: "shatter", c2: ec, r2: er, color: "#7ef6ff", life: 0.38, maxLife: 0.38, seed: Math.random() * 6 });
-                // 💎 碎盾職業【破盾震爆】：擊碎護盾瞬間引發周圍 18% 真傷＋0.8s 震暈！
+                // 💎 碎盾職業【破盾震爆】：擊碎護盾瞬間引發周圍 22%(+天賦) 真傷＋1.0s 震暈！
                 if (h.role === "碎盾") {
                   triggerShake(board, 5, 0.22);
-                  const boomDmg = Math.max(4, Math.round((e.maxShield || sDmg * 2) * 0.18));
+                  const boomRad = 1.85 * (1 + (st.shatterRadMul || 0));
+                  const boomDmg = Math.max(5, Math.round((e.maxShield || sDmg * 2) * (0.22 + (st.shatterDmgAdd || 0))));
                   for (const oe of board.enemies) {
                     if (oe.hp <= 0) continue;
-                    if (Math.abs(oe.pathIdx - e.pathIdx) <= 1.8) {
-                      oe.hp -= boomDmg; oe.stun = Math.max(oe.stun || 0, 0.8); oe.hitFlash = 0.16; oe.lastHitHeroId = u.heroId;
+                    if (Math.abs(oe.pathIdx - e.pathIdx) <= boomRad) {
+                      oe.hp -= boomDmg; oe.stun = Math.max(oe.stun || 0, 1.0); oe.hitFlash = 0.16; oe.lastHitHeroId = u.heroId;
+                      if ((st.stunVulnAdd || 0) > 0) oe.stunVulnExtra = Math.max(oe.stunVulnExtra || 0, st.stunVulnAdd);
                       u.dmgDealt = (u.dmgDealt || 0) + boomDmg;
                       recordHeroDmg(board, u.heroId, boomDmg, false, false);
                     }
@@ -2047,11 +2139,12 @@
                   board.fxTexts.push({ cx: ec, cy: er, ox: 0, oy: -24, text: "💎破盾!", color: "#80f6ff", big: true, isCrit: false, life: 0.7 });
                 }
               } else {
-                board.fxTexts.push({ cx: ec, cy: er, ox: (Math.random() - 0.5) * 14, oy: -16, text: `-${sDmg}`, color: sMul > 1 ? "#74f2ff" : "#9aa4ad", big: sMul > 1, isCrit: false, isWeak: sMul < 1, life: 0.55 });
+                const shTxt = sMul < 0.35 ? `🛡️需碎盾-${sDmg}` : `💎-${sDmg}`;
+                board.fxTexts.push({ cx: ec, cy: er, ox: (Math.random() - 0.5) * 14, oy: -16, text: shTxt, color: sMul > 1 ? "#74f2ff" : "#a8b2bc", big: sMul > 1, isCrit: false, isWeak: sMul < 1, life: 0.62 });
               }
             } else {
               const rockShred = (e.rockShredT > 0) ? (e.rockShredVal || 0.12) : 0;
-              const shred = (e.shredT > 0 ? 0.28 : 0) + rockShred + (rMods.defPenAll || 0);
+              const shred = (e.shredT > 0 ? 0.28 : 0) + rockShred + (rMods.defPenAll || 0) + (st.defPen || 0);
               const defVal = h.dmgType === "magic"
                 ? Math.max(0, (e.mdef || 0) - bm.mpen - shred)
                 : (h.role === "破甲" ? 0 : Math.max(0, (e.armor || 0) - shred));
@@ -2067,23 +2160,23 @@
                 board.vfx.push({ kind: "execute_slash", c2: ec, r2: er, color: "#ff3b5c", life: 0.28, maxLife: 0.28, seed: 0 });
               }
 
-              // 🌀 群攻職業【橫掃旋風】：每第 4 次普攻對周圍 3 敵造成 60% 額外範圍傷害！
+              // 🌀 群攻職業【橫掃旋風】：每第 4 次（天賦每 3 次）對周圍 4 敵造成 70%(+天賦) 額外範圍傷害！
               if (isCleaveProc && e === list[0]) {
                 if (isPlayer) AUD.playSfx("cleave");
                 board.vfx.push({ kind: "cleave_arc", c2: ec, r2: er, color: elDef.color, life: 0.30, maxLife: 0.30, seed: 0 });
-                const cleaveDmg = Math.max(1, Math.round(finalDmg * 0.60));
+                const cleaveDmg = Math.max(1, Math.round(finalDmg * (0.70 + (st.cleaveDmgAdd || 0))));
                 let clvCnt = 0;
                 for (const oe of board.enemies) {
                   if (oe === e || oe.hp <= 0) continue;
-                  if (Math.abs(oe.pathIdx - e.pathIdx) <= 1.65) {
-                    if (oe.shield > 0) oe.shield = Math.max(0, oe.shield - Math.max(1, Math.round(cleaveDmg * 0.45)));
+                  if (Math.abs(oe.pathIdx - e.pathIdx) <= 1.75) {
+                    if (oe.shield > 0) oe.shield = Math.max(0, oe.shield - Math.max(1, Math.round(cleaveDmg * 0.18)));
                     else {
                       oe.hp -= cleaveDmg; oe.hitFlash = 0.12; oe.lastHitHeroId = u.heroId;
                       u.dmgDealt = (u.dmgDealt || 0) + cleaveDmg;
                       recordHeroDmg(board, u.heroId, cleaveDmg, false, false);
                     }
                     clvCnt++;
-                    if (clvCnt >= 3) break;
+                    if (clvCnt >= 4) break;
                   }
                 }
                 if (clvCnt > 0) {
@@ -2095,20 +2188,40 @@
                 e.hitShake = 0.18;
                 if (isPlayer && crit) AUD.playSfx("crit");
               }
-              if (h.stun && Math.random() < h.stun) e.stun = Math.max(e.stun || 0, 0.75);
+              // ⛓️ 控場震暈＋濺射暈眩＋擊退天賦！
+              const stunChance = (h.stun || 0) + (st.stunAdd || 0);
+              let didStun = false;
+              if (stunChance > 0 && Math.random() < stunChance) {
+                didStun = true;
+                e.stun = Math.max(e.stun || 0, 0.85);
+                if ((st.stunVulnAdd || 0) > 0) e.stunVulnExtra = Math.max(e.stunVulnExtra || 0, st.stunVulnAdd);
+                if (st.stunAoe > 0) {
+                  const splashE = board.enemies.find(oe => oe !== e && oe.hp > 0 && Math.abs(oe.pathIdx - e.pathIdx) <= 1.8);
+                  if (splashE) {
+                    splashE.stun = Math.max(splashE.stun || 0, 0.75);
+                    if ((st.stunVulnAdd || 0) > 0) splashE.stunVulnExtra = Math.max(splashE.stunVulnExtra || 0, st.stunVulnAdd);
+                  }
+                }
+              }
+              if ((st.pushBack || 0) > 0 && (crit || didStun) && !e.isBoss && !(e.chargeT > 0)) {
+                e.pathIdx = Math.max(0.2, e.pathIdx - st.pushBack);
+                board.fxTexts.push({ cx: ec, cy: er, ox: 12, oy: -24, text: "💨擊退!", color: "#a6f0ff", big: false, isCrit: false, life: 0.75 });
+              }
+
               const snipeTag = (h.isRangedPhys && distMul >= 1.4) ? "🎯" : "";
               const execTag = isExecute ? "🩸斬" : "";
-              const defResist = defVal >= 0.32;
+              const defResist = defVal >= 0.45;
               const STRONG_COLORS = { fire: "#ff5c28", ice: "#38f2ff", wind: "#36ff98", earth: "#ffd238", thunder: "#df82ff" };
-              const isStrongHit = em.state === "strong";
-              const isWeakHit = em.state === "weak" || defResist;
-              const strongTag = isStrongHit ? `${elDef.ico}剋` : "";
+              const isStrongHit = em.state === "strong" || (e.flying && h.role === "對空");
+              const isWeakHit = em.state === "weak" || defResist || isAirWeak;
+              const strongTag = isStrongHit ? (e.flying && h.role === "對空" ? "🦅空剋" : `${elDef.ico}剋`) : "";
+              const weakLabel = isAirWeak ? "🦇高空" : (defResist ? (h.dmgType === "magic" ? "🔮魔抗" : "🛡️重甲") : "▼");
               const txtStr = crit
                 ? `${execTag}${strongTag}${snipeTag}${finalDmg}!`
-                : (isWeakHit ? `▼${finalDmg}` : (isStrongHit || isExecute ? `${execTag}${strongTag}${finalDmg}` : `${snipeTag}-${finalDmg}`));
+                : (isWeakHit ? `${weakLabel}${finalDmg}` : (isStrongHit || isExecute ? `${execTag}${strongTag}${finalDmg}` : `${snipeTag}-${finalDmg}`));
               const txtCol = isExecute
                 ? "#ff5c7a"
-                : (isStrongHit ? (STRONG_COLORS[h.elem] || "#ffe666") : (isWeakHit ? "#858f99" : (snipeTag ? "#ffd966" : "#f5f2eb")));
+                : (isStrongHit ? (STRONG_COLORS[h.elem] || "#ffe666") : (isWeakHit ? "#96a2ad" : (snipeTag ? "#ffd966" : "#f5f2eb")));
               board.fxTexts.push({
                 cx: ec, cy: er, ox: (Math.random() - 0.5) * 20, oy: -16,
                 text: txtStr, color: txtCol,
@@ -2141,12 +2254,12 @@
           const bTick = Math.floor(e.burnAcc);
           e.burnAcc -= bTick;
           e.hp -= bTick;
-          if (e.burnSrc) recordHeroDmg(board, e.burnSrc, bTick, false, false);
+          if (e.burnSrc) { e.lastHitHeroId = e.burnSrc; recordHeroDmg(board, e.burnSrc, bTick, false, false); }
         }
         if (e.burnT <= 0) { e.burnStacks = 0; e.burnDps = 0; }
       }
       if (e.chargeT > 0) e.chargeT = Math.max(0, e.chargeT - dt);
-      if (e.stun > 0 && !(e.chargeT > 0)) { e.stun -= dt; continue; }
+      if (e.stun > 0 && !(e.chargeT > 0)) { e.stun -= dt; if (e.stun <= 0) e.stunVulnExtra = 0; continue; }
 
       const [curC, curR] = stage.path[Math.min(stage.path.length - 1, Math.floor(e.pathIdx))];
       const tileKey = `${curC},${curR}`;
@@ -2186,7 +2299,7 @@
           const s = u.soldier;
           if (!u.isSupport && s && s.active && !s.returning && s.kind === "重盾犬" && !e.flying) {
             s.blockIds = (s.blockIds || (s.blockId ? [s.blockId] : [])).filter(bid => board.enemies.some(en => en.id === bid && en.hp > 0));
-            if (Math.abs(s.pathIdx - e.pathIdx) < 0.55) {
+            if (Math.abs(s.pathIdx - e.pathIdx) < 0.65) {
               if (s.blockIds.includes(e.id)) { blocked = true; break; }
               if (s.blockIds.length < maxBlock) { s.blockIds.push(e.id); s.blockId = s.blockIds[0]; blocked = true; break; }
             }
@@ -2239,11 +2352,11 @@
               for (let k = 0; k < 2; k++) {
                 const fHp = Math.max(20, Math.round(e.maxHp * 0.20));
                 board.enemies.push({
-                  id: Math.random(), pathIdx: Math.max(0, e.pathIdx - 0.35 * (k + 1)), hp: fHp, maxHp: fHp, ghostHp: fHp,
+                  id: Math.random(), kind: "elite", pathIdx: Math.max(0, e.pathIdx - 0.35 * (k + 1)), hp: fHp, maxHp: fHp, ghostHp: fHp,
                   shield: 0, maxShield: 0, armor: 0.10, mdef: 0.15, elem: e.elem, speed: 0.85,
                   flying: false, isBoss: false, isElite: true, stealthed: false, stealthTimer: 0,
-                  goldVal: 8, isPvpSent: false, hitFlash: 0, hitShake: 0, shieldHit: 0, stun: 0, slowT: 0, vulnT: 0, shredT: 0,
-                  burnT: 0, burnDps: 0, burnAcc: 0, burnStacks: 0, frostStacks: 0, frostT: 0, rockShredT: 0, rockShredVal: 0, hawkVulnT: 0, telegraphT: 0, pendingBossSkill: null
+                  goldVal: 8, isPvpSent: false, hitFlash: 0, hitShake: 0, shieldHit: 0, stun: 0, stunVulnExtra: 0, slowT: 0, vulnT: 0, shredT: 0,
+                  burnT: 0, burnDps: 0, burnAcc: 0, burnStacks: 0, burnExplode: false, frostStacks: 0, frostT: 0, rockShredT: 0, rockShredVal: 0, hawkVulnT: 0, telegraphT: 0, pendingBossSkill: null
                 });
               }
             } else if (sk.id === "bear_frost") {
@@ -2262,11 +2375,11 @@
               for (let k = 0; k < 3; k++) {
                 const gHp = Math.max(30, Math.round(e.maxHp * 0.16));
                 board.enemies.push({
-                  id: Math.random(), pathIdx: Math.max(0, e.pathIdx - 0.3 * (k + 1)), hp: gHp, maxHp: gHp, ghostHp: gHp,
+                  id: Math.random(), kind: "elite", pathIdx: Math.max(0, e.pathIdx - 0.3 * (k + 1)), hp: gHp, maxHp: gHp, ghostHp: gHp,
                   shield: Math.round(gHp * 0.35), maxShield: Math.round(gHp * 0.35), armor: 0.25, mdef: 0.25, elem: "thunder", speed: 0.72,
                   flying: false, isBoss: false, isElite: true, stealthed: false, stealthTimer: 0,
-                  goldVal: 8, isPvpSent: false, hitFlash: 0, hitShake: 0, shieldHit: 0, stun: 0, slowT: 0, vulnT: 0, shredT: 0,
-                  burnT: 0, burnDps: 0, burnAcc: 0, burnStacks: 0, frostStacks: 0, frostT: 0, rockShredT: 0, rockShredVal: 0, hawkVulnT: 0, telegraphT: 0, pendingBossSkill: null
+                  goldVal: 8, isPvpSent: false, hitFlash: 0, hitShake: 0, shieldHit: 0, stun: 0, stunVulnExtra: 0, slowT: 0, vulnT: 0, shredT: 0,
+                  burnT: 0, burnDps: 0, burnAcc: 0, burnStacks: 0, burnExplode: false, frostStacks: 0, frostT: 0, rockShredT: 0, rockShredVal: 0, hawkVulnT: 0, telegraphT: 0, pendingBossSkill: null
                 });
               }
             }
@@ -2299,16 +2412,34 @@
         const teaGoldBonus = isPlayer ? Math.min(0.12, save.buildings.filter(b => b.id === "teahouse").length * 0.04) : 0;
         const diffGoldMul = isPlayer ? (activeDifficulty().goldMul || 1.0) : 1.0;
         const jgBonus = (1 + bondGoldBonus + teaGoldBonus + (rMods.goldKillMul || 0)) * diffGoldMul;
-        let killGold = Math.round((e.goldVal || 8) * jgBonus);
-        // 🦅 對空職業【鷹眼賞金】：擊落飛行敵軍額外掉落 💰+4！
+        let killGold = Math.round((e.goldVal || 3) * jgBonus);
+        const [kc, kr] = stage.path[Math.min(stage.path.length - 1, Math.floor(e.pathIdx))];
+        // 🔥 灼燒屍爆天賦（龐統/周瑜/陸遜/夏侯惇/魏延/呂布）：敵亡引爆 20% 血量真傷！
+        if (e.burnExplode && e.burnT > 0) {
+          const exDmg = Math.max(6, Math.round(e.maxHp * 0.20));
+          board.vfx.push({ kind: "fire", c1: kc, r1: kr, c2: kc, r2: kr, color: "#ff5c28", life: 0.32, maxLife: 0.32, seed: Math.random() * 6 });
+          board.fxTexts.push({ cx: kc, cy: kr, ox: 0, oy: -26, text: `💥火爆-${exDmg}!`, color: "#ff8c42", big: true, isCrit: true, life: 0.9 });
+          for (const oe of board.enemies) {
+            if (oe !== e && oe.hp > 0 && Math.abs(oe.pathIdx - e.pathIdx) <= 1.75) {
+              oe.hp -= exDmg; oe.hitFlash = 0.14;
+              if (e.burnSrc) recordHeroDmg(board, e.burnSrc, exDmg, false, false);
+            }
+          }
+        }
+        // 🦅 對空職業【鷹眼賞金】：擊落飛行敵軍額外掉落 💰+5(+天賦)！ ＋ 擊殺回魔天賦！
         if (e.lastHitHeroId) {
           recordHeroDmg(board, e.lastHitHeroId, 0, true, false);
           const killerH = D.heroes.find(x => x.id === e.lastHitHeroId);
+          const killerSt = isPlayer ? getHeroFullStats(e.lastHitHeroId, 1) : { airGoldAdd: 0, killRage: 0 };
           if (e.flying && killerH && killerH.role === "對空") {
-            killGold += 4;
+            const airBounty = 5 + (killerSt.airGoldAdd || 0);
+            killGold += airBounty;
             if (isPlayer) AUD.playSfx("coin");
-            const [kc, kr] = stage.path[Math.min(stage.path.length - 1, Math.floor(e.pathIdx))];
-            board.fxTexts.push({ cx: kc, cy: kr, ox: 0, oy: -24, text: "🦅賞金+4💰", color: "#ffe270", big: true, isCrit: false, life: 1.0 });
+            board.fxTexts.push({ cx: kc, cy: kr, ox: 0, oy: -24, text: `🦅賞金+${airBounty}💰`, color: "#ffe270", big: true, isCrit: false, life: 1.0 });
+          }
+          if ((killerSt.killRage || 0) > 0) {
+            const ku = board.units.find(x => x.heroId === e.lastHitHeroId && !x.demon);
+            if (ku) ku.rage = Math.min(100, (ku.rage || 0) + killerSt.killRage);
           }
         }
         board.gold += killGold;
@@ -2617,9 +2748,9 @@
     }
     const builtCoreCnt = D.buildings.filter(d => d.cat === "core" && builtById[d.id]).length;
     const html = `
-      <div class="cardPanel" style="border-color:#eab955">
+      <div class="cardPanel">
         <b>🗺️ 犬村建築總覽（已興建 ${save.buildings.length} 棟｜核心建築 ${builtCoreCnt}/6）</b><br>
-        <small style="color:#d6cbb5">每棟建築皆解鎖獨立功能！點「開啟」立即進入並將視角對準該建築；未蓋的建築可直接點擊興建！</small>
+        <small class="txtMuted">每棟建築皆解鎖獨立功能！點「開啟」立即進入並將視角對準該建築；未蓋的建築可直接點擊興建！</small>
       </div>
       <div class="bldgDirGrid">
         ${D.buildings.map(def => {
@@ -2638,7 +2769,7 @@
             </div>
             <div class="bldgDirDesc">${def.desc}</div>
             <div class="bldgDirFoot">
-              <small style="color:#ffe084">🏙️繁榮+${def.prosperity}${built ? "" : ` · 🪵${cw} 🍖${cm}`}</small>
+              <small class="txtGold">🏙️繁榮+${def.prosperity}${built ? "" : ` · 🪵${cw} 🍖${cm}`}</small>
               <div style="display:flex;gap:5px">
                 ${built ? `<button class="mBtn jade" data-dir-open="${firstB.uid}" type="button">📍 開啟</button>` : ""}
                 ${(!built || def.multi) ? `<button class="mBtn amber ${ok ? "" : "poor"}" data-dir-build="${def.id}" type="button">🏗️ ${built ? "再蓋" : "興建"}</button>` : ""}
@@ -3106,104 +3237,118 @@
     persist(); renderHudAndDocks(true);
   }
 
-  // ==================== v0.6.0 設計圖仿古宣紙 2 欄圖卡式建造抽屜 ====================
-  function renderBuildDrawer() {
-    const el = document.getElementById("buildDrawer");
+  // ==================== v0.8.0 寬敞全尺寸宣紙「犬村營建大圖鑑」彈窗（告別狹小底部抽屜！） ====================
+  function openBuildBlueprintModal(preserveScroll) {
+    const oldDr = document.getElementById("buildDrawer");
+    if (oldDr) oldDr.classList.add("hidden");
     const targetPlot = selectedPlotId && VIL.canPlaceOnPlot(save, selectedPlotId, null) ? VIL.getPlotById(selectedPlotId) : null;
     const freeCnt = (D.VILLAGE_PLOTS || []).filter(p => VIL.canPlaceOnPlot(save, p.id, null)).length;
+
     const headHtml = `
-      <div class="buildDrawerHead">
-        <div class="buildDrawerTabs">
-          <button class="buildTabBtn ${buildDrawerTab === "core" ? "active" : ""}" data-btab="core" type="button">🏛️ 核心建築</button>
-          <button class="buildTabBtn ${buildDrawerTab === "civic" ? "active" : ""}" data-btab="civic" type="button">🏘️ 民生區</button>
-          <button class="buildTabBtn ${buildDrawerTab === "decor" ? "active" : ""}" data-btab="decor" type="button">🌸 道路與林木</button>
-        </div>
-        <button class="popClose" id="btnCloseBuildDrawer" type="button" title="關閉建設抽屜">✕</button>
+      <div class="bpTabsBar">
+        <button class="subTabBtn ${buildDrawerTab === "core" ? "active" : ""}" data-btab="core" type="button">🏛️ 軍政核心</button>
+        <button class="subTabBtn ${buildDrawerTab === "civic" ? "active" : ""}" data-btab="civic" type="button">🏘️ 民生設施</button>
+        <button class="subTabBtn ${buildDrawerTab === "decor" ? "active" : ""}" data-btab="decor" type="button">🌸 山水園林</button>
       </div>
-      ${targetPlot
-        ? `<div class="buildPlotHint">📍 已選地基：【<b>${targetPlot.label}</b>】— 點擊下方「建造」立即落成！</div>`
-        : `<div class="buildPlotHint">🏞️ 目前可用空地基：<b>${freeCnt}</b> 處（點擊地圖空地基或下方建造皆可落成）</div>`}
+      <div class="bpPlotBanner">
+        <span>${targetPlot
+          ? `📍 指定落成地基：【<b>${targetPlot.label}</b>】— 點選任一建築立即落成！`
+          : `🏞️ 目前可用空地基：<b>${freeCnt}</b> 處（點擊「選地興建」將回到地圖亮起全部可建地基）`}</span>
+        <span>現有：🪵${Math.floor(save.res.wood)} · 🍖${Math.floor(save.res.meat)}</span>
+      </div>
     `;
 
     let bodyHtml = "";
     if (buildDrawerTab === "decor") {
       const owned = new Set(save.villageDecors || []);
-      bodyHtml = `<div class="pBuildGrid">${(D.VILLAGE_DECORS || []).map(dec => {
+      bodyHtml = `<div class="bpModalGrid">${(D.VILLAGE_DECORS || []).map(dec => {
         const has = owned.has(dec.id);
         const ok = !has && save.res.wood >= dec.wood;
-        return `<div class="pBuildCard ${has ? "owned" : ""}">
-          <div class="pCardTitle">${dec.ico} ${dec.name}</div>
-          <div class="pCardArtBox">
-            <img src="${dec.img}" alt="${dec.name}" onerror="this.style.display='none'">
-            <span class="pProsBadge">🏯 繁榮度 +${dec.pros}</span>
+        return `<div class="bpModalCard ${has ? "owned" : ""}">
+          <div class="bpCardHead">
+            <div class="bpCardTitle">${dec.ico} ${dec.name}</div>
+            <span class="bpStateBadge ${has ? "built" : ""}">${has ? "✅ 已佈置" : "永久景觀"}</span>
           </div>
-          <div class="pCardDesc">${dec.desc}</div>
-          <div class="pCardCosts"><span>🪵 木材 ${dec.wood}</span></div>
-          <button class="pCardBtn ${has ? "done" : (ok ? "jade" : "poor")}" data-decor-buy="${dec.id}" type="button" ${has ? "disabled" : ""}>${has ? "✅ 已佈置" : "佈置景觀"}</button>
+          <div class="bpArtFrame">
+            <img src="${dec.img}" alt="${dec.name}" onerror="this.style.display='none'">
+            <span class="bpProsPill">🏯 繁榮度 +${dec.pros}</span>
+          </div>
+          <div class="bpDescFull">${dec.desc}</div>
+          <div class="bpCostRow">
+            <span class="${save.res.wood >= dec.wood || has ? "ok" : "lack"}">🪵 木材 ${dec.wood}</span>
+          </div>
+          <button class="mBtn ${has ? "" : (ok ? "jade" : "poor")}" data-decor-buy="${dec.id}" type="button" ${has ? "disabled" : ""}>${has ? "✅ 已完成佈置" : "🌸 佈置此景觀"}</button>
         </div>`;
       }).join("")}</div>`;
     } else {
       const list = D.buildings.filter(d => d.cat === buildDrawerTab);
-      bodyHtml = `<div class="pBuildGrid">${list.map(def => {
+      bodyHtml = `<div class="bpModalGrid">${list.map(def => {
         const ex = !def.multi ? save.buildings.find(b => b.id === def.id) : null;
         const builtCnt = save.buildings.filter(b => b.id === def.id).length;
         const cw = ex ? def.wood * ex.lv : def.wood, cm = ex ? def.meat * ex.lv : def.meat;
-        const ok = save.res.wood >= cw && save.res.meat >= cm;
+        const okW = save.res.wood >= cw, okM = save.res.meat >= cm;
+        const ok = okW && okM;
         const artSrc = (ex && ex.lv >= 3 && def.imgLv3) ? def.imgLv3 : def.img;
-        const subBadge = ex ? `Lv.${ex.lv}` : (builtCnt > 0 ? `已蓋 ${builtCnt} 棟` : def.actionLabel);
-        const btnTxt = ex ? `升級 Lv.${ex.lv + 1}` : "建造";
-        return `<div class="pBuildCard ${ok ? "canAfford" : "poor"}">
-          <div class="pCardTitle">${def.name} <small>${subBadge}</small></div>
-          <div class="pCardArtBox">
+        const subBadge = ex ? `已建 Lv.${ex.lv}` : (builtCnt > 0 ? `已蓋 ${builtCnt} 棟` : def.actionLabel);
+        const btnTxt = ex ? `⬆️ 升級至 Lv.${ex.lv + 1}` : (targetPlot ? `🏗️ 立即蓋於【${targetPlot.label}】` : "📍 選地興建");
+        return `<div class="bpModalCard ${ex || builtCnt > 0 ? "owned" : ""}">
+          <div class="bpCardHead">
+            <div class="bpCardTitle">${def.ico} ${def.name}</div>
+            <span class="bpStateBadge ${ex || builtCnt > 0 ? "built" : ""}">${subBadge}</span>
+          </div>
+          <div class="bpArtFrame">
             <img src="${artSrc}" alt="${def.name}" onerror="this.style.display='none'">
-            <span class="pProsBadge">🏯 繁榮度 +${def.prosperity}</span>
+            <span class="bpProsPill">🏯 繁榮度 +${def.prosperity}</span>
           </div>
-          <div class="pCardDesc">${def.actionLabel} · ${def.desc.slice(0, 26)}${def.desc.length > 26 ? "…" : ""}</div>
-          <div class="pCardCosts">
-            <span>🪵 木材 ${cw}</span>
-            ${cm > 0 ? `<span>🍖 生肉 ${cm}</span>` : ""}
+          <div class="bpDescFull"><b>【${def.actionLabel}】</b>${def.desc}</div>
+          <div class="bpCostRow">
+            <span class="${okW ? "ok" : "lack"}">🪵 木材 ${cw}</span>
+            ${cm > 0 ? `<span class="${okM ? "ok" : "lack"}">🍖 生肉 ${cm}</span>` : ""}
           </div>
-          <button class="pCardBtn ${ok ? "jade" : "poor"}" data-bid="${def.id}" data-bw="${cw}" data-bm="${cm}" type="button">${btnTxt}</button>
+          <button class="mBtn ${ok ? "jade" : "poor"}" data-bid="${def.id}" data-bw="${cw}" data-bm="${cm}" type="button">${btnTxt}</button>
         </div>`;
       }).join("")}</div>`;
     }
 
-    el.innerHTML = `${headHtml}<div class="buildDrawerScroll">${bodyHtml}</div>`;
-    const clsBtn = el.querySelector("#btnCloseBuildDrawer");
-    if (clsBtn) UI.onTap(clsBtn, () => { selectedPlotId = null; el.classList.add("hidden"); });
-    el.querySelectorAll("[data-btab]").forEach(btn => UI.onTap(btn, () => { buildDrawerTab = btn.dataset.btab; renderBuildDrawer(); }));
-    el.querySelectorAll("[data-decor-buy]").forEach(btn => UI.onTap(btn, () => {
-      const dec = (D.VILLAGE_DECORS || []).find(d => d.id === btn.dataset.decorBuy);
-      if (!dec) return;
-      save.villageDecors = save.villageDecors || [];
-      if (save.villageDecors.includes(dec.id)) return;
-      if (save.res.wood < dec.wood) { UI.toast(`木材不足 🪵${dec.wood}！`); return; }
-      save.res.wood -= dec.wood;
-      save.villageDecors.push(dec.id);
-      AUD.playSfx("coin");
-      if (VIL.triggerUpgradeFx) VIL.triggerUpgradeFx(0.45, 0.64, 0, 0, true);
-      persist(); renderBuildDrawer(); renderHudAndDocks(true);
-      pushLog(`🌸 園林升級：完成【${dec.ico}${dec.name}】，繁榮度 +${dec.pros}！`);
-      UI.toast(`✨ 已佈置【${dec.ico}${dec.name}】！犬村景緻煥然一新，繁榮度 +${dec.pros}！`, 4400);
-    }));
-    el.querySelectorAll("[data-bid]").forEach(btn => {
-      UI.onTap(btn, () => {
-        const def = D.buildings.find(x => x.id === btn.dataset.bid);
-        const ex = !def.multi ? save.buildings.find(b => b.id === def.id) : null;
-        const cw = ex ? def.wood * ex.lv : def.wood, cm = ex ? def.meat * ex.lv : def.meat;
-        if (save.res.wood < cw || save.res.meat < cm) { UI.toast("木材或生肉不足！"); return; }
-        if (ex) {
-          save.res.wood -= cw; save.res.meat -= cm; ex.lv++; AUD.playSfx("coin");
-          const evolved = ex.lv === 3;
-          if (VIL.triggerUpgradeFx) VIL.triggerUpgradeFx(ex.plotId, null, null, null, evolved);
-          persist(); renderBuildDrawer(); renderHudAndDocks(true);
-          UI.toast(evolved ? `✨ 【${def.name}】升至 Lv.3！解鎖終極豪華外觀！` : `${def.name} 升至 Lv.${ex.lv}`);
-        } else {
-          startPlaceBuilding(def.id, null, cw, cm, targetPlot ? targetPlot.id : null);
-        }
+    UI.openModal("🏗️ 犬村營建大圖鑑・規劃山水家園", `${headHtml}${bodyHtml}`, (body) => {
+      body.querySelectorAll("[data-btab]").forEach(btn => UI.onTap(btn, () => {
+        buildDrawerTab = btn.dataset.btab;
+        openBuildBlueprintModal(false);
+      }));
+      body.querySelectorAll("[data-decor-buy]").forEach(btn => UI.onTap(btn, () => {
+        const dec = (D.VILLAGE_DECORS || []).find(d => d.id === btn.dataset.decorBuy);
+        if (!dec) return;
+        save.villageDecors = save.villageDecors || [];
+        if (save.villageDecors.includes(dec.id)) return;
+        if (save.res.wood < dec.wood) { UI.toast(`木材不足 🪵${dec.wood}！`); return; }
+        save.res.wood -= dec.wood;
+        save.villageDecors.push(dec.id);
+        AUD.playSfx("coin");
+        if (VIL.triggerUpgradeFx) VIL.triggerUpgradeFx(0.45, 0.64, 0, 0, true);
+        persist(); openBuildBlueprintModal(true); renderHudAndDocks(true);
+        pushLog(`🌸 園林升級：完成【${dec.ico}${dec.name}】，繁榮度 +${dec.pros}！`);
+        UI.toast(`✨ 已佈置【${dec.ico}${dec.name}】！犬村景緻煥然一新，繁榮度 +${dec.pros}！`, 4400);
+      }));
+      body.querySelectorAll("[data-bid]").forEach(btn => {
+        UI.onTap(btn, () => {
+          const def = D.buildings.find(x => x.id === btn.dataset.bid);
+          const ex = !def.multi ? save.buildings.find(b => b.id === def.id) : null;
+          const cw = ex ? def.wood * ex.lv : def.wood, cm = ex ? def.meat * ex.lv : def.meat;
+          if (save.res.wood < cw || save.res.meat < cm) { UI.toast("木材或生肉不足！"); return; }
+          if (ex) {
+            save.res.wood -= cw; save.res.meat -= cm; ex.lv++; AUD.playSfx("coin");
+            const evolved = ex.lv === 3;
+            if (VIL.triggerUpgradeFx) VIL.triggerUpgradeFx(ex.plotId, null, null, null, evolved);
+            persist(); openBuildBlueprintModal(true); renderHudAndDocks(true);
+            UI.toast(evolved ? `✨ 【${def.name}】升至 Lv.3！解鎖終極豪華外觀！` : `${def.name} 升至 Lv.${ex.lv}`);
+          } else {
+            startPlaceBuilding(def.id, null, cw, cm, targetPlot ? targetPlot.id : null);
+          }
+        });
       });
-    });
+    }, false, !!preserveScroll);
   }
+  function renderBuildDrawer() { openBuildBlueprintModal(false); }
 
   function buildingUpgradeCost(bObj) {
     const def = D.buildings.find(x => x.id === bObj.id);
@@ -3231,7 +3376,7 @@
     });
   }
 
-  // v0.5.1 民生建築專屬視窗（每棟皆有獨一無二的實質玩法功能！）
+  // v0.5.1~v0.8.0 民生建築專屬視窗（高對比宣紙配色！）
   function openCivicBuildingModal(bObj) {
     const def = D.buildings.find(x => x.id === bObj.id);
     if (!def) return;
@@ -3240,9 +3385,9 @@
     let extraActionHtml = "";
     if (bObj.id === "market") {
       extraActionHtml = `
-        <div class="cardPanel" style="border-color:#ffe084">
+        <div class="cardPanel">
           <b>🏮 犬村市集・骨頭補給與商貿交換</b>
-          <div style="font-size:11.5px;color:#d6cbb5;margin-top:2px">現有：🦴${Math.floor(save.res.snacks || 0)} 骨頭｜🪵${Math.floor(save.res.wood)} 木｜🍖${Math.floor(save.res.meat)} 肉｜🔩${Math.floor(save.res.iron)} 鐵</div>
+          <div class="txtMuted" style="font-size:12px;margin-top:3px">現有：🦴${Math.floor(save.res.snacks || 0)} 骨頭｜🪵${Math.floor(save.res.wood)} 木｜🍖${Math.floor(save.res.meat)} 肉｜🔩${Math.floor(save.res.iron)} 鐵</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
             <button id="btnBuySnackMeat" class="mBtn amber" type="button">🦴 買 3 骨頭 (🍖15)</button>
             <button id="btnBuySnackWood" class="mBtn jade" type="button">🦴 買 3 骨頭 (🪵18)</button>
@@ -3257,9 +3402,9 @@
       const festRem = Math.ceil(save.villageOnsenBoost || 0);
       const slackCnt = save.buildings.filter(x => x.workerState === "slacking").length;
       extraActionHtml = `
-        <div class="cardPanel" style="border-color:#78f0d8">
+        <div class="cardPanel">
           <b>♨️ 露天犬湯・溫泉祭與點心台</b>
-          <div style="font-size:11.5px;color:#bdf7ea;margin-top:3px">
+          <div class="txtGood" style="font-size:12px;margin-top:3px">
             ${festRem > 0 ? `🔥 溫泉祭進行中：全村產量 1.5×（剩 ${festRem} 秒）` : "舉辦溫泉祭可立即讓全村建築產量 1.5×（180 秒），並喚醒全部摸魚武將進入爆幹勁！"}
             ${slackCnt > 0 ? `（目前有 ${slackCnt} 位摸魚武將可一鍵喚醒！）` : ""}
           </div>
@@ -3273,23 +3418,23 @@
       const dormCnt = save.buildings.filter(x => x.id === "dorm").length;
       const ragePct = Math.min(30, dormCnt * 10);
       extraActionHtml = `
-        <div class="cardPanel" style="border-color:#ffd88c">
+        <div class="cardPanel">
           <b>🛏️ 武將宿舍加成：目前共 ${dormCnt} 棟宿舍</b><br>
-          <div style="font-size:12px;color:#ffe699;margin-top:4px">
+          <div class="txtGold" style="font-size:12.5px;margin-top:4px">
             🔥 <b>戰場開局魔氣加成：全體輸出武將部署即自帶 +${ragePct}% 魔氣</b>（每棟 +10%，最高 +30%）！
           </div>
-          <small style="color:#d6cab4">並大幅降低全村武將摸魚機率，同時提供高額繁榮度！</small>
+          <small class="txtMuted">並大幅降低全村武將摸魚機率，同時提供高額繁榮度！</small>
         </div>
       `;
     } else if (bObj.id === "teahouse") {
       const teaCnt = save.buildings.filter(x => x.id === "teahouse").length;
       const goldPct = Math.min(12, teaCnt * 4);
       extraActionHtml = `
-        <div class="cardPanel" style="border-color:#98f0c8">
+        <div class="cardPanel">
           <b>🍵 桃花茶亭・軍師品茶與戰術增益（共 ${teaCnt} 棟）</b>
-          <div style="font-size:12px;color:#c9ffe6;margin-top:4px">
+          <div class="txtGood" style="font-size:12px;margin-top:4px">
             • <b>被動加成</b>：出征殺敵銅錢 <b>+${goldPct}%</b>（每棟 +4%，最高 +12%）＋ 提高戰中錦囊出現史詩金卡機率！<br>
-            • <b>下場錦囊免費重抽</b>：${save.teahouseReroll ? `<span style="color:#ffe484">✅ 已就緒（下場錦囊可免費重抽 1 次！）</span>` : "尚未品茶悟道"}
+            • <b>下場錦囊免費重抽</b>：${save.teahouseReroll ? `<span class="txtGold">✅ 已就緒（下場錦囊可免費重抽 1 次！）</span>` : "尚未品茶悟道"}
           </div>
           <div style="margin-top:8px">
             <button id="btnTeaMeditate" class="mBtn jade" type="button">🍵 品茶悟道：免費錦囊重抽＋學問內政經驗 (🪵12)</button>
@@ -3446,11 +3591,11 @@
   function renderAffixHtml(item) {
     const fixedStr = Object.entries(item.fixed || {}).map(([k, v]) => {
       const def = D.AFFIX_POOL.find(a => a.key === k);
-      return `<span style="color:#ffe49b">固定 ${def ? def.label : k} ${def ? def.fmt(v) : v}</span>`;
+      return `<span class="affixFixed">固定 ${def ? def.label : k} ${def ? def.fmt(v) : v}</span>`;
     }).join(" · ");
     const randStr = (item.random || []).map(r => {
       const def = D.AFFIX_POOL.find(a => a.key === r.key);
-      return `<span style="color:#86f5c2">隨機 ${def ? def.label : r.key} ${def ? def.fmt(r.val) : r.val}</span>`;
+      return `<span class="affixRand">隨機 ${def ? def.label : r.key} ${def ? def.fmt(r.val) : r.val}</span>`;
     }).join(" · ");
     return `${fixedStr}${randStr ? "<br>" + randStr : ""}`;
   }
@@ -3468,10 +3613,10 @@
 
     UI.openModal(`⚖️ 鍛造出同名裝備・新舊對比！`, `
       <div class="cmpGrid">
-        <div class="cmpBox"><b>📦 倉庫舊裝 (★${oldItem.star})</b><div style="font-size:11.5px;margin-top:4px">${renderAffixHtml(oldItem)}</div></div>
-        <div class="cmpBox newOne"><b>✨ 剛出爐新裝 (★1)</b><div style="font-size:11.5px;margin-top:4px">${renderAffixHtml(newItem)}</div></div>
+        <div class="cmpBox"><b>📦 倉庫舊裝 (★${oldItem.star})</b><div style="font-size:12px;margin-top:5px;line-height:1.5">${renderAffixHtml(oldItem)}</div></div>
+        <div class="cmpBox newOne"><b>✨ 剛出爐新裝 (★1)</b><div style="font-size:12px;margin-top:5px;line-height:1.5">${renderAffixHtml(newItem)}</div></div>
       </div>
-      <div class="cardPanel" style="font-size:12px">
+      <div class="cardPanel" style="font-size:12.5px;line-height:1.6">
         <b>📊 差異總覽：</b>
         ${diffLine("atk", "攻擊", false)}${diffLine("spd", "攻速", true)}${diffLine("crit", "暴擊", true)}${diffLine("critDmg", "暴傷", true)}
         ${diffLine("elemBonus", "剋屬傷", true)}${diffLine("shieldBonus", "碎盾傷", true)}${diffLine("bossBonus", "打王傷", true)}${diffLine("solLife", "犬兵秒數", false)}
@@ -3524,20 +3669,20 @@
         return (ord[a.rarity] ?? 9) - (ord[b.rarity] ?? 9);
       });
       bodyHtml = `
-        <div style="font-weight:800;color:#eab955;margin:6px 0">🎒 神兵倉庫（${sortedBag.length} 件｜🔥神話火種：${Math.floor(save.res.mythicCores || 0)}｜★5 絕世裝可昇華神話無雙！）</div>
+        <div class="txtGold" style="margin:6px 0">🎒 神兵倉庫（${sortedBag.length} 件｜🔥神話火種：${Math.floor(save.res.mythicCores || 0)}｜★5 絕世裝可昇華神話無雙！）</div>
         ${sortedBag.map(it => {
           const holder = getItemHolder(it.uid);
           const slotCfg = D.EQUIP_SLOTS[it.slot] || { name: "裝備" };
           const canAscend = it.rarity === "legend" && it.star >= 5;
           const isMythic = it.rarity === "mythic";
-          const rarTag = isMythic ? `<span class="equippedTag" style="background:rgba(255,140,36,0.32);color:#ffd875;border-color:#ff9e38">🔥神話無雙</span>` : "";
-          return `<div class="cardPanel rar-${it.rarity}" style="${holder ? "opacity:0.78" : ""}">
+          const rarTag = isMythic ? `<span class="equippedTag mythicTag">🔥神話無雙</span>` : "";
+          return `<div class="cardPanel rar-${it.rarity}" style="${holder ? "opacity:0.86" : ""}">
             <div class="cardRow">
               <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">
                 ${renderEquipThumbHtml(it, false)}
                 <div style="min-width:0">
                   <b>${it.name} ★${it.star}</b> <small>[${slotCfg.name}]</small> ${rarTag} ${holder ? `<span class="equippedTag">已裝備：${holder.name}</span>` : ""}<br>
-                  <div style="font-size:11px;margin-top:2px">${renderAffixHtml(it)}</div>
+                  <div style="font-size:11.5px;margin-top:2px;line-height:1.45">${renderAffixHtml(it)}</div>
                 </div>
               </div>
               <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">
@@ -3554,7 +3699,7 @@
       `;
     } else {
       bodyHtml = `
-        <div style="font-weight:800;color:#eab955;margin:6px 0">📜 神兵製作圖圖鑑（已解鎖 ${unlockedCnt}/${totalBp}｜解鎖後可花費 🪵30 🔩18 定向打造指定神兵！）</div>
+        <div class="txtGold" style="margin:6px 0">📜 神兵製作圖圖鑑（已解鎖 ${unlockedCnt}/${totalBp}｜解鎖後可花費 🪵30 🔩18 定向打造指定神兵！）</div>
         ${D.EQUIP_TEMPLATES.map(tpl => {
           const has = save.blueprints.includes(tpl.id);
           return `<div class="cardPanel rar-${tpl.rarity} ${has ? "" : "bpLocked"}">
@@ -3564,7 +3709,7 @@
                 <div style="min-width:0">
                   <b>${tpl.name}</b> <small>[${D.EQUIP_SLOTS[tpl.slot].name}]</small>
                   ${has ? `<span class="equippedTag">✅已解鎖</span>` : `<span class="recBadge">🔒 掉落：${tpl.dropHint}</span>`}<br>
-                  <small style="color:#d2c6ae">${tpl.desc}</small>
+                  <small class="txtMuted">${tpl.desc}</small>
                 </div>
               </div>
               ${has ? `<button class="mBtn jade ${bObj ? "" : "poor"}" data-craft-bp="${tpl.id}" type="button">🎯 定向打造 (🪵30 🔩18)</button>` : ""}
@@ -3584,7 +3729,7 @@
           <div class="cardRow">
             <div>
               <b>🔒 尚未興建【⚒️ 百煉鍛造坊】</b>
-              <div style="font-size:11.5px;margin-top:2px;color:#ffd0c8">沒蓋鍛造坊僅可檢視倉庫與圖鑑；打鐵、升星、拆裝、昇華與定向打造皆須先蓋好建築！</div>
+              <div class="txtBad" style="font-size:12px;margin-top:2px">沒蓋鍛造坊僅可檢視倉庫與圖鑑；打鐵、升星、拆裝、昇華與定向打造皆須先蓋好建築！</div>
             </div>
             <button id="btnGoBuildForge" class="mBtn amber" type="button">🏗️ 興建鍛造坊 (🪵${forgeDef.wood} 🍖${forgeDef.meat})</button>
           </div>
@@ -3593,7 +3738,7 @@
         <div class="cardRow">
           <div>
             <b>⚒️ 工匠：【${sk.title} (Lv.${sk.lv})】</b>｜製作圖 <b>${unlockedCnt}/${totalBp}</b>｜🔥火種 <b>${Math.floor(save.res.mythicCores || 0)}</b><br>
-            <small style="color:#b6aa92">★5 絕世裝可昇華神話無雙；神話裝可重鑄第 3 詞條（保底 85%~100% 頂配數值）！</small>
+            <small class="txtMuted">★5 絕世裝可昇華神話無雙；神話裝可重鑄第 3 詞條（保底 85%~100% 頂配數值）！</small>
           </div>
           <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
             <button id="btnDoForge" class="mBtn amber ${bObj ? "" : "poor"}" type="button">🔥 隨機鍛造 (🔩12 🪵8)</button>
@@ -3601,8 +3746,8 @@
           </div>
         </div>
         ${save.res.forgeTickets > 0 ? `
-          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;padding-top:7px;border-top:1px solid rgba(255,255,255,0.1)">
-            <span style="font-size:11.5px;color:#e4c8ff;font-weight:800">🎫 精良+保底部位：</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;padding-top:7px;border-top:1px solid rgba(150,106,60,0.28)">
+            <span class="txtPurple" style="font-size:12px">🎫 精良+保底部位：</span>
             <select id="selForgeSlot" class="devSelectFull" style="width:auto;padding:5px 8px;font-size:12px">${slotOptions}</select>
             <button id="btnTicketForge" class="mBtn purple ${bObj ? "" : "poor"}" type="button">🎫 指定部位精良+鍛造 (${save.res.forgeTickets})</button>
           </div>` : ""}
@@ -3722,8 +3867,14 @@
     });
   }
 
-  // ==================== 🥋 武將培養大廳（嚴格觀星演武院解鎖＋4階清晰技能樹＋先檢視再確認點亮！） ====================
+  // ==================== 🥋 v0.8.0 武將培養大廳（記住橫向捲軸＋全軍一鍵整軍＋SVG 連線互斥雙流派技能樹！） ====================
+  let lastHeroStripScroll = 0;
+
   function openHeroCultivateModal(bObj, preserveScroll) {
+    // 記憶目前武將條橫向捲軸位置，切換武將或點技能絕不再跳回第一隻！
+    const prevStrip = document.querySelector("#modalBody .heroRosterStrip");
+    if (prevStrip) lastHeroStripScroll = prevStrip.scrollLeft;
+
     const sk = getLifeSkillInfo("scholar");
     const disc = 1 - Math.min(0.25, (sk.lv - 1) * 0.06);
     const roles = ["全部", "群攻", "碎盾", "破甲", "對空", "控場", "法師", "輔助"];
@@ -3752,24 +3903,42 @@
       recItems[slot] = cands[0] || null;
     }
 
+    // 計算單將或全軍已點技能
+    const learnBranchForHero = (heroObj, branchCode) => {
+      const order = ["root", `${branchCode.toLowerCase()}1`, `${branchCode.toLowerCase()}2`, `${branchCode.toLowerCase()}3`];
+      let learned = 0, spent = 0;
+      for (const nid of order) {
+        const chk = CALC.canLearnTalentNode(save, heroObj.id, nid);
+        if (!chk.ok) continue;
+        const nd = heroObj.tree.find(x => x.id === nid);
+        if (!nd) continue;
+        const c = Math.round(nd.cost * disc);
+        if (save.res.meat < c) break;
+        save.res.meat -= c;
+        save.talents[heroObj.id] = save.talents[heroObj.id] || [];
+        save.talents[heroObj.id].push(nid);
+        learned++; spent += c;
+      }
+      return { learned, spent };
+    };
+
     let bodySection = "";
     if (heroMgrTab === "stats") {
-      const hasCasualArt = true;
-      if (heroMgrSkin === "casual" && !hasCasualArt) heroMgrSkin = "battle";
       const showSrc = heroMgrSkin === "demon" ? h.imgDemon : (heroMgrSkin === "casual" ? h.imgCasual : h.imgBattle);
+      const rb = D.ROLE_BADGES && D.ROLE_BADGES[h.role];
       bodySection = `
         <div class="heroShowcaseWrap">
           <div class="heroShowcaseFrame ${heroMgrSkin === "demon" ? "isDemon" : ""}">
             <img src="${showSrc}" alt="${h.fullName}" onerror="this.src='${h.imgBattle}'">
           </div>
           <div>
-            <div style="font-size:15px;font-weight:900;color:#ffe699">${h.fullName} ${D.elemBadgeHtml(h.elem)}</div>
-            <div style="font-size:12px;color:#e4d6bb;margin-top:3px">${h.role}・${rangeBadgeText(h)}｜培養 Lv.${st.metaLv}/15｜${lifeSk.name}</div>
-            <div style="font-size:10.5px;color:#b8ad96;margin-top:1px">基礎係數上限 Lv.11 (+45%)，Lv.12~15 續加基礎攻</div>
+            <div class="txtGold" style="font-size:15.5px">${h.fullName} ${D.elemBadgeHtml(h.elem)} ${rb ? `<span class="equippedTag">${rb.ico}${h.role}</span>` : ""}</div>
+            <div style="font-size:12px;margin-top:3px"><b>${h.role}</b>・${rangeBadgeText(h)}｜培養 <b>Lv.${st.metaLv}/15</b>｜${lifeSk.name}</div>
+            <div class="txtMuted" style="font-size:11px;margin-top:1px">基礎係數上限 Lv.11 (+45%)，Lv.12~15 續加基礎攻</div>
             <div class="skinPillRow">
               <button class="skinPillBtn ${heroMgrSkin === "battle" ? "active" : ""}" data-hskin="battle" type="button">⚔️ 戰甲</button>
               <button class="skinPillBtn demonBtn ${heroMgrSkin === "demon" ? "active" : ""}" data-hskin="demon" type="button">🩸 魔化形態</button>
-              ${hasCasualArt ? `<button class="skinPillBtn ${heroMgrSkin === "casual" ? "active" : ""}" data-hskin="casual" type="button">🏡 犬村便服</button>` : ""}
+              <button class="skinPillBtn ${heroMgrSkin === "casual" ? "active" : ""}" data-hskin="casual" type="button">🏡 犬村便服</button>
             </div>
             <div style="margin-top:7px">
               ${isMaxLv
@@ -3798,8 +3967,8 @@
           </div>
         </div>
         <div class="cardRow" style="margin:6px 0">
-          <b style="color:#eab955">🛡️ 4 部位裝備欄（${bObj ? "點擊更換＋新舊對比" : "🔒 需先興建演武院才可換裝"}）</b>
-          <button id="btnAutoEquip" class="mBtn amber ${bObj ? "" : "poor"}" type="button">${bObj ? "✨ 依職業屬性一鍵穿裝" : "🔒 需演武院換裝"}</button>
+          <b class="txtGold">🛡️ 4 部位裝備欄（${bObj ? "點擊更換＋新舊對比" : "🔒 需先興建演武院才可換裝"}）</b>
+          <button id="btnAutoEquip" class="mBtn amber ${bObj ? "" : "poor"}" type="button">${bObj ? "✨ 本將適性配裝" : "🔒 需演武院換裝"}</button>
         </div>
         <div class="equipSlotGrid">
           ${Object.values(D.EQUIP_SLOTS).map(sl => {
@@ -3820,12 +3989,18 @@
       if (!byId[heroMgrSelNode]) heroMgrSelNode = h.tree[0] ? h.tree[0].id : "root";
       const selN = byId[heroMgrSelNode] || h.tree[0];
       const selOn = picked.has(selN.id);
-      const selOk = !selOn && (!selN.req.length || (selN.reqAny ? selN.req.some(r => picked.has(r)) : selN.req.every(r => picked.has(r))));
+      const selChk = CALC.canLearnTalentNode(save, h.id, selN.id);
+      const selOk = !selOn && selChk.ok;
       const selCost = Math.round(selN.cost * disc);
-      const tierNames = { 1: "第 1 階・入門", 2: "第 2 階・流派分支", 3: "第 3 階・專精強化", 4: "第 4 階・終極奧義" };
-      const reqStr = !selN.req.length
-        ? "✅ 無前置需求（可直接點亮）"
-        : `${selOk || selOn ? "✅ 前置已滿足：" : "🔒 需先點亮："}${selN.req.map(id => byId[id] ? `${byId[id].ico || ""}${byId[id].name}` : id).join(selN.reqAny ? " 或 " : " ＋ ")}`;
+      const lockedBranch = CALC.getHeroBranchLock(save, h.id);
+      const brMeta = (D.getHeroBranches && D.getHeroBranches(h.id)) || { rec: "L", L: { name: "左流派", ico: "⚡", tagline: "" }, R: { name: "右流派", ico: "💥", tagline: "" } };
+      const tierNames = { 1: "第 1 階・本命覺醒", 2: "第 2 階・流派抉擇", 3: "第 3 階・核心質變", 4: "第 4 階・終極奧義" };
+
+      const reqStr = selOn
+        ? "✅ 已學會此天賦"
+        : (selOk
+          ? "✅ 前置已滿足，可立即點亮！"
+          : `🔒 ${selChk.reason}`);
 
       const ts = CALC.getTalentStats(save, h.id);
       const sumParts = [];
@@ -3840,63 +4015,138 @@
       if (ts.bossBonus) sumParts.push(`打王+${Math.round(ts.bossBonus * 100)}%`);
       if (ts.demonDmg) sumParts.push(`魔傷+${Math.round(ts.demonDmg * 100)}%`);
       if (ts.solLife) sumParts.push(`犬兵+${ts.solLife}s`);
+      if (ts.cleaveEvery3) sumParts.push(`每3擊旋風`);
+      if (ts.cleaveDmgAdd) sumParts.push(`旋風傷+${Math.round(ts.cleaveDmgAdd * 100)}%`);
+      if (ts.killRage) sumParts.push(`殺敵+${ts.killRage}魔`);
+      if (ts.critDoubleRage) sumParts.push(`暴擊雙倍魔`);
+      if (ts.shatterRadMul) sumParts.push(`盾爆半徑+${Math.round(ts.shatterRadMul * 100)}%`);
+      if (ts.shatterDmgAdd) sumParts.push(`盾爆真傷+${Math.round(ts.shatterDmgAdd * 100)}%`);
+      if (ts.execPct) sumParts.push(`斬殺線+${Math.round(ts.execPct * 100)}%`);
+      if (ts.execDmgAdd) sumParts.push(`斬殺傷+${Math.round(ts.execDmgAdd * 100)}%`);
+      if (ts.airDmgAdd) sumParts.push(`對空+${Math.round(ts.airDmgAdd * 100)}%`);
+      if (ts.airGoldAdd) sumParts.push(`擊空💰+${ts.airGoldAdd}`);
+      if (ts.snipeMulAdd) sumParts.push(`遠狙+${Math.round(ts.snipeMulAdd * 100)}%`);
+      if (ts.stunAdd) sumParts.push(`暈率+${Math.round(ts.stunAdd * 100)}%`);
+      if (ts.stunVulnAdd) sumParts.push(`暈易傷+${Math.round(ts.stunVulnAdd * 100)}%`);
+      if (ts.stunAoe) sumParts.push(`暈眩濺射`);
+      if (ts.chainAdd) sumParts.push(`感電+${ts.chainAdd}跳`);
+      if (ts.burnCapAdd) sumParts.push(`灼燒+${ts.burnCapAdd}層`);
+      if (ts.burnExplode) sumParts.push(`灼燒敵亡火爆`);
+      if (ts.frostNeed3) sumParts.push(`3層碎冰`);
+      if (ts.frostFreeze) sumParts.push(`碎冰定身`);
+      if (ts.rockShredAdd) sumParts.push(`岩破防+${Math.round(ts.rockShredAdd * 100)}%`);
+      if (ts.windCapAdd) sumParts.push(`順風+${ts.windCapAdd}層`);
+      if (ts.pushBack) sumParts.push(`震退${ts.pushBack}格`);
+      if (ts.defPen) sumParts.push(`穿雙防+${Math.round(ts.defPen * 100)}%`);
       if (ts.auraPct) sumParts.push(`全隊攻光環+${Math.round(ts.auraPct * 100)}%`);
       if (ts.auraCrit) sumParts.push(`全隊暴光環+${Math.round(ts.auraCrit * 100)}%`);
-      if (ts.solCdPct) sumParts.push(`後勤加速+${Math.round(ts.solCdPct * 100)}%`);
-      if (ts.solSpd) sumParts.push(`車速+${Math.round(ts.solSpd * 100)}%`);
+      if (ts.solCdPct) sumParts.push(`後勤CD-${Math.round(ts.solCdPct * 100)}%`);
+      if (ts.solSpd) sumParts.push(`後勤速+${Math.round(ts.solSpd * 100)}%`);
       if (ts.buffDur) sumParts.push(`激勵+${ts.buffDur}s`);
+      if (ts.logiHealBonus) sumParts.push(`後勤回血+${ts.logiHealBonus}`);
+      if (ts.logiGoldAdd) sumParts.push(`後勤💰+${ts.logiGoldAdd}`);
+      if (ts.logiRageAdd) sumParts.push(`後勤全軍+${ts.logiRageAdd}魔`);
 
       const confirmBtnHtml = selOn
         ? `<button id="btnConfirmLearnTal" class="mBtn" type="button" disabled>✅ 已學會此技能</button>`
         : (!bObj
           ? `<button id="btnConfirmLearnTal" class="mBtn danger" type="button">🔒 需先蓋觀星演武院</button>`
-          : (!selOk
-            ? `<button id="btnConfirmLearnTal" class="mBtn poor" type="button">🔒 前置尚未解鎖</button>`
-            : `<button id="btnConfirmLearnTal" class="mBtn ${save.res.meat >= selCost ? "jade" : "poor"}" type="button">✨ 確認點亮此技能 (🍖${selCost})</button>`));
+          : (selChk.blockedByBranch
+            ? `<button id="btnConfirmLearnTal" class="mBtn danger" type="button">⛔ 流派互斥已鎖（點洗點切換）</button>`
+            : (!selOk
+              ? `<button id="btnConfirmLearnTal" class="mBtn poor" type="button">🔒 前置尚未解鎖</button>`
+              : `<button id="btnConfirmLearnTal" class="mBtn ${save.res.meat >= selCost ? "jade" : "poor"}" type="button">✨ 確認點亮此技能 (🍖${selCost})</button>`)));
 
-      const tiersHtml = [1, 2, 3, 4].map(t => {
-        const nodes = h.tree.filter(n => (n.tier || 1) === t);
-        if (!nodes.length) return "";
-        return `
-          <div class="talTierLabel">${tierNames[t]}</div>
-          <div class="talTierRow t${t}">
-            ${nodes.map(n => {
-              const on = picked.has(n.id);
-              const ok = !on && (!n.req.length || (n.reqAny ? n.req.some(r => picked.has(r)) : n.req.every(r => picked.has(r))));
-              const isSel = n.id === selN.id;
-              const c = Math.round(n.cost * disc);
-              const reqNames = n.req.map(id => byId[id] ? byId[id].name : id).join(n.reqAny ? "/" : "+");
-              return `<button class="talNodeCard ${on ? "on" : (ok ? "avail" : "locked")} ${isSel ? "selected" : ""}" data-nid="${n.id}" type="button">
-                <div class="talNodeName"><span>${n.ico || "✨"} ${n.name}</span><span>${on ? "✅" : (ok ? "🔓" : "🔒")}</span></div>
-                <div class="talNodeFx">${n.shortFx || n.desc}</div>
-                <div class="talNodeCost">${on ? "已習得" : (ok ? `🍖${c} · 點擊預覽` : `前置：${reqNames}`)}</div>
-              </button>`;
-            }).join("")}
-          </div>
-        `;
+      // 建立 SVG 連線（root → L1 → L2 → L3 & root → R1 → R2 → R3）
+      const edges = [
+        ["root", "l1", "L"], ["l1", "l2", "L"], ["l2", "l3", "L"],
+        ["root", "r1", "R"], ["r1", "r2", "R"], ["r2", "r3", "R"]
+      ];
+      const svgLinesHtml = edges.map(([fromId, toId, br]) => {
+        const a = byId[fromId], b = byId[toId];
+        if (!a || !b) return "";
+        const bothOn = picked.has(fromId) && picked.has(toId);
+        const canGo = picked.has(fromId) && !picked.has(toId) && (!lockedBranch || lockedBranch === br);
+        const isLockedOut = !!(lockedBranch && lockedBranch !== br);
+        const stroke = bothOn ? "#1f8554" : (canGo ? "#d48816" : (isLockedOut ? "#b54b42" : "#9c7b52"));
+        const sw = bothOn ? 1.45 : (canGo ? 1.15 : 0.75);
+        const dash = bothOn ? "" : (isLockedOut ? 'stroke-dasharray="2.2 2.2"' : (canGo ? "" : 'stroke-dasharray="2 1.6"'));
+        const op = isLockedOut ? 0.52 : (bothOn ? 0.96 : 0.85);
+        // 使用流暢折線讓 root → L1 / R1 清楚分岔
+        const midY = (a.y + b.y) / 2;
+        const pathD = a.x === b.x
+          ? `M ${a.x} ${a.y} L ${b.x} ${b.y}`
+          : `M ${a.x} ${a.y} L ${a.x} ${midY} L ${b.x} ${midY} L ${b.x} ${b.y}`;
+        return `<path d="${pathD}" fill="none" stroke="${stroke}" stroke-width="${sw}" ${dash} opacity="${op}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      }).join("");
+
+      const nodesPosHtml = h.tree.map(n => {
+        const on = picked.has(n.id);
+        const chk = CALC.canLearnTalentNode(save, h.id, n.id);
+        const ok = !on && chk.ok;
+        const brLock = !on && chk.blockedByBranch;
+        const isSel = n.id === selN.id;
+        const c = Math.round(n.cost * disc);
+        const stateCls = on ? "on" : (brLock ? "branchLocked" : (ok ? "avail" : "locked"));
+        const statusBadge = on ? "✅" : (brLock ? `<span class="svgLockTag">⛔互斥</span>` : (ok ? "🔓" : "🔒"));
+        return `<div class="svgNodePos ${n.id === "root" ? "isRoot" : ""}" style="left:${n.x}%;top:${n.y}%">
+          <button class="talNodeCard ${stateCls} ${isSel ? "selected" : ""}" data-nid="${n.id}" type="button">
+            <div class="svgNodeRow1">
+              <span class="talNodeName">${n.ico || "✨"} ${n.name}</span>
+              <span>${statusBadge}</span>
+            </div>
+            <div class="talNodeFx">${n.shortFx || n.desc}</div>
+            <div class="talNodeCost">${on ? "已習得" : (brLock ? "互斥鎖定" : `🍖${c}${ok ? " · 可學" : ""}`)}</div>
+          </button>
+        </div>`;
       }).join("");
 
       bodySection = `
-        <div class="cardRow" style="margin-bottom:6px">
-          <span><b>${h.fullName}</b> 天賦樹（已點 <b>${picked.size}/${h.tree.length}</b>｜生肉 🍖${Math.floor(save.res.meat)}｜學問折扣 ${Math.round(disc * 100)}%）</span>
-          <button id="btnResetTal" class="mBtn ${bObj ? "" : "poor"}" type="button">🔄 免費洗點</button>
+        <div class="cardRow" style="margin-bottom:6px;gap:6px">
+          <span><b>${h.fullName}</b> 專屬雙流派（已點 <b>${picked.size}/4</b>｜生肉 🍖${Math.floor(save.res.meat)}｜折扣 ${Math.round(disc * 100)}%）</span>
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
+            <button id="btnOneClickBranchL" class="mBtn jade ${(!bObj || lockedBranch === "R") ? "poor" : ""}" type="button">⚡ 一鍵左流派</button>
+            <button id="btnOneClickBranchR" class="mBtn amber ${(!bObj || lockedBranch === "L") ? "poor" : ""}" type="button">💥 一鍵右流派</button>
+            <button id="btnResetTal" class="mBtn danger ${bObj ? "" : "poor"}" type="button">🔄 免費洗點</button>
+          </div>
         </div>
         <div class="talSummaryStrip">
           <b>🌟 已學加成：</b>
-          ${sumParts.length ? sumParts.map(p => `<span class="equippedTag">${p}</span>`).join("") : `<span>尚未點亮任何天賦（點選下方技能卡只會預覽詳情，絕不誤點扣肉！）</span>`}
+          ${sumParts.length ? sumParts.map(p => `<span class="equippedTag">${p}</span>`).join("") : `<span>雙流派二選一互斥！點選節點先預覽詳情，隨時可「🔄 免費洗點」全額退肉換流派！</span>`}
         </div>
         <div class="talInspector" id="talentInspector">
           <div class="talInspHead">
-            <div class="talInspTitle">${selN.ico || "✨"} ${selN.name} <span style="color:#88ffd0;font-size:12px">（${selN.shortFx || ""}）</span></div>
+            <div class="talInspTitle">${selN.ico || "✨"} ${selN.name} <span class="txtGood" style="font-size:12px">（${selN.shortFx || ""}）</span></div>
             <span class="talTierPill">${tierNames[selN.tier || 1]}</span>
           </div>
           <div class="talInspDesc">${selN.desc}</div>
           <div class="talInspFoot">
-            <small style="color:${selOk || selOn ? "#8effc7" : "#ffb5a8"}">${reqStr}</small>
+            <small class="${selOk || selOn ? "txtGood" : "txtBad"}">${reqStr}</small>
             ${confirmBtnHtml}
           </div>
         </div>
-        <div class="talTierTree">${tiersHtml}</div>
+        <div class="svgTreeWrap">
+          <div class="svgBranchHeads">
+            <div class="svgBranchPill ${lockedBranch === "L" ? "chosen" : (lockedBranch === "R" ? "lockedOut" : "")}">
+              <div class="svgBranchTitle">
+                <span>${brMeta.L.ico} 左・${brMeta.L.name}</span>
+                <span>${lockedBranch === "L" ? "✅ 已選" : (lockedBranch === "R" ? "⛔ 互斥已鎖" : (brMeta.rec === "L" ? "⭐推薦" : "可選"))}</span>
+              </div>
+              <div class="svgBranchTag">${brMeta.L.tagline}</div>
+            </div>
+            <div class="svgBranchPill ${lockedBranch === "R" ? "chosen" : (lockedBranch === "L" ? "lockedOut" : "")}">
+              <div class="svgBranchTitle">
+                <span>${brMeta.R.ico} 右・${brMeta.R.name}</span>
+                <span>${lockedBranch === "R" ? "✅ 已選" : (lockedBranch === "L" ? "⛔ 互斥已鎖" : (brMeta.rec === "R" ? "⭐推薦" : "可選"))}</span>
+              </div>
+              <div class="svgBranchTag">${brMeta.R.tagline}</div>
+            </div>
+          </div>
+          <div class="svgTreeCanvas">
+            <svg class="svgTreeSvg" viewBox="0 0 100 100" preserveAspectRatio="none">${svgLinesHtml}</svg>
+            ${nodesPosHtml}
+          </div>
+        </div>
       `;
     }
 
@@ -3907,15 +4157,28 @@
           <div class="cardRow">
             <div>
               <b>🔒 尚未興建【🔭 觀星演武院】</b>
-              <div style="font-size:11.5px;margin-top:2px;color:#ffd0c8">目前僅為名將圖鑑預覽；特訓升等、穿戴裝備、點亮天賦與洗點皆須先蓋好觀星演武院！</div>
+              <div class="txtBad" style="font-size:12px;margin-top:2px">目前僅為名將圖鑑預覽；特訓升等、穿戴裝備、點亮天賦與全軍整軍皆須先蓋好觀星演武院！</div>
             </div>
             <button id="btnGoBuildAcad" class="mBtn amber" type="button">🏗️ 興建演武院 (🪵${acadDef.wood} 🍖${acadDef.meat})</button>
           </div>
         </div>`}
+      <div class="armyQuickBar">
+        <div class="armyQuickHead">
+          <span>⚡ 全軍一鍵整軍（優先強化出征 8 將，生肉 🍖${Math.floor(save.res.meat)}）</span>
+          <small class="txtMuted">一鍵搞定配裝／升等／配技能／全洗點</small>
+        </div>
+        <div class="armyQuickBtns">
+          <button id="btnArmyAutoEquip" class="mBtn jade ${bObj ? "" : "poor"}" type="button">✨ 全軍適性配裝</button>
+          <button id="btnArmyUnequipAll" class="mBtn ${bObj ? "" : "poor"}" type="button">↩️ 全軍卸裝</button>
+          <button id="btnArmyLevelUp" class="mBtn amber ${bObj ? "" : "poor"}" type="button">⬆️ 全軍一鍵升等</button>
+          <button id="btnArmyAutoSkill" class="mBtn purple ${bObj ? "" : "poor"}" type="button">🌳 全軍一鍵配技能</button>
+          <button id="btnArmyResetAllSkill" class="mBtn danger ${bObj ? "" : "poor"}" type="button">🔄 全軍免費洗點</button>
+        </div>
+      </div>
       <div class="cardRow" style="margin-bottom:6px">
         <div class="subTabs" style="margin:0">
           <button class="subTabBtn ${heroMgrTab === "stats" ? "active" : ""}" data-htab="stats" type="button">📊 屬性＆裝備</button>
-          <button class="subTabBtn ${heroMgrTab === "tree" ? "active" : ""}" data-htab="tree" type="button">🌳 4階技能天賦樹</button>
+          <button class="subTabBtn ${heroMgrTab === "tree" ? "active" : ""}" data-htab="tree" type="button">🌳 專屬互斥雙流派</button>
         </div>
         <div style="display:flex;gap:5px;flex-wrap:wrap">${makeBuildingUpgradeBtnHtml(bObj)}${bObj ? `<button id="btnMoveAcad" class="mBtn" type="button">📦 搬家</button>` : ""}</div>
       </div>
@@ -3938,6 +4201,13 @@
     `;
     const modalTitleTxt = bObj ? `🥋 武將培養・觀星演武院 (${sk.title})` : `📖 武將圖鑑預覽（尚未蓋觀星演武院）`;
     UI.openModal(modalTitleTxt, html, (body) => {
+      // 恢復橫向捲軸位置並持續追蹤，徹底解決點選武將跳回第一隻！
+      const stripEl = body.querySelector(".heroRosterStrip");
+      if (stripEl) {
+        stripEl.scrollLeft = lastHeroStripScroll;
+        stripEl.addEventListener("scroll", () => { lastHeroStripScroll = stripEl.scrollLeft; }, { passive: true });
+      }
+
       const goBuild = body.querySelector("#btnGoBuildAcad");
       if (goBuild && acadDef) UI.onTap(goBuild, () => {
         if (save.res.wood < acadDef.wood || save.res.meat < acadDef.meat) {
@@ -3946,14 +4216,126 @@
         }
         startPlaceBuilding("academy", null, acadDef.wood, acadDef.meat);
       });
+
+      // ⚡ 全軍一鍵整軍五大功能
+      const getPriorityHeroOrder = () => {
+        const sqIds = (save.squads && save.squads[save.faction]) ? save.squads[save.faction] : D.DEFAULT_SQUADS[save.faction] || [];
+        const sqSet = new Set(sqIds);
+        const sqHeroes = sqIds.map(id => D.heroes.find(x => x.id === id)).filter(Boolean);
+        const rest = D.heroes.filter(x => !sqSet.has(x.id));
+        return { sqHeroes, allOrdered: [...sqHeroes, ...rest] };
+      };
+
+      const btnArmyEq = body.querySelector("#btnArmyAutoEquip");
+      if (btnArmyEq) UI.onTap(btnArmyEq, () => {
+        if (isFacilityBlocked(bObj, "academy")) return;
+        for (const hh of D.heroes) save.equipped[hh.id] = { weapon: null, armor: null, mount: null, trinket: null };
+        const usedUids = new Set();
+        let eqCount = 0;
+        const { allOrdered } = getPriorityHeroOrder();
+        for (const hh of allOrdered) {
+          for (const slot of Object.keys(D.EQUIP_SLOTS)) {
+            const cands = save.bag.filter(it => it.slot === slot && !usedUids.has(it.uid));
+            if (!cands.length) continue;
+            cands.sort((a, b) => scoreEquipForHero(b, hh) - scoreEquipForHero(a, hh));
+            save.equipped[hh.id][slot] = cands[0].uid;
+            usedUids.add(cands[0].uid);
+            eqCount++;
+          }
+        }
+        persist(); AUD.playSfx("coin");
+        UI.toast(eqCount ? `✨ 全軍適性配裝完成！優先配妥出征 8 將，共穿戴 ${eqCount} 件神裝！` : "倉庫目前尚無裝備可穿！");
+        openHeroCultivateModal(bObj, true);
+      });
+
+      const btnArmyUn = body.querySelector("#btnArmyUnequipAll");
+      if (btnArmyUn) UI.onTap(btnArmyUn, () => {
+        if (isFacilityBlocked(bObj, "academy")) return;
+        let removed = 0;
+        for (const hh of D.heroes) {
+          const rec = save.equipped[hh.id] || {};
+          for (const slot of Object.keys(D.EQUIP_SLOTS)) {
+            if (rec[slot]) { rec[slot] = null; removed++; }
+          }
+        }
+        persist(); AUD.playSfx("coin");
+        UI.toast(removed ? `↩️ 已全軍卸裝，共回收 ${removed} 件裝備至倉庫！` : "全軍目前皆未穿戴裝備。");
+        openHeroCultivateModal(bObj, true);
+      });
+
+      const btnArmyLv = body.querySelector("#btnArmyLevelUp");
+      if (btnArmyLv) UI.onTap(btnArmyLv, () => {
+        if (isFacilityBlocked(bObj, "academy")) return;
+        const { sqHeroes } = getPriorityHeroOrder();
+        let ups = 0, spent = 0;
+        while (ups < 60) {
+          const cands = sqHeroes.filter(hh => (save.heroLv[hh.id] || 1) < 15);
+          if (!cands.length) break;
+          cands.sort((a, b) => (save.heroLv[a.id] || 1) - (save.heroLv[b.id] || 1));
+          const pick = cands[0];
+          const curLv = save.heroLv[pick.id] || 1;
+          const cost = Math.round((22 + curLv * 16) * disc);
+          if (save.res.meat < cost) break;
+          save.res.meat -= cost;
+          save.heroLv[pick.id] = curLv + 1;
+          addLifeXp("scholar", 20);
+          ups++; spent += cost;
+        }
+        persist(); renderHudAndDocks(true);
+        if (ups > 0) { AUD.playSfx("coin"); UI.toast(`⬆️ 全軍特訓完成！出征主力共提升 ${ups} 級（耗 🍖${spent}）！`, 4000); }
+        else UI.toast("🍖 生肉不足或出征主力已全數滿級 Lv.15！");
+        openHeroCultivateModal(bObj, true);
+      });
+
+      const btnArmySk = body.querySelector("#btnArmyAutoSkill");
+      if (btnArmySk) UI.onTap(btnArmySk, () => {
+        if (isFacilityBlocked(bObj, "academy")) return;
+        const { sqHeroes } = getPriorityHeroOrder();
+        let totLearned = 0, totSpent = 0;
+        for (const hh of sqHeroes) {
+          const lock = CALC.getHeroBranchLock(save, hh.id);
+          const br = lock || ((D.getHeroBranches && D.getHeroBranches(hh.id).rec) || "L");
+          const r = learnBranchForHero(hh, br);
+          totLearned += r.learned; totSpent += r.spent;
+          if (r.learned > 0) addLifeXp("scholar", r.learned * 18);
+        }
+        persist(); renderHudAndDocks(true);
+        if (totLearned > 0) { AUD.playSfx("coin"); UI.toast(`🌳 全軍一鍵配技能完成！點亮 ${totLearned} 個推薦流派節點（耗 🍖${totSpent}）！`, 4400); }
+        else UI.toast("🍖 生肉不足或出征主力推薦流派皆已點滿！");
+        openHeroCultivateModal(bObj, true);
+      });
+
+      const btnArmyReset = body.querySelector("#btnArmyResetAllSkill");
+      if (btnArmyReset) UI.onTap(btnArmyReset, () => {
+        if (isFacilityBlocked(bObj, "academy")) return;
+        let totRef = 0, heroCnt = 0;
+        for (const hh of D.heroes) {
+          const arr = save.talents[hh.id] || [];
+          if (!arr.length) continue;
+          const mapN = Object.fromEntries(hh.tree.map(n => [n.id, n]));
+          for (const id of arr) { if (mapN[id]) totRef += Math.round(mapN[id].cost * disc); }
+          save.talents[hh.id] = [];
+          heroCnt++;
+        }
+        save.res.meat += totRef;
+        persist(); renderHudAndDocks(true);
+        UI.toast(heroCnt ? `🔄 已為全軍 ${heroCnt} 位武將免費洗點，全額退還 🍖+${totRef} 生肉！` : "目前全軍尚未點亮任何天賦。");
+        openHeroCultivateModal(bObj, true);
+      });
+
       const fTog = body.querySelector("#btnToggleHeroFilters");
       if (fTog) UI.onTap(fTog, () => { heroFilterOpen = !heroFilterOpen; openHeroCultivateModal(bObj, true); });
       body.querySelectorAll("[data-htab]").forEach(b => UI.onTap(b, () => { heroMgrTab = b.dataset.htab; openHeroCultivateModal(bObj, false); }));
       body.querySelectorAll("[data-hskin]").forEach(b => UI.onTap(b, () => { heroMgrSkin = b.dataset.hskin; openHeroCultivateModal(bObj, true); }));
-      body.querySelectorAll("[data-hfac]").forEach(b => UI.onTap(b, () => { heroMgrFaction = b.dataset.hfac; openHeroCultivateModal(bObj, true); }));
-      body.querySelectorAll("[data-hrole]").forEach(b => UI.onTap(b, () => { heroMgrFilter = b.dataset.hrole; openHeroCultivateModal(bObj, true); }));
-      body.querySelectorAll("[data-helem]").forEach(b => UI.onTap(b, () => { heroMgrElem = b.dataset.helem; openHeroCultivateModal(bObj, true); }));
-      body.querySelectorAll("[data-hid]").forEach(b => UI.onTap(b, () => { heroMgrId = b.dataset.hid; heroMgrSelNode = "root"; openHeroCultivateModal(bObj, true); }));
+      body.querySelectorAll("[data-hfac]").forEach(b => UI.onTap(b, () => { heroMgrFaction = b.dataset.hfac; lastHeroStripScroll = 0; openHeroCultivateModal(bObj, true); }));
+      body.querySelectorAll("[data-hrole]").forEach(b => UI.onTap(b, () => { heroMgrFilter = b.dataset.hrole; lastHeroStripScroll = 0; openHeroCultivateModal(bObj, true); }));
+      body.querySelectorAll("[data-helem]").forEach(b => UI.onTap(b, () => { heroMgrElem = b.dataset.helem; lastHeroStripScroll = 0; openHeroCultivateModal(bObj, true); }));
+      body.querySelectorAll("[data-hid]").forEach(b => UI.onTap(b, () => {
+        if (stripEl) lastHeroStripScroll = stripEl.scrollLeft;
+        heroMgrId = b.dataset.hid;
+        heroMgrSelNode = "root";
+        openHeroCultivateModal(bObj, true);
+      }));
       bindGarrisonBar(body, bObj, () => openHeroCultivateModal(bObj, true));
       bindBuildingUpgradeBtn(body, bObj, () => openHeroCultivateModal(bObj, true));
       const mv = body.querySelector("#btnMoveAcad"); if (mv && bObj) UI.onTap(mv, () => startPlaceBuilding(bObj.id, bObj.uid));
@@ -3983,8 +4365,7 @@
         openSlotEquipPicker(h, btn.dataset.pickSlot, bObj);
       }));
 
-      // v0.5.1：點選技能卡「只預覽、絕不直接扣肉」，需按預覽卡上的「確認點亮此技能」才購買！
-      const picked = new Set(save.talents[h.id] || []);
+      // 技能節點互動（先預覽再確認＋嚴格左右流派互斥鎖定！）
       const byId = Object.fromEntries(h.tree.map(n => [n.id, n]));
       body.querySelectorAll("[data-nid]").forEach(b => UI.onTap(b, () => {
         heroMgrSelNode = b.dataset.nid;
@@ -3995,9 +4376,8 @@
         if (isFacilityBlocked(bObj, "academy")) return;
         const node = byId[heroMgrSelNode];
         if (!node) return;
-        if (picked.has(node.id)) { UI.toast(`✅ 已習得：${node.desc}`); return; }
-        const ok = !node.req.length || (node.reqAny ? node.req.some(r => picked.has(r)) : node.req.every(r => picked.has(r)));
-        if (!ok) { UI.toast("🔒 請先點亮前置技能節點！"); return; }
+        const chk = CALC.canLearnTalentNode(save, h.id, node.id);
+        if (!chk.ok) { UI.toast(`🔒 ${chk.reason}`, 3600); return; }
         const c = Math.round(node.cost * disc);
         if (save.res.meat < c) { UI.toast(`生肉不足 🍖${c}`); return; }
         save.res.meat -= c; save.talents[h.id] = save.talents[h.id] || []; save.talents[h.id].push(node.id);
@@ -4005,12 +4385,30 @@
         UI.toast(`🌳 成功點亮【${node.ico || ""}${node.name}】${node.shortFx || node.desc}`, 4200);
         openHeroCultivateModal(bObj, true);
       });
+
+      const btnBrL = body.querySelector("#btnOneClickBranchL");
+      if (btnBrL) UI.onTap(btnBrL, () => {
+        if (isFacilityBlocked(bObj, "academy")) return;
+        if (CALC.getHeroBranchLock(save, h.id) === "R") { UI.toast("⛔ 已鎖定右流派，請先點「🔄 免費洗點」即可換流派！"); return; }
+        const r = learnBranchForHero(h, "L");
+        if (r.learned > 0) { addLifeXp("scholar", r.learned * 20); AUD.playSfx("coin"); persist(); renderHudAndDocks(true); UI.toast(`⚡ 一鍵點亮左流派 ${r.learned} 個節點（耗 🍖${r.spent}）！`); openHeroCultivateModal(bObj, true); }
+        else UI.toast("🍖 生肉不足或左流派已點滿！");
+      });
+      const btnBrR = body.querySelector("#btnOneClickBranchR");
+      if (btnBrR) UI.onTap(btnBrR, () => {
+        if (isFacilityBlocked(bObj, "academy")) return;
+        if (CALC.getHeroBranchLock(save, h.id) === "L") { UI.toast("⛔ 已鎖定左流派，請先點「🔄 免費洗點」即可換流派！"); return; }
+        const r = learnBranchForHero(h, "R");
+        if (r.learned > 0) { addLifeXp("scholar", r.learned * 20); AUD.playSfx("coin"); persist(); renderHudAndDocks(true); UI.toast(`💥 一鍵點亮右流派 ${r.learned} 個節點（耗 🍖${r.spent}）！`); openHeroCultivateModal(bObj, true); }
+        else UI.toast("🍖 生肉不足或右流派已點滿！");
+      });
+
       const rs = body.querySelector("#btnResetTal");
       if (rs) UI.onTap(rs, () => {
         if (isFacilityBlocked(bObj, "academy")) return;
         let ref = 0; (save.talents[h.id] || []).forEach(id => { if (byId[id]) ref += Math.round(byId[id].cost * disc); });
         save.res.meat += ref; save.talents[h.id] = []; persist(); renderHudAndDocks(true);
-        UI.toast(`🔄 已洗點退還 🍖${ref}`); openHeroCultivateModal(bObj, true);
+        UI.toast(`🔄 已免費洗點退還 🍖${ref}，左右流派已重新解鎖！`); openHeroCultivateModal(bObj, true);
       });
     }, false, !!preserveScroll);
   }
@@ -4146,12 +4544,12 @@
           <div style="display:flex;gap:5px;flex-wrap:wrap">${makeBuildingUpgradeBtnHtml(bObj)}${bObj ? `<button id="btnMoveB" class="mBtn" type="button">📦 搬家</button>` : ""}</div>
         </div>
       </div>
-      <div class="cardPanel" style="border-color:#ffd588">
+      <div class="cardPanel">
         <div class="cardRow">
           <div>
             <b>🛵 預訂【動態剋屬和牛便當】(+${pct}% 剋傷)</b><br>
-            <small style="color:#b6aa92">不用提前猜！出征時會自動分析你<b>當場打得最吃力的屬性</b>，由鄙視柴犬外送員沿路飆車送進戰場直接生效！</small><br>
-            <small style="color:#86ffbd">目前狀態：${save.bentoPendingPct > 0 ? `✅ 已預訂（+${Math.round(save.bentoPendingPct * 100)}% 待外送）` : "尚未預訂"}</small>
+            <small class="txtMuted">不用提前猜！出征時會自動分析你<b>當場打得最吃力的屬性</b>，由鄙視柴犬外送員沿路飆車送進戰場直接生效！</small><br>
+            <small class="txtGood">目前狀態：${save.bentoPendingPct > 0 ? `✅ 已預訂（+${Math.round(save.bentoPendingPct * 100)}% 待外送）` : "尚未預訂"}</small>
           </div>
           <button id="btnOrderBento" class="mBtn amber" type="button">🍱 預訂外送 (🍖25)</button>
         </div>
@@ -4182,12 +4580,12 @@
           <div style="display:flex;gap:5px;flex-wrap:wrap">${makeBuildingUpgradeBtnHtml(bObj)}${bObj ? `<button id="btnMoveB" class="mBtn" type="button">📦 搬家</button>` : ""}</div>
         </div>
       </div>
-      <div class="cardPanel" style="border-color:#ffb978">
+      <div class="cardPanel">
         <div class="cardRow">
           <div>
             <b>🥁 出征誓師（下場戰場犬兵全面強化！）</b><br>
-            <small style="color:#d6cab4">下場出征：路面犬兵出兵加速 25% ＋ 衝撞傷害 2× ＋ 每兵多擋 1 隻敵軍！</small><br>
-            <small style="color:#86ffbd">${save.barracksVow ? "✅ 已誓師：下場出征犬兵速出＋2×傷害＋額外擋怪！" : "尚未誓師"}</small>
+            <small class="txtMuted">下場出征：路面犬兵出兵加速 25% ＋ 衝撞傷害 2× ＋ 每兵多擋 1 隻敵軍！</small><br>
+            <small class="txtGood">${save.barracksVow ? "✅ 已誓師：下場出征犬兵速出＋2×傷害＋額外擋怪！" : "尚未誓師"}</small>
           </div>
           <button id="btnBarracksVow" class="mBtn amber" type="button">${save.barracksVow ? "✅ 已誓師" : "🥁 出征誓師 (🍖15)"}</button>
         </div>
@@ -4227,11 +4625,11 @@
     const groomCdLeft = Math.max(0, Math.ceil(((save.lastKennelGroomTs || 0) + 120000 - nowTs) / 1000));
     const html = `
       ${makeGarrisonBarHtml(bObj)}
-      <div class="cardPanel" style="border-color:#88ffd0">
+      <div class="cardPanel">
         <div class="cardRow">
           <div>
             <b>🐾 免費梳毛互動（狗窩專屬福利！）</b><br>
-            <small style="color:#d6cab4">替值班犬將梳毛放鬆：免費獲得 <b>🐾+2 獸皮 ＋ 🦴+1 骨頭</b>（冷卻 120 秒）</small>
+            <small class="txtMuted">替值班犬將梳毛放鬆：免費獲得 <b>🐾+2 獸皮 ＋ 🦴+1 骨頭</b>（冷卻 120 秒）</small>
           </div>
           <button id="btnKennelGroom" class="mBtn ${groomCdLeft > 0 ? "poor" : "jade"}" type="button">${groomCdLeft > 0 ? `⏳ 冷卻 ${groomCdLeft}s` : "🐾 免費梳毛領獸皮＆骨頭"}</button>
         </div>
@@ -4305,7 +4703,7 @@
     UI.openModal("🎁 兌換主公專屬賜寶碼", `
       <div class="cardPanel">
         <b>目前登入主公：【${save.playerName || "未命名"}】</b><br>
-        <small style="color:#bfb49c">若禮包碼有指定主公名號，僅限對應主公可領取！</small>
+        <small class="txtMuted">若禮包碼有指定主公名號，僅限對應主公可領取！</small>
         <div style="display:flex;gap:6px;margin-top:8px">
           <input id="inpGiftCode" class="devInput" type="text" placeholder="貼上 SHIN-... 賜寶碼">
           <button id="btnDoRedeem" class="mBtn jade" type="button">🎁 領取</button>
@@ -4457,8 +4855,8 @@
     } else if (tab === "wiki") {
       content = `
         <div class="devCard">
-          <div class="devSecTitle"><span>🔥 五元素相剋循環表</span><small style="color:#86ffbd">打對 1.50× · 被剋 0.58×</small></div>
-          <div style="font-size:13.5px;font-weight:900;text-align:center;padding:6px;background:rgba(0,0,0,0.35);border-radius:10px;color:#ffe699">
+          <div class="devSecTitle"><span>🔥 五元素相剋循環表</span><small class="txtGood">打對 1.50× · 被剋 0.58×</small></div>
+          <div class="elemCycleBox" style="font-size:13.5px;font-weight:900;text-align:center;padding:6px;background:rgba(0,0,0,0.35);border-radius:10px;color:#ffe699">
             🔥火 ▶ ❄️冰 ▶ 🌪️風 ▶ 🪨岩 ▶ ⚡雷 ▶ 🔥火
           </div>
           <table class="wikiTable">
@@ -4472,26 +4870,26 @@
         </div>
 
         <div class="devCard">
-          <div class="devSecTitle"><span>🌈 五大元素固有特效（普攻自動觸發）</span><small style="color:#86ffbd">法師強化 +40%</small></div>
+          <div class="devSecTitle"><span>🌈 五大元素固有特效（普攻自動觸發）</span><small class="txtGood">法師強化 +50%</small></div>
           <table class="wikiTable">
             <tr><th>元素</th><th>固有特效</th><th>實戰機制</th></tr>
             ${D.ELEM_CYCLE.map(eid => {
               const el = D.ELEMENTS[eid], inn = D.ELEM_INNATAS[eid];
-              return `<tr><td>${el.ico} ${el.name}</td><td><b>${inn.name}</b></td><td style="color:#ded3bc">${inn.desc}</td></tr>`;
+              return `<tr><td>${el.ico} ${el.name}</td><td><b>${inn.name}</b></td><td>${inn.desc}</td></tr>`;
             }).join("")}
           </table>
         </div>
 
         <div class="devCard">
-          <div class="devSecTitle"><span>⚔️ 七大職業獨門絕學</span><small style="color:#ffe084">各司其職</small></div>
+          <div class="devSecTitle"><span>⚔️ 七大職業獨門絕學</span><small class="txtGold">極致分工</small></div>
           <table class="wikiTable">
             <tr><th>職業</th><th>獨門絕學</th><th>實戰機制</th></tr>
-            ${Object.entries(D.CLASS_SIGNATURES).map(([role, cs]) => `<tr><td><b>${cs.ico} ${role}</b></td><td><b>${cs.name}</b></td><td style="color:#ded3bc">${cs.desc}</td></tr>`).join("")}
+            ${Object.entries(D.CLASS_SIGNATURES).map(([role, cs]) => `<tr><td><b>${cs.ico} ${role}</b></td><td><b>${cs.name}</b></td><td>${cs.desc}</td></tr>`).join("")}
           </table>
         </div>
 
         <div class="glossGrid">
-          ${D.ENCYCLOPEDIA.map(e => `<div class="glossCard"><small style="color:#9beeff">${e.cat}</small><h4>${e.name}</h4><div>${e.desc}</div></div>`).join("")}
+          ${D.ENCYCLOPEDIA.map(e => `<div class="glossCard"><small class="txtInfo">${e.cat}</small><h4>${e.name}</h4><div>${e.desc}</div></div>`).join("")}
         </div>
       `;
     } else {
@@ -5446,11 +5844,9 @@
       return;
     }
 
-    // 點擊已解鎖空地基 → 直接展開設計圖宣紙 2 欄建造抽屜並鎖定該地基！
+    // 點擊已解鎖空地基 → 直接展開寬敞全尺寸「犬村營建大圖鑑」並鎖定該地基！
     selectedPlotId = bestPlot.id;
-    const dr = document.getElementById("buildDrawer");
-    dr.classList.remove("hidden");
-    renderBuildDrawer();
+    openBuildBlueprintModal(false);
   });
   UI.onTap(document.getElementById("btnConfirmPlace"), confirmPlaceBuilding);
   UI.onTap(document.getElementById("btnCancelPlace"), () => { placeMode = null; brushMode = null; selectedPlotId = null; document.getElementById("placeBanner").classList.add("hidden"); });
@@ -5458,15 +5854,8 @@
   UI.onTap(document.getElementById("btnVilZoomOut"), () => UI.toast(`🔍 犬村縮放 ${Math.round(VIL.zoomBy(-0.22) * 100)}%`));
   UI.onTap(document.getElementById("btnVilZoomReset"), () => UI.toast(`🎯 視角已置中 (${Math.round(VIL.resetCam() * 100)}%)`));
   UI.onTap(document.getElementById("btnToggleBuild"), () => {
-    const dr = document.getElementById("buildDrawer");
-    if (dr.classList.contains("hidden")) {
-      selectedPlotId = null;
-      dr.classList.remove("hidden");
-      renderBuildDrawer();
-    } else {
-      selectedPlotId = null;
-      dr.classList.add("hidden");
-    }
+    selectedPlotId = null;
+    openBuildBlueprintModal(false);
   });
   const bDirEl = document.getElementById("btnBuildingDir");
   if (bDirEl) UI.onTap(bDirEl, openBuildingDirectoryModal);

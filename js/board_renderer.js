@@ -155,8 +155,12 @@ window.SHIN_BOARD_GFX = (function () {
   }
 
   function getEnemyImg(e, stage) {
-    if (e.isBoss) return getImg((stage && stage.bossImg) || "assets/enemies/enemy_boss_bull.png");
-    if (e.flying) return getImg("assets/enemies/enemy_crow_fly.png");
+    if (e.isBoss || e.kind === "boss") return getImg((stage && stage.bossImg) || "assets/enemies/enemy_boss_bull.png");
+    if (e.flying || e.kind === "crow") return getImg("assets/enemies/enemy_crow_fly.png");
+    if (e.kind === "turtle") return getImg("assets/enemies/enemy_turtle_shield.png");
+    if (e.kind === "cat") return getImg("assets/enemies/enemy_cat_mres.png");
+    if (e.kind === "boar" || e.kind === "elite") return getImg("assets/enemies/enemy_boar_armor.png");
+    if (e.kind === "rat") return getImg("assets/enemies/enemy_rat.png");
     if ((e.maxShield || 0) > 0 && (e.shield > 0 || ((e.armor || 0) < 0.35 && (e.mdef || 0) < 0.35))) {
       return getImg("assets/enemies/enemy_turtle_shield.png");
     }
@@ -417,7 +421,7 @@ window.SHIN_BOARD_GFX = (function () {
       const runBob = Math.abs(Math.sin(timeSec * 15 + u.uid)) * 4.2;
       const rad = lay.cell * 0.27;
       const actSwing = s.actAnim > 0 ? Math.sin(s.actAnim * Math.PI * 4) : 0;
-      const dirX = pathDirX(stage, s.pathIdx, u.isSupport && !s.returning);
+      const dirX = pathDirX(stage, s.pathIdx, !s.returning);
       const faceLeft = dirX < 0;
 
       ctx.save();
@@ -675,11 +679,32 @@ window.SHIN_BOARD_GFX = (function () {
       }
       ctx.restore();
 
+      // 右上角：五行元素徽章
       ctx.fillStyle = "rgba(12,10,8,0.88)";
       ctx.beginPath(); ctx.arc(ux + rad * 0.92, uy - rad * 0.78, Math.max(9, lay.cell * 0.16), 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = elDef.color; ctx.lineWidth = 1.6; ctx.stroke();
       ctx.font = `${Math.max(12, Math.round(lay.cell * 0.24))}px sans-serif`; ctx.textAlign = "center";
       ctx.fillText(u.isSupport ? "👑" : elDef.ico, ux + rad * 0.92, uy - rad * 0.78 + 4.5);
+
+      // v0.8.0 左上角：清晰戰場職業標記（一眼辨識 💎盾 / 🪓甲 / 🦅空 / 🌀群 / ⛓️控 / 🔮法 / 👑輔！）
+      const rb = D.ROLE_BADGES && D.ROLE_BADGES[h.role];
+      if (rb) {
+        const pw = Math.max(25, Math.round(lay.cell * 0.56));
+        const ph = 14;
+        const px = ux - rad * 1.18;
+        const py = uy - rad * 1.14;
+        ctx.save();
+        ctx.fillStyle = "rgba(12, 9, 7, 0.85)";
+        rrect(ctx, px - 1, py - 1, pw + 2, ph + 2, 6); ctx.fill();
+        ctx.fillStyle = rb.bg;
+        rrect(ctx, px, py, pw, ph, 5); ctx.fill();
+        ctx.strokeStyle = rb.border; ctx.lineWidth = 1.25; ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `900 ${Math.max(8.5, Math.round(lay.cell * 0.17))}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.fillText(rb.label, px + pw / 2, py + ph - 3.2);
+        ctx.restore();
+      }
 
       // 狀態泡泡移到「等級牌正上方、緊靠左側邊緣」，乾淨留在自己格內絕不遮臉也不撞鄰居！
       if (!u.isSupport && !u.demon && (u.buffTimer > 0 || globalSupPct > 0)) {

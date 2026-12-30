@@ -3780,6 +3780,243 @@ html, body {
   background: linear-gradient(90deg, #5692e8, #9ad2ff);
 }
 
+/* ==================== v0.8.0 宣紙高對比語義色、大圖鑑營建彈窗、SVG 雙流派互斥技能樹與一鍵整軍 ==================== */
+.affixFixed { color: #ffe49b; font-weight: 800; }
+.affixRand  { color: #86f5c2; font-weight: 800; }
+.txtGold    { color: #ffe084; font-weight: 800; }
+.txtGood    { color: #7ef5bc; font-weight: 800; }
+.txtBad     { color: #ff9e94; font-weight: 800; }
+.txtInfo    { color: #9beeff; font-weight: 800; }
+.txtPurple  { color: #e2c2ff; font-weight: 800; }
+.txtMuted   { color: #cfc2aa; }
+
+/* 宣紙亮底高對比覆寫（解決淺黃／淺綠字在宣紙上難以辨識問題，全站達 WCAG AA 高對比！） */
+.modalOverlay.parchmentModal .modalSheet {
+  width: min(760px, 95vw) !important;
+  max-height: 90vh !important;
+}
+.modalOverlay.parchmentModal .affixFixed,
+.modalOverlay.parchmentModal .txtGold {
+  color: #8a4904 !important;
+  font-weight: 900 !important;
+}
+.modalOverlay.parchmentModal .affixRand,
+.modalOverlay.parchmentModal .txtGood,
+.modalOverlay.parchmentModal .diffUp {
+  color: #116b40 !important;
+  font-weight: 900 !important;
+}
+.modalOverlay.parchmentModal .txtBad,
+.modalOverlay.parchmentModal .diffDown {
+  color: #b51f1a !important;
+  font-weight: 900 !important;
+}
+.modalOverlay.parchmentModal .txtInfo {
+  color: #0e597c !important;
+  font-weight: 900 !important;
+}
+.modalOverlay.parchmentModal .txtPurple {
+  color: #5b2896 !important;
+  font-weight: 900 !important;
+}
+.modalOverlay.parchmentModal .txtMuted,
+.modalOverlay.parchmentModal .diffEq {
+  color: #5c4125 !important;
+}
+.modalOverlay.parchmentModal .cmpBox.newOne {
+  background: linear-gradient(180deg, #effaf3 0%, #d8f0e1 100%) !important;
+  border: 2px solid #218054 !important;
+}
+.modalOverlay.parchmentModal .glossCard,
+.modalOverlay.parchmentModal .devCard {
+  background: linear-gradient(180deg, #fcf5e3 0%, #efe1be 100%) !important;
+  border: 1.5px solid #966a3c !important;
+  color: #36200d !important;
+}
+.modalOverlay.parchmentModal .glossCard h4,
+.modalOverlay.parchmentModal .devSecTitle,
+.modalOverlay.parchmentModal .devSecTitle span,
+.modalOverlay.parchmentModal table,
+.modalOverlay.parchmentModal td,
+.modalOverlay.parchmentModal th {
+  color: #2f1a0a !important;
+}
+.modalOverlay.parchmentModal .elemCycleBox {
+  background: rgba(112, 74, 34, 0.14) !important;
+  color: #4a2808 !important;
+  border: 1.2px solid rgba(138, 92, 42, 0.35);
+}
+.modalOverlay.parchmentModal .mythicTag {
+  background: rgba(186, 88, 12, 0.18) !important;
+  color: #8f3c04 !important;
+  border: 1.2px solid #c46a1a !important;
+}
+
+/* 寬敞全尺寸「犬村營建大圖鑑」建築彈窗 */
+.bpTabsBar {
+  display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 10px;
+}
+.bpTabsBar .subTabBtn {
+  flex: 1; min-width: 96px; padding: 9px 10px; font-size: 13px; font-weight: 900;
+}
+.bpPlotBanner {
+  padding: 9px 12px; border-radius: 10px; margin-bottom: 10px;
+  background: linear-gradient(180deg, #fff4d6, #f2ddaa);
+  border: 1.6px solid #c28a36; color: #47280b;
+  font-size: 12.5px; font-weight: 800;
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.bpModalGrid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 11px;
+}
+.bpModalCard {
+  display: flex; flex-direction: column; gap: 7px;
+  padding: 11px; border-radius: 12px;
+  background: linear-gradient(180deg, #fffaf0 0%, #f1e2be 100%);
+  border: 1.8px solid #966a3c;
+  box-shadow: 0 3px 10px rgba(58, 34, 12, 0.14);
+  color: #36200d;
+}
+.bpModalCard.owned {
+  background: linear-gradient(180deg, #f2faf4 0%, #dceee2 100%);
+  border-color: #2c855a;
+}
+.bpCardHead {
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+}
+.bpCardTitle {
+  font-size: 14.5px; font-weight: 900; color: #2b1707;
+}
+.bpStateBadge {
+  font-size: 10.5px; font-weight: 900; padding: 2px 7px; border-radius: 999px;
+  background: rgba(138, 75, 6, 0.14); color: #7a4208; border: 1px solid rgba(138, 75, 6, 0.35);
+  white-space: nowrap;
+}
+.bpStateBadge.built {
+  background: rgba(24, 126, 78, 0.16); color: #12633c; border-color: rgba(24, 126, 78, 0.42);
+}
+.bpArtFrame {
+  position: relative; height: 106px; border-radius: 10px;
+  background: radial-gradient(circle at 50% 60%, rgba(255, 250, 232, 0.92), rgba(218, 192, 140, 0.65));
+  border: 1.2px solid rgba(150, 106, 60, 0.38);
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.bpArtFrame img {
+  max-width: 92%; max-height: 92%; object-fit: contain;
+  filter: drop-shadow(0 5px 8px rgba(40, 22, 6, 0.32));
+}
+.bpProsPill {
+  position: absolute; right: 6px; bottom: 6px;
+  font-size: 10.5px; font-weight: 900; padding: 2px 7px; border-radius: 999px;
+  background: rgba(48, 28, 12, 0.86); color: #ffe799; border: 1px solid #dfb15a;
+}
+.bpDescFull {
+  font-size: 12px; line-height: 1.48; color: #4a2e14; flex: 1;
+}
+.bpCostRow {
+  display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+  font-size: 12px; font-weight: 900; padding: 5px 8px; border-radius: 8px;
+  background: rgba(128, 86, 42, 0.10); color: #472a10;
+}
+.bpCostRow .lack { color: #b51f1a; }
+.bpCostRow .ok { color: #126b42; }
+
+/* 全軍一鍵整軍工具列（演武院頂部） */
+.armyQuickBar {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 9px 10px; border-radius: 11px; margin-bottom: 10px;
+  background: linear-gradient(180deg, #fff6de 0%, #edd9a8 100%);
+  border: 1.8px solid #b57e32;
+}
+.armyQuickHead {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+  font-size: 12.5px; font-weight: 900; color: #472608;
+}
+.armyQuickBtns {
+  display: flex; gap: 6px; flex-wrap: wrap;
+}
+.armyQuickBtns .mBtn {
+  font-size: 11.5px; padding: 6px 9px;
+}
+
+/* 視覺化 SVG 連線雙流派互斥技能樹 */
+.svgTreeWrap {
+  display: flex; flex-direction: column; gap: 8px;
+}
+.svgBranchHeads {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+}
+.svgBranchPill {
+  padding: 7px 9px; border-radius: 10px;
+  background: linear-gradient(180deg, #fff9ea, #efe0ba);
+  border: 1.6px solid #a67a44; color: #38210d;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.svgBranchPill.chosen {
+  background: linear-gradient(180deg, #dff6ea, #c0e8d3);
+  border: 2px solid #1f7d50;
+  box-shadow: 0 2px 8px rgba(24, 124, 76, 0.22);
+}
+.svgBranchPill.lockedOut {
+  background: linear-gradient(180deg, #f3e4de, #e3cec6);
+  border: 1.5px dashed #a85448;
+  opacity: 0.72;
+}
+.svgBranchTitle {
+  font-size: 12.5px; font-weight: 900; color: #2b1707;
+  display: flex; justify-content: space-between; align-items: center; gap: 4px; flex-wrap: wrap;
+}
+.svgBranchTag {
+  font-size: 11px; color: #5c4024; margin-top: 2px; line-height: 1.3;
+}
+.svgTreeCanvas {
+  position: relative; width: 100%; height: 390px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 14%, rgba(255, 250, 232, 0.85), rgba(232, 212, 168, 0.65));
+  border: 1.6px solid #a87b46;
+  overflow: hidden;
+}
+.svgTreeSvg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none;
+}
+.svgNodePos {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 44%; max-width: 240px; min-width: 138px;
+}
+.svgNodePos.isRoot {
+  width: 56%; max-width: 270px;
+}
+.svgNodePos .talNodeCard {
+  width: 100%; padding: 6px 8px; text-align: left;
+  cursor: pointer; border-radius: 10px;
+}
+.svgNodePos .talNodeCard.branchLocked {
+  background: linear-gradient(180deg, #efe2dc, #dfcbc2) !important;
+  border: 1.5px dashed #a65448 !important;
+  opacity: 0.68 !important;
+}
+.svgNodePos .talNodeCard.branchLocked .talNodeFx {
+  color: #9e2a22 !important;
+}
+.svgNodeRow1 {
+  display: flex; justify-content: space-between; align-items: center; gap: 4px;
+}
+.svgLockTag {
+  font-size: 9.5px; font-weight: 900; padding: 1px 6px; border-radius: 999px;
+  white-space: nowrap; flex-shrink: 0; line-height: 1.3;
+  background: rgba(181, 31, 26, 0.16); color: #a81c16; border: 1px solid rgba(181, 31, 26, 0.35);
+}
+
+@media (max-width: 540px) {
+  .bpModalGrid { grid-template-columns: 1fr; }
+  .svgTreeCanvas { height: 400px; }
+  .svgNodePos { width: 46%; min-width: 128px; }
+  .svgNodePos.isRoot { width: 72%; }
+  .svgBranchHeads { grid-template-columns: 1fr; }
+}
+
 .hidden { display: none !important; }
 
 

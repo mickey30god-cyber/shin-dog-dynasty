@@ -78,10 +78,56 @@ window.SHIN_CALC = (function () {
     return Math.round(score);
   }
 
+  // v0.8.0：檢查武將已鎖定的流派（"L" 左流派 / "R" 右流派 / null 未選）
+  function getHeroBranchLock(save, heroId) {
+    const h = D.heroes.find(x => x.id === heroId);
+    if (!h) return null;
+    const picked = (save && save.talents && save.talents[heroId]) || [];
+    for (const id of picked) {
+      const nd = h.tree.find(n => n.id === id);
+      if (nd && (nd.branch === "L" || nd.branch === "R")) return nd.branch;
+    }
+    return null;
+  }
+
+  // v0.8.0：嚴格檢驗節點前置條件＋左右流派互斥鎖定
+  function canLearnTalentNode(save, heroId, nodeId) {
+    const h = D.heroes.find(x => x.id === heroId);
+    if (!h) return { ok: false, reason: "找不到武將", blockedByBranch: false };
+    const nd = h.tree.find(n => n.id === nodeId);
+    if (!nd) return { ok: false, reason: "找不到技能節點", blockedByBranch: false };
+    const picked = new Set((save && save.talents && save.talents[heroId]) || []);
+    if (picked.has(nodeId)) return { ok: false, reason: "已學會此天賦", blockedByBranch: false };
+    const lockedBranch = getHeroBranchLock(save, heroId);
+    if (lockedBranch && (nd.branch === "L" || nd.branch === "R") && nd.branch !== lockedBranch) {
+      const brMeta = (D.getHeroBranches && D.getHeroBranches(heroId)) || {};
+      const lockName = (brMeta[lockedBranch] && brMeta[lockedBranch].name) || (lockedBranch === "L" ? "左流派" : "右流派");
+      return { ok: false, reason: `已選【${lockName}】互斥鎖定（可點「🔄 免費洗點」隨時改流派）`, blockedByBranch: true };
+    }
+    const reqs = nd.req || [];
+    const reqOk = !reqs.length || (nd.reqAny ? reqs.some(r => picked.has(r)) : reqs.every(r => picked.has(r)));
+    if (!reqOk) {
+      const reqNames = reqs.map(r => { const rn = h.tree.find(x => x.id === r); return rn ? rn.name : r; }).join("、");
+      return { ok: false, reason: `需先學會前置：【${reqNames}】`, blockedByBranch: false };
+    }
+    return { ok: true, reason: "", blockedByBranch: false };
+  }
+
   function getTalentStats(save, heroId) {
     const h = D.heroes.find(x => x.id === heroId);
-    const picked = new Set((save.talents && save.talents[heroId]) || []);
-    const out = { flatAtk: 0, atkPct: 0, spd: 0, crit: 0, critDmg: 0, targets: 0, solLife: 0, elemBonus: 0, shieldBonus: 0, bossBonus: 0, demonDmg: 0, auraPct: 0, auraCrit: 0, solCdPct: 0, solSpd: 0, buffDur: 0 };
+    const picked = new Set((save && save.talents && save.talents[heroId]) || []);
+    const out = {
+      flatAtk: 0, atkPct: 0, spd: 0, crit: 0, critDmg: 0, targets: 0, solLife: 0,
+      elemBonus: 0, shieldBonus: 0, bossBonus: 0, demonDmg: 0,
+      auraPct: 0, auraCrit: 0, solCdPct: 0, solSpd: 0, buffDur: 0,
+      cleaveEvery3: 0, cleaveDmgAdd: 0, killRage: 0, critDoubleRage: 0,
+      shatterRadMul: 0, shatterDmgAdd: 0, execPct: 0, execDmgAdd: 0,
+      airDmgAdd: 0, airGoldAdd: 0, snipeMulAdd: 0,
+      stunAdd: 0, stunVulnAdd: 0, stunAoe: 0, chainAdd: 0,
+      burnCapAdd: 0, burnExplode: 0, frostNeed3: 0, frostFreeze: 0,
+      rockShredAdd: 0, windCapAdd: 0, pushBack: 0, defPen: 0,
+      logiHealBonus: 0, logiGoldAdd: 0, logiRageAdd: 0
+    };
     if (!h) return out;
     for (const n of h.tree) {
       if (!picked.has(n.id) || !n.fx) continue;
@@ -110,21 +156,21 @@ window.SHIN_CALC = (function () {
     const atkPctMul = 1 + eqSum.atkPct + (ts.atkPct || 0);
     const totalAtk = h.isSupport ? 0 : Math.max(1, Math.round(baseFlat * metaMul * battleLvMul * atkPctMul));
     const totalSpdPct = ts.spd + eqSum.spd + (bLv - 1) * 0.04;
-    const realCd = Math.max(0.30, h.cd / (1 + totalSpdPct));
+    const realCd = Math.max(0.28, h.cd / (1 + totalSpdPct));
 
     const supBaseAura = 0.12 + (bLv - 1) * 0.04;
     const supMetaAura = Math.min(0.12, (metaLv - 1) * 0.01);
     const supEqAura = Math.min(0.16, eqSum.atk * 0.008 + eqSum.atkPct * 0.25 + eqSum.elemBonus * 0.12);
-    const supAura = h.isSupport ? Math.min(0.55, supBaseAura + supMetaAura + supEqAura + (ts.auraPct || 0)) : 0;
-    const supAuraCrit = h.isSupport ? Math.min(0.20, (ts.auraCrit || 0) + eqSum.crit * 0.25) : 0;
-    const supSolCd = h.isSupport ? Math.max(14, Math.round(36 / (1 + (ts.solCdPct || 0) + eqSum.spd * 0.55 + eqSum.solLife * 0.03))) : 36;
+    const supAura = h.isSupport ? Math.min(0.60, supBaseAura + supMetaAura + supEqAura + (ts.auraPct || 0)) : 0;
+    const supAuraCrit = h.isSupport ? Math.min(0.25, (ts.auraCrit || 0) + eqSum.crit * 0.25) : 0;
+    const supSolCd = h.isSupport ? Math.max(12, Math.round(36 / (1 + (ts.solCdPct || 0) + eqSum.spd * 0.55 + eqSum.solLife * 0.03))) : 36;
     const supSolSpd = h.isSupport ? Number((2.15 * (1 + (ts.solSpd || 0))).toFixed(2)) : 2.15;
     const supBuffDur = h.isSupport ? Number((6.0 + (ts.buffDur || 0) + eqSum.solLife * 0.25).toFixed(1)) : 6.0;
 
     return {
       metaLv, baseAtk: h.atk + Math.floor((metaLv - 1) * 0.4), eqAtk: eqSum.atk, talAtk: ts.flatAtk,
       totalAtk, realCd, spdPct: totalSpdPct,
-      crit: Math.min(0.88, (h.crit || 0) + ts.crit + eqSum.crit),
+      crit: Math.min(0.90, (h.crit || 0) + ts.crit + eqSum.crit),
       critDmg: (h.critDmg || 1.6) + (ts.critDmg || 0) + eqSum.critDmg,
       elemBonus: ts.elemBonus + eqSum.elemBonus,
       shieldBonus: (ts.shieldBonus || 0) + eqSum.shieldBonus,
@@ -132,7 +178,15 @@ window.SHIN_CALC = (function () {
       solLife: ts.solLife + eqSum.solLife,
       demonDmg: ts.demonDmg,
       targets: (h.targets || 1) + ts.targets,
-      supAura, supAuraCrit, supSolCd, supSolSpd, supBuffDur
+      supAura, supAuraCrit, supSolCd, supSolSpd, supBuffDur,
+      // v0.8.0 武將專屬天賦戰鬥鉤子
+      cleaveEvery3: ts.cleaveEvery3, cleaveDmgAdd: ts.cleaveDmgAdd, killRage: ts.killRage, critDoubleRage: ts.critDoubleRage,
+      shatterRadMul: ts.shatterRadMul, shatterDmgAdd: ts.shatterDmgAdd, execPct: ts.execPct, execDmgAdd: ts.execDmgAdd,
+      airDmgAdd: ts.airDmgAdd, airGoldAdd: ts.airGoldAdd, snipeMulAdd: ts.snipeMulAdd,
+      stunAdd: ts.stunAdd, stunVulnAdd: ts.stunVulnAdd, stunAoe: ts.stunAoe, chainAdd: ts.chainAdd,
+      burnCapAdd: ts.burnCapAdd, burnExplode: ts.burnExplode, frostNeed3: ts.frostNeed3, frostFreeze: ts.frostFreeze,
+      rockShredAdd: ts.rockShredAdd, windCapAdd: ts.windCapAdd, pushBack: ts.pushBack, defPen: ts.defPen,
+      logiHealBonus: ts.logiHealBonus, logiGoldAdd: ts.logiGoldAdd, logiRageAdd: ts.logiRageAdd
     };
   }
 
@@ -296,6 +350,7 @@ window.SHIN_CALC = (function () {
   return {
     isDrumTile, isNearDrum, getDrumTier, sortHeroesByRole,
     getEquipStats, formatEquipStatsLine, getItemHolder, scoreEquipForHero,
+    getHeroBranchLock, canLearnTalentNode,
     getTalentStats, getHeroFullStats, rangeBadgeText,
     recomputeBoardSynergies, detectWeakestElement, computeVillageProsperity,
     encodeLordGift, decodeLordGift,

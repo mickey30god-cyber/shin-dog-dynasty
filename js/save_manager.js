@@ -5,7 +5,7 @@ window.SHIN_SAVE = (function () {
     const stUse = stageForDrums || (D.stages && D.stages[0]);
     const drums = (D.rollRandomDrums && stUse) ? D.rollRandomDrums(stUse) : [];
     return {
-      hp: 20, maxHp: 20, gold: 210, wave: 0, running: false, paused: false, spawnLeft: 0, spawnTimer: 0,
+      hp: 20, maxHp: 20, gold: 210, wave: 0, running: false, paused: false, spawnLeft: 0, spawnTimer: 0, spawnQueue: [],
       autoNextTimer: 0, curWaveDef: null, lastLeakElem: null, lastLeakWave: 0,
       drumTiles: drums, drumCharge: 45, drumFlashT: 0,
       hitStopT: 0, shakeT: 0, shakeMag: 0, battleElapsed: 0, heroDmg: {},
@@ -76,7 +76,7 @@ window.SHIN_SAVE = (function () {
           fightTimer: 0, demonAfterglow: 0, actState: "idle", actTimer: 1 + (i % 4), actLabel: nd.label || "🚶散步"
         };
       }),
-      villageLogs: [`歡迎來到《真•犬國無雙》${D.version}！全新手繪山水犬山寨、12 處山水地基、宣紙胡桃木介面與 5 格資源卡正式上線！`],
+      villageLogs: [`歡迎來到《真•犬國無雙》${D.version}！34將專屬互斥雙流派、混編大軍陣、全軍一鍵整軍與高對比宣紙大圖鑑正式上線！`],
       daySec: 70,
       talents: {}
     };
@@ -113,6 +113,39 @@ window.SHIN_SAVE = (function () {
     }
     const maxTierLv = (D.LAND_TIERS ? D.LAND_TIERS.length - 1 : 2);
     merged.landTier = Math.min(maxTierLv, Math.max(merged.landTier || 0, maxNeed));
+  }
+
+  // v0.8.0：安全遷移舊版 v0.7.0 天賦節點 ID（b/c/b1/b2/c1/c2/u1/u2），全額退還🍖生肉供玩家體驗新互斥雙流派！
+  function migrateLegacyTalents(merged) {
+    if (!merged.talents || typeof merged.talents !== "object") { merged.talents = {}; return; }
+    const legacyCosts = { b: 28, c: 28, b1: 40, b2: 40, c1: 40, c2: 40, u1: 65, u2: 65 };
+    let totalRefund = 0;
+    for (const h of D.heroes) {
+      const arr = merged.talents[h.id];
+      if (!Array.isArray(arr) || !arr.length) continue;
+      const validIds = new Set(h.tree.map(n => n.id));
+      const kept = [];
+      let pickedBranch = null;
+      for (const id of arr) {
+        if (!validIds.has(id)) {
+          totalRefund += legacyCosts[id] || 30;
+          continue;
+        }
+        const nd = h.tree.find(n => n.id === id);
+        if (nd && (nd.branch === "L" || nd.branch === "R")) {
+          if (pickedBranch && pickedBranch !== nd.branch) { totalRefund += nd.cost || 30; continue; }
+          pickedBranch = nd.branch;
+        }
+        if (!kept.includes(id)) kept.push(id);
+      }
+      merged.talents[h.id] = kept;
+    }
+    if (totalRefund > 0) {
+      merged.res.meat = (merged.res.meat || 0) + totalRefund;
+      if (Array.isArray(merged.villageLogs)) {
+        merged.villageLogs.unshift(`🔄 技能樹全面升級為【34將專屬互斥雙流派】！已全額退還舊天賦 🍖+${totalRefund} 生肉供重新配點！`);
+      }
+    }
   }
 
   function loadSave() {
@@ -162,6 +195,7 @@ window.SHIN_SAVE = (function () {
           if (b.handoverCd == null) b.handoverCd = 0;
         });
         migrateBuildingsToPlots(merged);
+        migrateLegacyTalents(merged);
         // 遷移舊版 32×32 格子座標的犬隻到新版全景路徑節點 (0..1)
         const pathNodes = D.VILLAGE_PATH_NODES || [{ id: "n4", nx: 0.45, ny: 0.64 }];
         if (!Array.isArray(merged.dogsVillage) || !merged.dogsVillage.length) merged.dogsVillage = base.dogsVillage;

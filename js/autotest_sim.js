@@ -41,9 +41,18 @@ window.SHIN_AUTOTEST = (function () {
 
     const treeOk = D.heroes.every(h => {
       const ids = new Set(h.tree.map(n => n.id));
-      return h.tree.length === 9 && h.tree[0].req.length === 0 && h.tree.every(n => n.req.every(r => ids.has(r)));
+      const lNodes = h.tree.filter(n => n.branch === "L");
+      const rNodes = h.tree.filter(n => n.branch === "R");
+      return h.tree.length === 7 && h.tree[0].id === "root" && h.tree[0].req.length === 0
+        && lNodes.length === 3 && rNodes.length === 3
+        && h.tree.every(n => n.req.every(r => ids.has(r)));
     });
-    add("全武將9節點天賦樹拓撲", treeOk, `${D.heroes.length}位武將皆為完整 1→2→4→2 樹狀圖`);
+    const branchNamesSet = new Set(D.heroes.map(h => h.branches ? `${h.branches.L.name}|${h.branches.R.name}` : ""));
+    const mockTalSave = { talents: { guanyu: ["root", "l1"] } };
+    const mutexOk = !!(window.SHIN_CALC && window.SHIN_CALC.canLearnTalentNode
+      && window.SHIN_CALC.canLearnTalentNode(mockTalSave, "guanyu", "l2").ok
+      && !window.SHIN_CALC.canLearnTalentNode(mockTalSave, "guanyu", "r1").ok);
+    add("v0.8.0 34將專屬互斥雙流派天賦樹", treeOk && mutexOk && branchNamesSet.size === D.heroes.length, `${D.heroes.length}將皆為 1→(L3 XOR R3) 專屬樹・流派不重複=${branchNamesSet.size}/34・互斥鎖定=${mutexOk}`);
 
     const rNoBar = runPersonaBattle(D.stages[0], "novice");
     const rWithBar = runPersonaBattle(D.stages[0], "mid");
@@ -89,6 +98,16 @@ window.SHIN_AUTOTEST = (function () {
     const [dc0, dr0] = drumsTest[0].split(",").map(Number);
     const dtCenter = calcOk ? window.SHIN_CALC.getDrumTier(mockDrumB, dc0, dr0) : null;
     add("v0.7.0 戰鼓祭壇雙階加成＆擊鼓蓄能", calcOk && dtCenter && dtCenter.tier === "center" && dtCenter.atk >= 0.35 && dtCenter.rage >= 0.50, `擂鼓主將=+${Math.round((dtCenter ? dtCenter.atk : 0) * 100)}%攻/+${Math.round((dtCenter ? dtCenter.spd : 0) * 100)}%速/+${Math.round((dtCenter ? dtCenter.rage : 0) * 100)}%魔氣`);
+
+    const badgeCnt = D.ROLE_BADGES ? Object.keys(D.ROLE_BADGES).length : 0;
+    const wavesMixedOk = D.stages.every(st => st.waves.every(wd => {
+      const q = wd.spawnQueue || [];
+      const comp = wd.composition || [];
+      const turtleC = (comp.find(c => c.kind === "turtle") || {}).count || 0;
+      const crowC = (comp.find(c => c.kind === "crow") || {}).count || 0;
+      return q.length >= 18 && q.length <= 38 && comp.length >= 3 && turtleC <= 5 && crowC <= 5;
+    }));
+    add("v0.8.0 混編大軍陣(18~38隻/限盾限飛)＆7職徽章", badgeCnt === 7 && wavesMixedOk, `7職徽章=${badgeCnt}/7・6章×20波全混編(盾≤5、飛≤5、絕無純盾波)`);
 
     return checks;
   }
@@ -276,24 +295,37 @@ window.SHIN_AUTOTEST = (function () {
       const supAura = 1 + units.filter(u => u.isSupport).reduce((acc, s) => acc + 0.12 + (s.lv - 1) * 0.04, 0);
 
       if (opts.coopAidGold && wd.wave >= 4 && wd.wave % 3 === 1) gold += opts.coopAidGold;
-      let spawnLeft = wd.count, spawnT = 0.2, enemies = [], wSec = 0, leaked = 0;
+      const spawnQ = (wd.spawnQueue && wd.spawnQueue.length) ? [...wd.spawnQueue] : Array.from({ length: wd.count }, () => wd.isBoss ? "boss" : "rat");
+      const compMap = {};
+      if (wd.composition) wd.composition.forEach(c => { compMap[c.kind] = c; });
+      let spawnLeft = spawnQ.length, spawnT = 0.2, enemies = [], wSec = 0, leaked = 0;
       if (opts.pvpSentPerWave && wd.wave >= 3 && wd.wave % 2 === 1) {
         const sentCnt = opts.pvpSentPerWave;
         for (let ps = 0; ps < sentCnt; ps++) {
-          const pHp = Math.round(wd.hp * 1.35);
-          enemies.push({ id: rnd(), p: 0, hp: pHp, shield: Math.round(pHp * 0.55), armor: 0.25, mdef: 0.20, elem: wd.elem, spd: 0.68, flying: false, isBoss: false, stun: 0, slowT: 0, slowVal: 0.30, vulnT: 0 });
+          const pHp = Math.round(wd.hp * 1.25);
+          enemies.push({ id: rnd(), kind: "elite", p: 0, hp: pHp, maxHp: pHp, shield: Math.round(pHp * 0.50), maxShield: Math.round(pHp * 0.50), armor: 0.25, mdef: 0.20, elem: wd.elem, spd: 0.68, flying: false, isBoss: false, isElite: true, gold: 8, stun: 0, slowT: 0, slowVal: 0.30, vulnT: 0 });
         }
       }
-      while ((spawnLeft > 0 || enemies.length > 0) && wSec < 120 && hp > 0) {
+      while ((spawnLeft > 0 || enemies.length > 0) && wSec < 140 && hp > 0) {
         const dt = stepDt; wSec += dt; totalSec += dt;
         if (spawnLeft > 0) {
           spawnT -= dt;
           if (spawnT <= 0) {
             spawnT = wd.spawnGap;
-            const isTrueBoss = wd.isBoss && spawnLeft === wd.count;
-            const baseHp = wd.isBoss ? (isTrueBoss ? wd.hp : (wd.escortHp || Math.round(wd.hp * 0.28))) : wd.hp;
-            const shVal = isTrueBoss ? (wd.shield || 0) : (wd.isBoss ? Math.round((wd.shield || 0) * 0.35) : (wd.shield || 0));
-            enemies.push({ id: rnd(), p: 0, hp: baseHp, shield: shVal, armor: wd.armor, mdef: wd.mdef || 0, elem: wd.elem, spd: isTrueBoss ? wd.speed : (wd.isBoss ? 0.66 : wd.speed), flying: wd.flying, isBoss: isTrueBoss, stun: 0, slowT: 0, slowVal: 0.30, vulnT: 0 });
+            const kind = spawnQ.shift() || "rat";
+            const spec = compMap[kind] || null;
+            const isTrueBoss = spec ? !!spec.isBoss : (wd.isBoss && spawnLeft === wd.count);
+            const isEl = spec ? !!spec.isElite : !!wd.isElite;
+            const baseHp = spec ? spec.hp : (wd.isBoss ? (isTrueBoss ? wd.hp : (wd.escortHp || Math.round(wd.hp * 0.28))) : wd.hp);
+            const shVal = spec ? (spec.shield || 0) : (isTrueBoss ? (wd.shield || 0) : (wd.isBoss ? Math.round((wd.shield || 0) * 0.35) : (wd.shield || 0)));
+            const eSpd = spec ? (wd.speed * (spec.speedMul || 1)) : (isTrueBoss ? wd.speed : (wd.isBoss ? 0.66 : wd.speed));
+            enemies.push({
+              id: rnd(), kind, p: 0, hp: baseHp, maxHp: baseHp, shield: shVal, maxShield: shVal,
+              armor: spec ? spec.armor : wd.armor, mdef: spec ? spec.mdef : (wd.mdef || 0),
+              elem: wd.elem, spd: eSpd, flying: spec ? !!spec.flying : !!wd.flying,
+              isBoss: isTrueBoss, isElite: isEl, gold: spec ? (spec.gold || 3) : wd.goldPerKill,
+              stun: 0, slowT: 0, slowVal: 0.30, vulnT: 0
+            });
             spawnLeft--;
           }
         }
@@ -328,8 +360,13 @@ window.SHIN_AUTOTEST = (function () {
               }
             } else {
               s.life -= dt; if (s.life <= 0) s.ret = true;
-              if (!s.ret) s.p = Math.min(pathLen - 1, s.p + dt * 0.95);
-              else { s.p = Math.min(pathLen, s.p + dt * 2.8); if (s.p >= pathLen) u.sol = null; }
+              if (!s.ret) {
+                // v0.8.0：犬兵朝敵門方向前進迎擊怪物！
+                if (!s.blk) s.p = Math.max(0.5, s.p - dt * 1.15);
+              } else {
+                s.p = Math.min(pathLen, s.p + dt * 2.9);
+                if (s.p >= pathLen) u.sol = null;
+              }
             }
           }
 
@@ -351,7 +388,7 @@ window.SHIN_AUTOTEST = (function () {
             if (inR.length) {
               const demonOn = u.demonT > 0;
               const bb = unitBondBonus.get(u.uid);
-              const mageBoost = (h.role === "法師" || h.dmgType === "magic") ? 1.40 : 1.0;
+              const mageBoost = (h.role === "法師" || h.dmgType === "magic") ? 1.50 : 1.0;
               const windSpd = h.elem === "wind" ? Math.min(0.20 * mageBoost, (u.windStacks || 0) * 0.04 * mageBoost) : 0;
               u.cd = Math.max(0.24, h.cd / (1 + cfg.metaSpd + (u.lv - 1) * 0.04 + bb.spd + dSpd + windSpd)) / (demonOn ? 1.28 : 1);
               u.atkCount = (u.atkCount || 0) + 1;
@@ -373,60 +410,61 @@ window.SHIN_AUTOTEST = (function () {
                 const crit = rnd() < Math.min(0.88, h.crit + cfg.metaCrit + bb.crit + dCrit + (demonOn ? 0.12 : 0));
                 const inMudE = !e.flying && !opts.ignoreTerrain && !!(stage.special && stage.special.mud && stage.special.mud.includes(`${ec},${er}`));
                 const atk = baseFlat * battleLvMul * (1 + dAtk);
-                const stunVuln = e.stun > 0 ? 1.20 : 1.0;
-                const hawkVuln = (e.hawkVulnT || 0) > 0 ? 1.15 : 1.0;
-                const isExec = (h.role === "破甲" && e.shield <= 0 && e.hp > 0 && e.hp < (e.maxHp || e.hp) * 0.30);
+                const stunVuln = e.stun > 0 ? 1.28 : 1.0;
+                const hawkVuln = (e.hawkVulnT || 0) > 0 ? 1.20 : 1.0;
+                const isExec = (h.role === "破甲" && e.shield <= 0 && e.hp > 0 && e.hp < (e.maxHp || e.hp) * 0.35);
+                const airMul = e.flying ? (h.role === "對空" ? 2.25 : ((h.dmgType === "magic" || h.isRangedPhys) ? 0.88 : 0.35)) : 1.0;
                 const raw = atk * effAura * (1 + bb.dmg) * (1 + cfg.bentoPct) * distMul * em.mult * (inMudE ? 1.18 : 1.0)
                   * (em.state === "strong" ? 1 + cfg.metaElem : 1)
-                  * (e.flying ? (h.role === "對空" ? 1.75 : (h.dmgType === "magic" ? 1.05 : 0.72)) : 1)
-                  * ((wd.isBoss || wd.isElite) ? 1 + cfg.metaBoss : 1) * (demonOn ? 1.45 : 1)
-                  * (e.vulnT > 0 ? 1.2 : 1) * stunVuln * hawkVuln * (isExec ? 1.35 : 1.0) * (crit ? h.critDmg : 1);
+                  * airMul
+                  * ((e.isBoss || e.isElite) ? 1 + cfg.metaBoss : 1) * (demonOn ? 1.45 : 1)
+                  * (e.vulnT > 0 ? 1.2 : 1) * stunVuln * hawkVuln * (isExec ? 1.45 : 1.0) * (crit ? h.critDmg : 1);
 
-                if (h.role === "對空") e.hawkVulnT = Math.max(e.hawkVulnT || 0, 3.5);
-                if (h.elem === "earth") { e.rockShredT = Math.max(e.rockShredT || 0, 3.0 * mageBoost); e.rockShredVal = Math.max(e.rockShredVal || 0, 0.12 * (mageBoost > 1 ? 1.4 : 1)); }
+                if (h.role === "對空") e.hawkVulnT = Math.max(e.hawkVulnT || 0, 3.8);
+                if (h.elem === "earth") { e.rockShredT = Math.max(e.rockShredT || 0, 3.0 * mageBoost); e.rockShredVal = Math.max(e.rockShredVal || 0, 0.12 * (mageBoost > 1 ? 1.45 : 1)); }
                 if (h.elem === "ice") {
-                  e.slowT = Math.max(e.slowT, 2.5 * mageBoost); e.slowVal = Math.max(e.slowVal || 0, 0.18 * (mageBoost > 1 ? 1.25 : 1));
+                  e.slowT = Math.max(e.slowT, 2.5 * mageBoost); e.slowVal = Math.max(e.slowVal || 0, 0.18 * (mageBoost > 1 ? 1.3 : 1));
                   e.frostStacks = (e.frostStacks || 0) + 1;
-                  if (e.frostStacks >= 4) { e.frostStacks = 0; const sb = Math.max(2, Math.round(raw * 1.15 * (mageBoost > 1 ? 1.25 : 1))); e.hp -= sb; totalDmg += sb; }
+                  if (e.frostStacks >= 4) { e.frostStacks = 0; const sb = Math.max(2, Math.round(raw * 1.15 * (mageBoost > 1 ? 1.3 : 1))); e.hp -= sb; totalDmg += sb; }
                 }
                 if (h.elem === "fire") {
                   e.burnStacks = Math.min(3, (e.burnStacks || 0) + 1);
                   e.burnT = Math.max(e.burnT || 0, 3.0 * mageBoost);
-                  e.burnDps = Math.max(e.burnDps || 0, Math.max(2, raw * 0.10 * e.burnStacks * (mageBoost > 1 ? 1.35 : 1)));
+                  e.burnDps = Math.max(e.burnDps || 0, Math.max(2, raw * 0.10 * e.burnStacks * (mageBoost > 1 ? 1.45 : 1)));
                 }
-                if (h.elem === "thunder" && rnd() < (mageBoost > 1 ? 0.38 : 0.28)) {
+                if (h.elem === "thunder" && rnd() < (mageBoost > 1 ? 0.42 : 0.28)) {
                   if (!demonOn) u.rage = Math.min(100, u.rage + 2);
                   const ct = enemies.find(oe => oe !== e && oe.hp > 0 && Math.abs(oe.p - e.p) <= 2.4);
-                  if (ct) { const cd2 = Math.max(1, Math.round(raw * (mageBoost > 1 ? 0.62 : 0.45))); if (ct.shield > 0) ct.shield = Math.max(0, ct.shield - Math.round(cd2 * 0.45)); else ct.hp -= cd2; totalDmg += cd2; }
+                  if (ct) { const cd2 = Math.max(1, Math.round(raw * (mageBoost > 1 ? 0.65 : 0.45))); if (ct.shield > 0) ct.shield = Math.max(0, ct.shield - Math.round(cd2 * 0.35)); else ct.hp -= cd2; totalDmg += cd2; }
                 }
 
                 if (e.shield > 0) {
-                  const sMul = (h.role === "碎盾" ? 2.35 : (h.isBossHero ? 0.68 : 0.28)) * (1 + cfg.metaShield);
+                  const sMul = (h.role === "碎盾" ? 3.80 : (h.isBossHero ? 0.55 : 0.15)) * (1 + cfg.metaShield);
                   const sd = Math.max(1, Math.round(raw * sMul));
                   e.shield = Math.max(0, e.shield - sd);
                   totalDmg += sd;
                   if (e.shield <= 0 && h.role === "碎盾") {
-                    const bmD = Math.max(4, Math.round((e.maxShield || sd * 2) * 0.18));
+                    const bmD = Math.max(5, Math.round((e.maxShield || sd * 2) * 0.22));
                     for (const oe of enemies) {
-                      if (oe.hp > 0 && Math.abs(oe.p - e.p) <= 1.8) { oe.hp -= bmD; oe.stun = Math.max(oe.stun || 0, 0.8); totalDmg += bmD; }
+                      if (oe.hp > 0 && Math.abs(oe.p - e.p) <= 2.0) { oe.hp -= bmD; oe.stun = Math.max(oe.stun || 0, 1.0); totalDmg += bmD; }
                     }
                   }
                 } else {
                   const rSh = (e.rockShredT || 0) > 0 ? (e.rockShredVal || 0.12) : 0;
                   let def = h.dmgType === "magic"
                     ? Math.max(0, e.mdef - bb.mpen - rSh)
-                    : (h.role === "破甲" ? 0 : Math.max(0, e.armor - rSh));
+                    : (h.role === "破甲" ? Math.max(0, e.armor * 0.30 - rSh) : Math.max(0, e.armor - rSh));
                   const hd = Math.max(1, Math.round(raw * (1 - def)));
                   e.hp -= hd;
                   totalDmg += hd;
-                  if (e.hp <= 0 && e.flying && h.role === "對空") gold += 4;
-                  if (h.stun && rnd() < h.stun) e.stun = Math.max(e.stun || 0, 0.75);
+                  if (e.hp <= 0 && e.flying && h.role === "對空") gold += 5;
+                  if (h.stun && rnd() < h.stun) e.stun = Math.max(e.stun || 0, 0.85);
                   if (isCleaveProc && e === tgts[0]) {
                     let clv = 0;
                     for (const oe of enemies) {
-                      if (oe !== e && oe.hp > 0 && Math.abs(oe.p - e.p) <= 1.65 && clv < 3) {
-                        const spD = Math.max(1, Math.round(hd * 0.60));
-                        if (oe.shield > 0) oe.shield = Math.max(0, oe.shield - Math.round(spD * 0.45));
+                      if (oe !== e && oe.hp > 0 && Math.abs(oe.p - e.p) <= 1.85 && clv < 4) {
+                        const spD = Math.max(1, Math.round(hd * 0.70));
+                        if (oe.shield > 0) oe.shield = Math.max(0, oe.shield - Math.round(spD * 0.25));
                         else oe.hp -= spD;
                         totalDmg += spD;
                         clv++;
@@ -459,12 +497,12 @@ window.SHIN_AUTOTEST = (function () {
           for (const u of units) {
             const s = u.sol;
             if (!u.isSupport && s && !s.ret && u.h.soldier === "重盾犬" && !e.flying) {
-              if ((!s.blk || s.blk === e.id) && Math.abs(s.p - e.p) < 0.55) { s.blk = e.id; blocked = true; break; }
+              if ((!s.blk || s.blk === e.id) && Math.abs(s.p - e.p) < 0.65) { s.blk = e.id; blocked = true; break; }
             }
           }
           if (!blocked) e.p += e.spd * (inMud ? 0.60 : (e.slowT > 0 ? Math.max(0.45, 1 - (e.slowVal || 0.30)) : 1)) * dt;
           if (e.hp <= 0) {
-            gold += Math.round(wd.goldPerKill * (1 + boardGoldBonus));
+            gold += Math.round((e.gold || wd.goldPerKill) * (1 + boardGoldBonus));
             for (const u of units) if (u.sol && u.sol.blk === e.id) u.sol.blk = null;
             enemies.splice(i, 1);
           } else if (e.p >= pathLen) {
@@ -512,7 +550,7 @@ window.SHIN_AUTOTEST = (function () {
       { id: "tactician",   name: "🧠 精算羈絆大神",   count: 20, desc: "湊大羈絆+合成+吃戰鼓便當",   metaAtk: 5, metaSpd: 0.22, metaCrit: 0.13, metaElem: 0.20, metaShield: 0.25, metaBoss: 0.22, hasBarracks: true,  bentoPct: 0.20, useDemon: true,  demonAggressive: true,  maxLv: 7, maxUnits: 12, upgradeFirst: false, spotMode: "best",     rosterMode: "balanced",    vilStyle: "efficiency" },
       { id: "whale",       name: "💎 課金肝帝神裝派", count: 20, desc: "★5滿裝+雙鬼神高練度碾壓",    metaAtk: 6, metaSpd: 0.26, metaCrit: 0.16, metaElem: 0.22, metaShield: 0.26, metaBoss: 0.25, hasBarracks: true,  bentoPct: 0.22, useDemon: true,  demonAggressive: true,  maxLv: 8, maxUnits: 12, upgradeFirst: true,  spotMode: "best",     rosterMode: "boss_carry",  vilStyle: "simcity" },
       { id: "steady",      name: "⚔️ 穩健通關老手",   count: 20, desc: "標準五屬配陣+均勻升Lv.4~5",  metaAtk: 3, metaSpd: 0.14, metaCrit: 0.08, metaElem: 0.10, metaShield: 0.16, metaBoss: 0.12, hasBarracks: true,  bentoPct: 0.10, useDemon: true,  demonAggressive: false, maxLv: 5, maxUnits: 12, upgradeFirst: false, spotMode: "best",     rosterMode: "balanced",    vilStyle: "balanced" },
-      { id: "swarm_lv1",   name: "🐜 鋪滿人海不升等", count: 20, desc: "只招滿8將不升等(停Lv.1~2)",  metaAtk: 2, metaSpd: 0.10, metaCrit: 0.05, metaElem: 0.06, metaShield: 0.10, metaBoss: 0.06, hasBarracks: true,  bentoPct: 0,    useDemon: true,  demonAggressive: false, maxLv: 2, maxUnits: 12, upgradeFirst: false, spotMode: "mid",      rosterMode: "cheap_swarm", vilStyle: "casual" },
+      { id: "swarm_lv1",   name: "🐜 鋪滿人海不升等", count: 20, desc: "只招滿8將不升等(停Lv.1)",    metaAtk: 2, metaSpd: 0.10, metaCrit: 0.05, metaElem: 0.06, metaShield: 0.10, metaBoss: 0.06, hasBarracks: true,  bentoPct: 0,    useDemon: true,  demonAggressive: false, maxLv: 1, maxUnits: 8,  upgradeFirst: false, spotMode: "mid",      rosterMode: "cheap_swarm", vilStyle: "casual" },
       { id: "hypercarry",  name: "🐉 極端養豬單雙核", count: 20, desc: "只養2~3隻主力砸錢直上Lv.8",  metaAtk: 4, metaSpd: 0.18, metaCrit: 0.12, metaElem: 0.14, metaShield: 0.15, metaBoss: 0.16, hasBarracks: true,  bentoPct: 0.15, useDemon: true,  demonAggressive: true,  maxLv: 8, maxUnits: 3, upgradeFirst: true,  spotMode: "best",     rosterMode: "boss_carry",  vilStyle: "efficiency" },
       { id: "waifu_cute",  name: "🎀 顏控純愛隨心黨", count: 20, desc: "不看相剋只挑喜歡犬種亂擺",   metaAtk: 2, metaSpd: 0.10, metaCrit: 0.06, metaElem: 0,    metaShield: 0.08, metaBoss: 0.05, hasBarracks: true,  bentoPct: 0,    useDemon: true,  demonAggressive: false, maxLv: 4, maxUnits: 7, upgradeFirst: false, spotMode: "random",   rosterMode: "random_fac",  vilStyle: "simcity" },
       { id: "chill_forget",name: "🦥 佛系忘開魔化黨", count: 20, desc: "從不按魔化大招+無視地形",    metaAtk: 2, metaSpd: 0.12, metaCrit: 0.06, metaElem: 0.08, metaShield: 0.10, metaBoss: 0.08, hasBarracks: true,  bentoPct: 0,    useDemon: false, demonAggressive: false, maxLv: 5, maxUnits: 12, upgradeFirst: false, spotMode: "mid",      rosterMode: "balanced",    vilStyle: "casual" },
