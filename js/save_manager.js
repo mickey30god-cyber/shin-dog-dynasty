@@ -44,8 +44,9 @@ window.SHIN_SAVE = (function () {
       barracksVow: false,
       teahouseReroll: false,
       lastKennelGroomTs: 0,
+      scaleVer: 2,
       squads: { shu: [...D.DEFAULT_SQUADS.shu], wei: [...D.DEFAULT_SQUADS.wei], wu: [...D.DEFAULT_SQUADS.wu] },
-      res: { wood: 95, meat: 90, iron: 45, fur: 4, snacks: 8, medals: 0, forgeTickets: 1, mythicCores: 0 },
+      res: { wood: 35, meat: 30, iron: 15, fur: 2, snacks: 4, medals: 0, forgeTickets: 1, mythicCores: 0 },
       stageIdx: 0,
       clearedStages: {},
       landTier: 0,
@@ -57,13 +58,13 @@ window.SHIN_SAVE = (function () {
       heroLv: Object.fromEntries(D.heroes.map(h => [h.id, 1])),
       equipped: Object.fromEntries(D.heroes.map(h => [h.id, { weapon: null, armor: null, mount: null, trinket: null }])),
       bag: [
-        { uid: "eq_init_1", tplId: "wpn_wood_stick", name: "啃一半木棍", slot: "weapon", ico: "🪵", rarity: "common", star: 1, fixed: { atk: 1 }, random: [{ key: "crit", val: 0.05 }] },
-        { uid: "eq_init_2", tplId: "trk_chicken", name: "尖叫橡膠雞", slot: "trinket", ico: "🐔", rarity: "common", star: 1, fixed: { crit: 0.06 }, random: [{ key: "atk", val: 1 }] }
+        { uid: "eq_init_1", tplId: "wpn_wood_stick", name: "啃一半木棍", slot: "weapon", ico: "🪵", rarity: "common", star: 1, fixed: { atk: 10 }, random: [{ key: "crit", val: 0.05 }] },
+        { uid: "eq_init_2", tplId: "trk_chicken", name: "尖叫橡膠雞", slot: "trinket", ico: "🐔", rarity: "common", star: 1, fixed: { crit: 0.06 }, random: [{ key: "atk", val: 8 }] }
       ],
       lifeXp: { smith: 0, scholar: 0, cook: 0, drill: 0, govern: 0 },
       buildings: [
-        { uid: "b_hall", id: "hall", plotId: "p0", x: 14, y: 12, lv: 1, pending: 4, workerId: "liubei",   workerState: "working", slackGrace: 90, slackReason: "", boostTimer: 0, handoverCd: 0 },
-        { uid: "b_bbq",  id: "bbq",  plotId: "p1", x: 11, y: 16, lv: 1, pending: 6, workerId: "zhangfei", workerState: "working", slackGrace: 90, slackReason: "", boostTimer: 0, handoverCd: 0 }
+        { uid: "b_hall", id: "hall", plotId: "p0", x: 14, y: 12, lv: 1, pending: 0, workerId: "liubei",   workerState: "working", slackGrace: 90, slackReason: "", boostTimer: 0, handoverCd: 0 },
+        { uid: "b_bbq",  id: "bbq",  plotId: "p1", x: 11, y: 16, lv: 1, pending: 0, workerId: "zhangfei", workerState: "working", slackGrace: 90, slackReason: "", boostTimer: 0, handoverCd: 0 }
       ],
       villageDecors: [],
       villageTiles: {},
@@ -76,7 +77,7 @@ window.SHIN_SAVE = (function () {
           fightTimer: 0, demonAfterglow: 0, actState: "idle", actTimer: 1 + (i % 4), actLabel: nd.label || "🚶散步"
         };
       }),
-      villageLogs: [`歡迎來到《真•犬國無雙》${D.version}！34將專屬互斥雙流派、混編大軍陣、全軍一鍵整軍與高對比宣紙大圖鑑正式上線！`],
+      villageLogs: [`歡迎來到《真•犬國無雙》${D.version}！攻擊基數×10精準重鑄、大軍壓境波次與 Lv.3/Lv.5/★3 有感減法上限正式上線！`],
       daySec: 70,
       talents: {}
     };
@@ -148,6 +149,59 @@ window.SHIN_SAVE = (function () {
     }
   }
 
+  // v0.9.0：安全無痛遷移舊存檔（既有裝備攻值 ×10、建築壓至 Lv.3、武將壓至 Lv.5、裝備壓至 ★3 並溫和補貼資源）
+  function migrateToV090(merged) {
+    const maxB = D.MAX_BUILDING_LV || 3;
+    const maxH = D.MAX_HERO_LV || 5;
+    const maxS = D.MAX_EQUIP_STAR || 3;
+    let migratedGear = false;
+    if ((merged.scaleVer || 1) < 2) {
+      for (const it of (merged.bag || [])) {
+        if (it.fixed && typeof it.fixed.atk === "number" && it.fixed.atk > 0 && it.fixed.atk < 10) {
+          it.fixed.atk = Math.round(it.fixed.atk * 10);
+          migratedGear = true;
+        }
+        for (const r of (it.random || [])) {
+          if (r && r.key === "atk" && typeof r.val === "number" && r.val > 0 && r.val < 6) {
+            r.val = Math.round(r.val * 10);
+            migratedGear = true;
+          }
+        }
+      }
+      merged.scaleVer = 2;
+    }
+    let refW = 0, refM = 0, refI = 0;
+    for (const b of (merged.buildings || [])) {
+      if ((b.lv || 1) > maxB) {
+        const extra = b.lv - maxB;
+        refW += extra * 45; refM += extra * 20;
+        b.lv = maxB;
+      }
+    }
+    for (const h of D.heroes) {
+      const lv = (merged.heroLv && merged.heroLv[h.id]) || 1;
+      if (lv > maxH) {
+        refM += (lv - maxH) * 25;
+        merged.heroLv[h.id] = maxH;
+      }
+    }
+    for (const it of (merged.bag || [])) {
+      if ((it.star || 1) > maxS) {
+        refI += (it.star - maxS) * 18;
+        it.star = maxS;
+      }
+    }
+    if (refW || refM || refI || migratedGear) {
+      const addW = Math.min(240, refW), addM = Math.min(300, refM), addI = Math.min(120, refI);
+      merged.res.wood = (merged.res.wood || 0) + addW;
+      merged.res.meat = (merged.res.meat || 0) + addM;
+      merged.res.iron = (merged.res.iron || 0) + addI;
+      if (Array.isArray(merged.villageLogs)) {
+        merged.villageLogs.unshift(`⚖️ v0.9.0 數值重鑄與減法上限遷移完成：裝備攻值已自動 ×10，超額等級已調整至滿階${addW + addM + addI > 0 ? `（補貼 🪵+${addW} 🍖+${addM} 🔩+${addI}）` : ""}！`);
+      }
+    }
+  }
+
   function loadSave() {
     try {
       const raw = localStorage.getItem(D.storageKey);
@@ -155,6 +209,7 @@ window.SHIN_SAVE = (function () {
         const parsed = JSON.parse(raw);
         const base = freshSave();
         const merged = Object.assign(base, parsed);
+        if (parsed.scaleVer == null) merged.scaleVer = 1;
         if (!merged.equipped) merged.equipped = base.equipped;
         for (const h of D.heroes) {
           if (!merged.equipped[h.id]) merged.equipped[h.id] = { weapon: null, armor: null, mount: null, trinket: null };
@@ -173,7 +228,7 @@ window.SHIN_SAVE = (function () {
         if (!Array.isArray(merged.redeemedGifts)) merged.redeemedGifts = [];
         if (!merged.lastAdminCmdId) merged.lastAdminCmdId = 0;
         if (merged.cloudPin == null) merged.cloudPin = "";
-        if (merged.res.snacks == null) merged.res.snacks = 8;
+        if (merged.res.snacks == null) merged.res.snacks = 4;
         if (!merged.lastSeenTs) merged.lastSeenTs = Date.now();
         if (!merged.riftTier || merged.riftTier < 1) merged.riftTier = 1;
         if (!merged.heroStartRage || typeof merged.heroStartRage !== "object") merged.heroStartRage = {};
@@ -196,6 +251,7 @@ window.SHIN_SAVE = (function () {
         });
         migrateBuildingsToPlots(merged);
         migrateLegacyTalents(merged);
+        migrateToV090(merged);
         // 遷移舊版 32×32 格子座標的犬隻到新版全景路徑節點 (0..1)
         const pathNodes = D.VILLAGE_PATH_NODES || [{ id: "n4", nx: 0.45, ny: 0.64 }];
         if (!Array.isArray(merged.dogsVillage) || !merged.dogsVillage.length) merged.dogsVillage = base.dogsVillage;

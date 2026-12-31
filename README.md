@@ -1,4 +1,4 @@
-# 真•犬國無雙 (shin-dog-dynasty) v0.8.0
+# 真•犬國無雙 (shin-dog-dynasty) v0.9.0
 
 純前端 HTML / CSS / JS 零依賴水墨三國犬將塔防 × 手繪山水犬山寨 PWA 遊戲，直接部署至 GitHub Pages 即可於手機與桌面遊玩（支援離線快取、自動熱更新與雙人 WebRTC 合作／PK）。
 

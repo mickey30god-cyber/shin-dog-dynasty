@@ -2684,8 +2684,25 @@ html, body {
 }
 @media (max-width: 959px) {
   .marchDock {
-    height: calc(84px + var(--safe-b)) !important;
-    flex: 0 0 calc(84px + var(--safe-b)) !important;
+    height: auto !important;
+    flex: 0 0 auto !important;
+    padding: 5px calc(6px + var(--safe-r)) calc(6px + var(--safe-b)) calc(6px + var(--safe-l)) !important;
+  }
+  .marchNormalDock {
+    grid-template-columns: minmax(0, 1fr) 98px !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+  .bondLiveStrip {
+    min-height: 22px !important;
+    padding: 2px 6px !important;
+    border-radius: 8px !important;
+  }
+  .dockWaveBtn {
+    min-height: 54px !important;
+    max-height: 66px !important;
+    padding: 5px 4px !important;
+    align-self: center !important;
   }
 }
 
@@ -3661,17 +3678,25 @@ html, body {
 /* 手機寬度(<=640px)戰鬥頂列與底部快捷鈕零重疊防裁切優化 */
 @media (max-width: 640px) {
   .battleStageTag { display: none !important; }
-  #topCompactBar .topBarRow1 { gap: 4px !important; padding: 3px 5px !important; }
+  #topCompactBar .topBarRow1 { gap: 4px !important; padding: 3px 5px !important; align-items: center !important; }
   #topLeftInfo { gap: 3px !important; flex: 1 1 auto; min-width: 0; overflow: hidden; }
   #topLeftInfo .statPill { padding: 2px 5px !important; font-size: 10.5px !important; white-space: nowrap; flex-shrink: 0; }
-  .topRightControls { gap: 3px !important; flex: 0 0 auto; }
-  .topRightControls .ctlPillBtn { padding: 3px 5px !important; font-size: 10px !important; height: 28px !important; }
-  .topRightControls .ctlIconBtn { padding: 2px 4px !important; min-width: 26px !important; width: auto !important; height: 28px !important; font-size: 11px !important; }
-  .marchNormalDock { gap: 6px !important; align-items: stretch !important; }
-  .marchDockLeft { min-width: 0; flex: 1 1 auto; overflow: visible !important; }
+  .topRightControls { gap: 3px !important; flex: 0 0 auto; align-items: center !important; }
+  .topRightControls .ctlPillBtn:not(.hidden),
+  .topRightControls .ctlIconBtn:not(.hidden) {
+    display: inline-flex !important; align-items: center !important; justify-content: center !important;
+    height: 28px !important; min-height: 28px !important; max-height: 28px !important;
+    line-height: 1 !important; box-sizing: border-box !important;
+  }
+  .topRightControls .ctlPillBtn { padding: 0 6px !important; font-size: 10px !important; }
+  .topRightControls .ctlIconBtn { padding: 0 5px !important; min-width: 28px !important; width: auto !important; font-size: 11px !important; }
+  .marchNormalDock { grid-template-columns: minmax(0, 1fr) 94px !important; gap: 6px !important; align-items: center !important; }
+  .marchDockLeft { min-width: 0; gap: 3px !important; overflow: visible !important; }
   .marchQuickActions { flex-wrap: wrap !important; overflow: visible !important; gap: 4px !important; }
-  .quickActPill { padding: 3px 6px !important; font-size: 10.5px !important; line-height: 1.2 !important; height: auto !important; white-space: nowrap; }
-  .dockWaveBtn { flex: 0 0 92px !important; min-width: 92px !important; padding: 6px 5px !important; }
+  .quickActPill { min-height: 26px !important; padding: 3px 7px !important; font-size: 10px !important; line-height: 1.15 !important; white-space: nowrap; }
+  .bondLiveStrip { min-height: 20px !important; padding: 2px 6px !important; flex-wrap: nowrap !important; overflow-x: auto !important; scrollbar-width: none; }
+  .bondLiveStrip::-webkit-scrollbar { display: none; }
+  .dockWaveBtn { width: 100% !important; min-width: 0 !important; min-height: 52px !important; max-height: 62px !important; padding: 5px 4px !important; align-self: center !important; }
 }
 
 /* 英雄調遣卡頭像框 */

@@ -1,4 +1,4 @@
-const CACHE = "shindog-pwa-v080";
+const CACHE = "shindog-pwa-v090r2";
 const CORE = [
   "./", "./index.html", "./manifest.json?v=0.1.8",
   "./icons/icon-192.png?v=0.1.8", "./icons/icon-512.png?v=0.1.8", "./icons/apple-touch-icon.png?v=0.1.8",
@@ -209,19 +209,19 @@ const CORE = [
   "./assets/audio/bgm_title.mp3",
   "./assets/audio/bgm_battle.mp3",
   "./assets/audio/bgm_boss.mp3",
-  "./css/style.css?v=0.8.0",
-  "./js/data_terms.js?v=0.8.0",
-  "./js/audio_engine.js?v=0.8.0",
-  "./js/save_manager.js?v=0.8.0",
-  "./js/combat_calc.js?v=0.8.0",
-  "./js/funny_events.js?v=0.8.0",
-  "./js/board_renderer.js?v=0.8.0",
-  "./js/village_engine.js?v=0.8.0",
-  "./js/ui_shell.js?v=0.8.0",
-  "./js/autotest_sim.js?v=0.8.0",
-  "./js/net_multiplayer.js?v=0.8.0",
-  "./js/cloud_admin.js?v=0.8.0",
-  "./js/game.js?v=0.8.0"
+  "./css/style.css?v=0.9.0r2",
+  "./js/data_terms.js?v=0.9.0",
+  "./js/audio_engine.js?v=0.9.0",
+  "./js/save_manager.js?v=0.9.0",
+  "./js/combat_calc.js?v=0.9.0",
+  "./js/funny_events.js?v=0.9.0",
+  "./js/board_renderer.js?v=0.9.0",
+  "./js/village_engine.js?v=0.9.0",
+  "./js/ui_shell.js?v=0.9.0",
+  "./js/autotest_sim.js?v=0.9.0",
+  "./js/net_multiplayer.js?v=0.9.0",
+  "./js/cloud_admin.js?v=0.9.0",
+  "./js/game.js?v=0.9.0r2"
 ];
 
 self.addEventListener("install", (e) => {
@@ -245,13 +245,14 @@ self.addEventListener("message", (e) => {
 
 self.addEventListener("fetch", (e) => {
   const url = e.request.url;
-  if (url.includes("version.json") || e.request.mode === "navigate") {
+  const isCode = url.includes("/js/") || url.includes("/css/");
+  if (url.includes("version.json") || e.request.mode === "navigate" || isCode) {
     e.respondWith(
       fetch(e.request, { cache: "no-store" })
         .then(res => {
-          if (res && res.ok && e.request.mode === "navigate") {
+          if (res && res.ok) {
             const cp = res.clone();
-            caches.open(CACHE).then(c => c.put("./index.html", cp));
+            caches.open(CACHE).then(c => c.put(e.request.mode === "navigate" ? "./index.html" : e.request, cp));
           }
           return res;
         })

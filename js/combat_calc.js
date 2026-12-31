@@ -32,7 +32,9 @@ window.SHIN_CALC = (function () {
   function getEquipStats(item) {
     const out = { atk: 0, atkPct: 0, spd: 0, crit: 0, critDmg: 0, elemBonus: 0, shieldBonus: 0, bossBonus: 0, solLife: 0 };
     if (!item) return out;
-    const starMul = (1 + ((item.star || 1) - 1) * 0.16) * (item.rarity === "mythic" ? 1.30 : 1.0);
+    const maxStar = D.MAX_EQUIP_STAR || 3;
+    const starLv = Math.min(maxStar, Math.max(1, item.star || 1));
+    const starMul = (starLv === 1 ? 1.00 : (starLv === 2 ? 1.30 : 1.65)) * (item.rarity === "mythic" ? 1.35 : 1.0);
     for (const [k, v] of Object.entries(item.fixed || {})) {
       out[k] = (out[k] || 0) + (k === "atk" || k === "solLife" ? Math.round(v * starMul) : v * starMul);
     }
@@ -66,11 +68,12 @@ window.SHIN_CALC = (function () {
   function scoreEquipForHero(item, hero) {
     if (!item || !hero) return 0;
     const st = getEquipStats(item), tpl = D.EQUIP_TEMPLATES.find(t => t.id === item.tplId);
-    let score = st.atk * 10 + st.atkPct * 95 + st.spd * 65 + st.crit * 75 + st.critDmg * 35 + st.elemBonus * 45 + st.shieldBonus * 25 + st.bossBonus * 25 + st.solLife * 3;
+    // v0.9.0 配合 ×10 攻擊基數同步調校權重，避免固定攻擊淹沒百分比神詞條
+    let score = st.atk * 1.1 + st.atkPct * 95 + st.spd * 65 + st.crit * 75 + st.critDmg * 35 + st.elemBonus * 45 + st.shieldBonus * 25 + st.bossBonus * 25 + st.solLife * 3;
     if (item.rarity === "mythic") score += 35;
     if (hero.role === "碎盾") score += st.shieldBonus * 80 + st.spd * 30;
-    if (hero.role === "破甲") score += st.bossBonus * 80 + st.atk * 5 + st.crit * 30;
-    if (hero.role === "群攻") score += st.atk * 6 + st.elemBonus * 35;
+    if (hero.role === "破甲") score += st.bossBonus * 80 + st.atk * 0.5 + st.crit * 30;
+    if (hero.role === "群攻") score += st.atk * 0.6 + st.elemBonus * 35;
     if (hero.role === "法師") score += st.elemBonus * 75 + st.crit * 25;
     if (hero.role === "輔助") score += st.solLife * 14 + st.spd * 25 + st.crit * 20;
     if (tpl && tpl.prefRoles && tpl.prefRoles.includes(hero.role)) score += 18;
@@ -138,7 +141,10 @@ window.SHIN_CALC = (function () {
 
   function getHeroFullStats(save, heroId, inBattleLv) {
     const h = D.heroes.find(x => x.id === heroId);
-    const metaLv = (save.heroLv && save.heroLv[heroId]) || 1;
+    const maxMeta = D.MAX_HERO_LV || 5;
+    const maxBattle = D.MAX_BATTLE_LV || 5;
+    const metaLv = Math.min(maxMeta, Math.max(1, (save.heroLv && save.heroLv[heroId]) || 1));
+    const metaRankTitle = (D.HERO_RANK_TITLES && D.HERO_RANK_TITLES[metaLv - 1]) || `Lv.${metaLv}`;
     const ts = getTalentStats(save, heroId);
     const eqRec = (save.equipped && save.equipped[heroId]) || {};
     const eqSum = { atk: 0, atkPct: 0, spd: 0, crit: 0, critDmg: 0, elemBonus: 0, shieldBonus: 0, bossBonus: 0, solLife: 0 };
@@ -149,28 +155,31 @@ window.SHIN_CALC = (function () {
       const st = getEquipStats(it);
       for (const k of Object.keys(eqSum)) eqSum[k] += st[k];
     }
-    const bLv = inBattleLv || 1;
-    const baseFlat = h.atk + Math.floor((metaLv - 1) * 0.4) + ts.flatAtk + eqSum.atk;
-    const metaMul = 1 + Math.min(0.45, (metaLv - 1) * 0.045);
-    const battleLvMul = 1 + (bLv - 1) * (h.isBossHero ? 0.20 : 0.17);
+    const bLv = Math.min(maxBattle, Math.max(1, inBattleLv || 1));
+    // v0.9.0：×10 攻擊基數＋5階場外突破（每階+4攻/+12%總攻/+2%暴）＋5級局內升級（每級+28%傷/+8%速，絕不灌水！）
+    const metaFlatAdd = (metaLv - 1) * 4;
+    const baseFlat = h.atk + metaFlatAdd + ts.flatAtk + eqSum.atk;
+    const metaMul = 1 + (metaLv - 1) * 0.12;
+    const metaCritAdd = (metaLv - 1) * 0.02;
+    const battleLvMul = 1 + (bLv - 1) * (h.isBossHero ? 0.32 : 0.28);
     const atkPctMul = 1 + eqSum.atkPct + (ts.atkPct || 0);
-    const totalAtk = h.isSupport ? 0 : Math.max(1, Math.round(baseFlat * metaMul * battleLvMul * atkPctMul));
-    const totalSpdPct = ts.spd + eqSum.spd + (bLv - 1) * 0.04;
-    const realCd = Math.max(0.28, h.cd / (1 + totalSpdPct));
+    const totalAtk = h.isSupport ? 0 : Math.max(10, Math.round(baseFlat * metaMul * battleLvMul * atkPctMul));
+    const totalSpdPct = ts.spd + eqSum.spd + (bLv - 1) * 0.08;
+    const realCd = Math.max(0.24, h.cd / (1 + totalSpdPct));
 
-    const supBaseAura = 0.12 + (bLv - 1) * 0.04;
-    const supMetaAura = Math.min(0.12, (metaLv - 1) * 0.01);
-    const supEqAura = Math.min(0.16, eqSum.atk * 0.008 + eqSum.atkPct * 0.25 + eqSum.elemBonus * 0.12);
-    const supAura = h.isSupport ? Math.min(0.60, supBaseAura + supMetaAura + supEqAura + (ts.auraPct || 0)) : 0;
-    const supAuraCrit = h.isSupport ? Math.min(0.25, (ts.auraCrit || 0) + eqSum.crit * 0.25) : 0;
-    const supSolCd = h.isSupport ? Math.max(12, Math.round(36 / (1 + (ts.solCdPct || 0) + eqSum.spd * 0.55 + eqSum.solLife * 0.03))) : 36;
+    const supBaseAura = 0.12 + (bLv - 1) * 0.06;
+    const supMetaAura = (metaLv - 1) * 0.03;
+    const supEqAura = Math.min(0.16, eqSum.atk * 0.0008 + eqSum.atkPct * 0.25 + eqSum.elemBonus * 0.12);
+    const supAura = h.isSupport ? Math.min(0.65, supBaseAura + supMetaAura + supEqAura + (ts.auraPct || 0)) : 0;
+    const supAuraCrit = h.isSupport ? Math.min(0.28, (ts.auraCrit || 0) + eqSum.crit * 0.25 + (metaLv - 1) * 0.01) : 0;
+    const supSolCd = h.isSupport ? Math.max(12, Math.round(36 / (1 + (ts.solCdPct || 0) + eqSum.spd * 0.55 + eqSum.solLife * 0.03 + (metaLv - 1) * 0.06))) : 36;
     const supSolSpd = h.isSupport ? Number((2.15 * (1 + (ts.solSpd || 0))).toFixed(2)) : 2.15;
     const supBuffDur = h.isSupport ? Number((6.0 + (ts.buffDur || 0) + eqSum.solLife * 0.25).toFixed(1)) : 6.0;
 
     return {
-      metaLv, baseAtk: h.atk + Math.floor((metaLv - 1) * 0.4), eqAtk: eqSum.atk, talAtk: ts.flatAtk,
+      metaLv, metaRankTitle, baseAtk: h.atk + metaFlatAdd, eqAtk: eqSum.atk, talAtk: ts.flatAtk,
       totalAtk, realCd, spdPct: totalSpdPct,
-      crit: Math.min(0.90, (h.crit || 0) + ts.crit + eqSum.crit),
+      crit: Math.min(0.92, (h.crit || 0) + metaCritAdd + ts.crit + eqSum.crit),
       critDmg: (h.critDmg || 1.6) + (ts.critDmg || 0) + eqSum.critDmg,
       elemBonus: ts.elemBonus + eqSum.elemBonus,
       shieldBonus: (ts.shieldBonus || 0) + eqSum.shieldBonus,

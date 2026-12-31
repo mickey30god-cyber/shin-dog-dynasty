@@ -105,9 +105,17 @@ window.SHIN_AUTOTEST = (function () {
       const comp = wd.composition || [];
       const turtleC = (comp.find(c => c.kind === "turtle") || {}).count || 0;
       const crowC = (comp.find(c => c.kind === "crow") || {}).count || 0;
-      return q.length >= 18 && q.length <= 38 && comp.length >= 3 && turtleC <= 5 && crowC <= 5;
+      return q.length >= 28 && q.length <= 65 && comp.length >= 3 && turtleC <= 6 && crowC <= 6;
     }));
-    add("v0.8.0 混編大軍陣(18~38隻/限盾限飛)＆7職徽章", badgeCnt === 7 && wavesMixedOk, `7職徽章=${badgeCnt}/7・6章×20波全混編(盾≤5、飛≤5、絕無純盾波)`);
+    add("v0.9.0 大軍壓境混編陣(28~62隻/限盾限飛)＆7職徽章", badgeCnt === 7 && wavesMixedOk, `7職徽章=${badgeCnt}/7・6章×20波大軍壓境(28~62隻、盾≤6、飛≤6)`);
+
+    const capsOk = D.MAX_BUILDING_LV === 3 && D.MAX_HERO_LV === 5 && D.MAX_EQUIP_STAR === 3 && D.MAX_BATTLE_LV === 5;
+    const x10Ok = D.heroes.filter(h => !h.isSupport).every(h => {
+      const s1 = window.SHIN_CALC.getHeroFullStats({ heroLv: { [h.id]: 1 }, equipped: {}, bag: [], talents: {} }, h.id, 1);
+      const s2 = window.SHIN_CALC.getHeroFullStats({ heroLv: { [h.id]: 2 }, equipped: {}, bag: [], talents: {} }, h.id, 1);
+      return h.atk >= 25 && s2.totalAtk > s1.totalAtk + 5;
+    });
+    add("v0.9.0 攻擊×10防取整吃傷＆減法上限(建3/將5/星3/局5)", capsOk && x10Ok, `建築Lv.${D.MAX_BUILDING_LV}/武將Lv.${D.MAX_HERO_LV}/裝備★${D.MAX_EQUIP_STAR}/局內Lv.${D.MAX_BATTLE_LV}・30戰將升級零吃傷=${x10Ok}`);
 
     return checks;
   }
@@ -210,7 +218,7 @@ window.SHIN_AUTOTEST = (function () {
     let cfg;
     if (opts.customCfg) {
       cfg = Object.assign({
-        label: "自訂測試員", metaAtk: 2, metaSpd: 0.10, metaCrit: 0.05, metaElem: 0.08,
+        label: "自訂測試員", metaAtk: 16, metaSpd: 0.10, metaCrit: 0.06, metaElem: 0.08,
         metaShield: 0.12, metaBoss: 0.08, hasBarracks: true, bentoPct: 0, useDemon: true,
         maxLv: 5, maxUnits: 12, upgradeFirst: false, roster: customRoster || D.DEFAULT_SQUADS.shu,
         spotsUse: spots
@@ -231,17 +239,17 @@ window.SHIN_AUTOTEST = (function () {
     } else if (persona === "novice") {
       cfg = { label: "🐣 新手玩家（裸裝無兵營・隨意擺放）", metaAtk: 0, metaSpd: 0, metaCrit: 0, metaElem: 0, metaShield: 0, metaBoss: 0, hasBarracks: false, bentoPct: 0, useDemon: false, maxLv: 2, maxUnits: 5, roster: customRoster || ["guanyu", "zhangfei", "zhuge", "huangzhong"], spotsUse: spots.slice(Math.floor(spots.length / 4)) };
     } else if (persona === "mid") {
-      cfg = { label: "⚔️ 中級玩家（蓋兵營・基礎製作圖裝・元素合成）", metaAtk: 2, metaSpd: 0.12, metaCrit: 0.06, metaElem: 0.08, metaShield: 0.15, metaBoss: 0.10, hasBarracks: true, bentoPct: 0, useDemon: true, maxLv: 5, maxUnits: 8, roster: customRoster || ["guanyu", "zhaoyun", "pangtong", "machao", "liubei", "zhuge", "huangzhong", "zhangfei"], spotsUse: spots };
+      cfg = { label: "⚔️ 中級玩家（蓋兵營・基礎製作圖裝・分工升等）", metaAtk: 22, metaSpd: 0.12, metaCrit: 0.06, metaElem: 0.10, metaShield: 0.18, metaBoss: 0.12, hasBarracks: true, bentoPct: 0.08, useDemon: true, maxLv: 4, maxUnits: 8, roster: customRoster || ["guanyu", "zhaoyun", "pangtong", "machao", "liubei", "zhuge", "huangzhong", "zhangfei"], spotsUse: spots };
     } else if (persona === "pro") {
-      cfg = { label: "👑 專業玩家（本國滿配羈絆＋客卿・動態便當）", metaAtk: 5, metaSpd: 0.24, metaCrit: 0.14, metaElem: 0.22, metaShield: 0.28, metaBoss: 0.25, hasBarracks: true, bentoPct: 0.20, useDemon: true, maxLv: 7, maxUnits: 12, roster: customRoster || ["guanyu", "zhaoyun", "pangtong", "machao", "liubei", "zhuge", "huangzhong", "zhangfei", "lubu", "weiyan"], spotsUse: spots };
+      cfg = { label: "👑 專業玩家（本國滿配羈絆＋客卿・動態便當・開魔化）", metaAtk: 50, metaSpd: 0.24, metaCrit: 0.14, metaElem: 0.24, metaShield: 0.30, metaBoss: 0.26, hasBarracks: true, bentoPct: 0.22, useDemon: true, maxLv: 5, maxUnits: 12, roster: customRoster || ["guanyu", "zhaoyun", "pangtong", "machao", "liubei", "zhuge", "huangzhong", "zhangfei", "lubu", "weiyan"], spotsUse: spots };
     } else if (persona === "breaker_support_only") {
-      cfg = { label: "🤪 非常理A（全場純輔助主公/華佗・0輸出硬磨）", metaAtk: 5, metaSpd: 0.20, metaCrit: 0.10, metaElem: 0, metaShield: 0, metaBoss: 0, hasBarracks: true, bentoPct: 0.20, useDemon: false, maxLv: 6, maxUnits: 6, roster: ["liubei", "caocao", "sunquan", "huatuo"], spotsUse: spots };
+      cfg = { label: "🤪 非常理A（全場純輔助主公/華佗・0輸出硬磨）", metaAtk: 45, metaSpd: 0.20, metaCrit: 0.10, metaElem: 0, metaShield: 0, metaBoss: 0, hasBarracks: true, bentoPct: 0.20, useDemon: false, maxLv: 5, maxUnits: 6, roster: ["liubei", "caocao", "sunquan", "huatuo"], spotsUse: spots };
     } else if (persona === "breaker_melee_archer") {
-      cfg = { label: "🤪 非常理B（遠距弓手全貼敵門吃0.72x減傷）", metaAtk: 2, metaSpd: 0.10, metaCrit: 0.05, metaElem: 0, metaShield: 0, metaBoss: 0, hasBarracks: true, bentoPct: 0, useDemon: true, maxLv: 5, maxUnits: 6, roster: ["huangzhong", "sunshangxiang", "taishici", "zhanghe"], spotsUse: spawnHugSpots };
+      cfg = { label: "🤪 非常理B（遠距弓手全貼敵門吃0.72x減傷）", metaAtk: 20, metaSpd: 0.10, metaCrit: 0.05, metaElem: 0, metaShield: 0, metaBoss: 0, hasBarracks: true, bentoPct: 0, useDemon: true, maxLv: 4, maxUnits: 6, roster: ["huangzhong", "sunshangxiang", "taishici", "zhanghe"], spotsUse: spawnHugSpots };
     } else if (persona === "breaker_clone") {
-      cfg = { label: "🧨 非常理C（純法師火狐複製人海撞62%魔防）", metaAtk: 2, metaSpd: 0.10, metaCrit: 0.05, metaElem: 0, metaShield: 0, metaBoss: 0, hasBarracks: true, bentoPct: 0, useDemon: true, maxLv: 3, maxUnits: 6, roster: ["zhouyu"], spotsUse: spots };
+      cfg = { label: "🧨 非常理C（純法師火狐複製人海撞75%魔防）", metaAtk: 20, metaSpd: 0.10, metaCrit: 0.05, metaElem: 0, metaShield: 0, metaBoss: 0, hasBarracks: true, bentoPct: 0, useDemon: true, maxLv: 3, maxUnits: 6, roster: ["zhouyu"], spotsUse: spots };
     } else {
-      cfg = { label: "🧨 非常理D（單核滿裝高價呂布 1 打全場）", metaAtk: 5, metaSpd: 0.24, metaCrit: 0.14, metaElem: 0.20, metaShield: 0.20, metaBoss: 0.20, hasBarracks: true, bentoPct: 0.15, useDemon: true, maxLv: 8, maxUnits: 1, roster: ["lubu"], spotsUse: spots };
+      cfg = { label: "🧨 非常理D（單核滿裝高價呂布 1 打全場）", metaAtk: 50, metaSpd: 0.24, metaCrit: 0.14, metaElem: 0.20, metaShield: 0.20, metaBoss: 0.20, hasBarracks: true, bentoPct: 0.15, useDemon: true, maxLv: 5, maxUnits: 1, roster: ["lubu"], spotsUse: spots };
     }
 
     if (opts.metaAtkAdd) cfg.metaAtk += opts.metaAtkAdd;
@@ -259,10 +267,12 @@ window.SHIN_AUTOTEST = (function () {
     let failWave = 0, leakElems = {};
 
     for (const wd of stage.waves) {
+      const bCosts = D.BATTLE_LV_COSTS || [0, 55, 110, 185, 290];
+      const maxBLv = Math.min(D.MAX_BATTLE_LV || 5, cfg.maxLv || 5);
       if (cfg.upgradeFirst && units.length >= Math.min(3, cfg.maxUnits)) {
         for (const u of units) {
-          if (u.lv < cfg.maxLv) {
-            const up = Math.round((45 + u.lv * 35) * (u.h.upCostMul || 1));
+          if (u.lv < maxBLv) {
+            const up = Math.round((bCosts[u.lv] || 290) * (u.h.upCostMul || 1));
             if (gold >= up) { gold -= up; u.lv++; }
           }
         }
@@ -282,8 +292,8 @@ window.SHIN_AUTOTEST = (function () {
       }
       if (!cfg.upgradeFirst) {
         for (const u of units) {
-          if (u.lv < cfg.maxLv) {
-            const up = Math.round((45 + u.lv * 35) * (u.h.upCostMul || 1));
+          if (u.lv < maxBLv) {
+            const up = Math.round((bCosts[u.lv] || 290) * (u.h.upCostMul || 1));
             if (gold >= up) { gold -= up; u.lv++; }
           }
         }
@@ -292,7 +302,7 @@ window.SHIN_AUTOTEST = (function () {
       const { unitCombos, unitBondBonus, boardGoldBonus } = computeSynergies(units);
       const distinctElems = new Set(units.filter(u => !u.isSupport && u.h.elem !== "light").map(u => u.h.elem)).size;
       const synMul = distinctElems >= 5 ? 1.20 : (distinctElems >= 3 ? 1.10 : 1.0);
-      const supAura = 1 + units.filter(u => u.isSupport).reduce((acc, s) => acc + 0.12 + (s.lv - 1) * 0.04, 0);
+      const supAura = 1 + units.filter(u => u.isSupport).reduce((acc, s) => acc + 0.12 + (s.lv - 1) * 0.06, 0);
 
       if (opts.coopAidGold && wd.wave >= 4 && wd.wave % 3 === 1) gold += opts.coopAidGold;
       const spawnQ = (wd.spawnQueue && wd.spawnQueue.length) ? [...wd.spawnQueue] : Array.from({ length: wd.count }, () => wd.isBoss ? "boss" : "rat");
@@ -390,7 +400,7 @@ window.SHIN_AUTOTEST = (function () {
               const bb = unitBondBonus.get(u.uid);
               const mageBoost = (h.role === "法師" || h.dmgType === "magic") ? 1.50 : 1.0;
               const windSpd = h.elem === "wind" ? Math.min(0.20 * mageBoost, (u.windStacks || 0) * 0.04 * mageBoost) : 0;
-              u.cd = Math.max(0.24, h.cd / (1 + cfg.metaSpd + (u.lv - 1) * 0.04 + bb.spd + dSpd + windSpd)) / (demonOn ? 1.28 : 1);
+              u.cd = Math.max(0.22, h.cd / (1 + cfg.metaSpd + (u.lv - 1) * 0.08 + bb.spd + dSpd + windSpd)) / (demonOn ? 1.28 : 1);
               u.atkCount = (u.atkCount || 0) + 1;
               if (h.elem === "wind") { u.windStacks = Math.min(5, (u.windStacks || 0) + 1); u.windDecayT = 3.0 * mageBoost; }
               if (!demonOn) u.rage = Math.min(100, u.rage + Math.round(10 * (1 + dRage)));
@@ -400,7 +410,7 @@ window.SHIN_AUTOTEST = (function () {
                 : inR.sort((a, b) => b.p - a.p).slice(0, cnt);
               const effAura = demonOn ? synMul : (supAura * synMul);
               const baseFlat = h.atk + cfg.metaAtk;
-              const battleLvMul = 1 + (u.lv - 1) * (h.isBossHero ? 0.20 : 0.17);
+              const battleLvMul = 1 + (u.lv - 1) * (h.isBossHero ? 0.32 : 0.28);
               const isCleaveProc = (h.role === "群攻" && (u.atkCount % 4 === 0));
               for (const e of tgts) {
                 const [ec, er] = path[Math.min(pathLen, Math.floor(e.p))];
@@ -425,12 +435,12 @@ window.SHIN_AUTOTEST = (function () {
                 if (h.elem === "ice") {
                   e.slowT = Math.max(e.slowT, 2.5 * mageBoost); e.slowVal = Math.max(e.slowVal || 0, 0.18 * (mageBoost > 1 ? 1.3 : 1));
                   e.frostStacks = (e.frostStacks || 0) + 1;
-                  if (e.frostStacks >= 4) { e.frostStacks = 0; const sb = Math.max(2, Math.round(raw * 1.15 * (mageBoost > 1 ? 1.3 : 1))); e.hp -= sb; totalDmg += sb; }
+                  if (e.frostStacks >= 4) { e.frostStacks = 0; const sb = Math.max(20, Math.round(raw * 1.15 * (mageBoost > 1 ? 1.3 : 1))); e.hp -= sb; totalDmg += sb; }
                 }
                 if (h.elem === "fire") {
                   e.burnStacks = Math.min(3, (e.burnStacks || 0) + 1);
                   e.burnT = Math.max(e.burnT || 0, 3.0 * mageBoost);
-                  e.burnDps = Math.max(e.burnDps || 0, Math.max(2, raw * 0.10 * e.burnStacks * (mageBoost > 1 ? 1.45 : 1)));
+                  e.burnDps = Math.max(e.burnDps || 0, Math.max(15, raw * 0.10 * e.burnStacks * (mageBoost > 1 ? 1.45 : 1)));
                 }
                 if (h.elem === "thunder" && rnd() < (mageBoost > 1 ? 0.42 : 0.28)) {
                   if (!demonOn) u.rage = Math.min(100, u.rage + 2);
@@ -444,7 +454,7 @@ window.SHIN_AUTOTEST = (function () {
                   e.shield = Math.max(0, e.shield - sd);
                   totalDmg += sd;
                   if (e.shield <= 0 && h.role === "碎盾") {
-                    const bmD = Math.max(5, Math.round((e.maxShield || sd * 2) * 0.22));
+                    const bmD = Math.max(50, Math.round((e.maxShield || sd * 2) * 0.22));
                     for (const oe of enemies) {
                       if (oe.hp > 0 && Math.abs(oe.p - e.p) <= 2.0) { oe.hp -= bmD; oe.stun = Math.max(oe.stun || 0, 1.0); totalDmg += bmD; }
                     }
@@ -486,8 +496,8 @@ window.SHIN_AUTOTEST = (function () {
           if ((e.rockShredT || 0) > 0) { e.rockShredT -= dt; if (e.rockShredT <= 0) e.rockShredVal = 0; }
           if ((e.burnT || 0) > 0) {
             e.burnT -= dt;
-            e.hp -= (e.burnDps || 4) * dt;
-            totalDmg += (e.burnDps || 4) * dt;
+            e.hp -= (e.burnDps || 30) * dt;
+            totalDmg += (e.burnDps || 30) * dt;
             if (e.burnT <= 0) { e.burnStacks = 0; e.burnDps = 0; }
           }
           if (e.stun > 0) { e.stun -= dt; continue; }
@@ -547,16 +557,16 @@ window.SHIN_AUTOTEST = (function () {
     };
 
     const archetypes = [
-      { id: "tactician",   name: "🧠 精算羈絆大神",   count: 20, desc: "湊大羈絆+合成+吃戰鼓便當",   metaAtk: 5, metaSpd: 0.22, metaCrit: 0.13, metaElem: 0.20, metaShield: 0.25, metaBoss: 0.22, hasBarracks: true,  bentoPct: 0.20, useDemon: true,  demonAggressive: true,  maxLv: 7, maxUnits: 12, upgradeFirst: false, spotMode: "best",     rosterMode: "balanced",    vilStyle: "efficiency" },
-      { id: "whale",       name: "💎 課金肝帝神裝派", count: 20, desc: "★5滿裝+雙鬼神高練度碾壓",    metaAtk: 6, metaSpd: 0.26, metaCrit: 0.16, metaElem: 0.22, metaShield: 0.26, metaBoss: 0.25, hasBarracks: true,  bentoPct: 0.22, useDemon: true,  demonAggressive: true,  maxLv: 8, maxUnits: 12, upgradeFirst: true,  spotMode: "best",     rosterMode: "boss_carry",  vilStyle: "simcity" },
-      { id: "steady",      name: "⚔️ 穩健通關老手",   count: 20, desc: "標準五屬配陣+均勻升Lv.4~5",  metaAtk: 3, metaSpd: 0.14, metaCrit: 0.08, metaElem: 0.10, metaShield: 0.16, metaBoss: 0.12, hasBarracks: true,  bentoPct: 0.10, useDemon: true,  demonAggressive: false, maxLv: 5, maxUnits: 12, upgradeFirst: false, spotMode: "best",     rosterMode: "balanced",    vilStyle: "balanced" },
-      { id: "swarm_lv1",   name: "🐜 鋪滿人海不升等", count: 20, desc: "只招滿8將不升等(停Lv.1)",    metaAtk: 2, metaSpd: 0.10, metaCrit: 0.05, metaElem: 0.06, metaShield: 0.10, metaBoss: 0.06, hasBarracks: true,  bentoPct: 0,    useDemon: true,  demonAggressive: false, maxLv: 1, maxUnits: 8,  upgradeFirst: false, spotMode: "mid",      rosterMode: "cheap_swarm", vilStyle: "casual" },
-      { id: "hypercarry",  name: "🐉 極端養豬單雙核", count: 20, desc: "只養2~3隻主力砸錢直上Lv.8",  metaAtk: 4, metaSpd: 0.18, metaCrit: 0.12, metaElem: 0.14, metaShield: 0.15, metaBoss: 0.16, hasBarracks: true,  bentoPct: 0.15, useDemon: true,  demonAggressive: true,  maxLv: 8, maxUnits: 3, upgradeFirst: true,  spotMode: "best",     rosterMode: "boss_carry",  vilStyle: "efficiency" },
-      { id: "waifu_cute",  name: "🎀 顏控純愛隨心黨", count: 20, desc: "不看相剋只挑喜歡犬種亂擺",   metaAtk: 2, metaSpd: 0.10, metaCrit: 0.06, metaElem: 0,    metaShield: 0.08, metaBoss: 0.05, hasBarracks: true,  bentoPct: 0,    useDemon: true,  demonAggressive: false, maxLv: 4, maxUnits: 7, upgradeFirst: false, spotMode: "random",   rosterMode: "random_fac",  vilStyle: "simcity" },
-      { id: "chill_forget",name: "🦥 佛系忘開魔化黨", count: 20, desc: "從不按魔化大招+無視地形",    metaAtk: 2, metaSpd: 0.12, metaCrit: 0.06, metaElem: 0.08, metaShield: 0.10, metaBoss: 0.08, hasBarracks: true,  bentoPct: 0,    useDemon: false, demonAggressive: false, maxLv: 5, maxUnits: 12, upgradeFirst: false, spotMode: "mid",      rosterMode: "balanced",    vilStyle: "casual" },
-      { id: "mono_dmg",    name: "🧱 極端純物/純法派", count: 20, desc: "10人純物理・10人純法師偏科", metaAtk: 3, metaSpd: 0.14, metaCrit: 0.08, metaElem: 0.10, metaShield: 0.12, metaBoss: 0.10, hasBarracks: true,  bentoPct: 0.08, useDemon: true,  demonAggressive: false, maxLv: 5, maxUnits: 12, upgradeFirst: false, spotMode: "best",     rosterMode: "mono_dmg",    vilStyle: "balanced" },
-      { id: "rookie",      name: "🐣 剛入坑純新手",   count: 20, desc: "裸裝無兵營+不看屬性亂放",    metaAtk: 0, metaSpd: 0.02, metaCrit: 0.01, metaElem: 0,    metaShield: 0,    metaBoss: 0,    hasBarracks: false, bentoPct: 0,    useDemon: false, demonAggressive: false, maxLv: 2, maxUnits: 6, upgradeFirst: false, spotMode: "random",   rosterMode: "random_fac",  vilStyle: "casual" },
-      { id: "troll_chaos", name: "🤪 反骨邪道測試員", count: 20, desc: "貼臉弓手/複製人/純輔亂搞",   metaAtk: 2, metaSpd: 0.10, metaCrit: 0.06, metaElem: 0,    metaShield: 0.05, metaBoss: 0.05, hasBarracks: true,  bentoPct: 0,    useDemon: true,  demonAggressive: false, maxLv: 4, maxUnits: 6, upgradeFirst: false, spotMode: "hugSpawn", rosterMode: "troll",       vilStyle: "slacker" }
+      { id: "tactician",   name: "🧠 精算羈絆大神",   count: 20, desc: "湊大羈絆+分工+戰鼓便當+魔化", metaAtk: 48, metaSpd: 0.22, metaCrit: 0.13, metaElem: 0.22, metaShield: 0.28, metaBoss: 0.24, hasBarracks: true,  bentoPct: 0.20, useDemon: true,  demonAggressive: true,  maxLv: 5, maxUnits: 12, upgradeFirst: false, spotMode: "best",     rosterMode: "balanced",    vilStyle: "efficiency" },
+      { id: "whale",       name: "💎 課金肝帝神裝派", count: 20, desc: "★3神話滿裝+雙鬼神高練度",   metaAtk: 60, metaSpd: 0.26, metaCrit: 0.16, metaElem: 0.24, metaShield: 0.28, metaBoss: 0.26, hasBarracks: true,  bentoPct: 0.24, useDemon: true,  demonAggressive: true,  maxLv: 5, maxUnits: 12, upgradeFirst: true,  spotMode: "best",     rosterMode: "boss_carry",  vilStyle: "simcity" },
+      { id: "steady",      name: "⚔️ 穩健通關老手",   count: 20, desc: "標準五屬配陣+均勻升Lv.4~5",  metaAtk: 28, metaSpd: 0.14, metaCrit: 0.08, metaElem: 0.12, metaShield: 0.18, metaBoss: 0.14, hasBarracks: true,  bentoPct: 0.12, useDemon: true,  demonAggressive: false, maxLv: 5, maxUnits: 12, upgradeFirst: false, spotMode: "best",     rosterMode: "balanced",    vilStyle: "balanced" },
+      { id: "swarm_lv1",   name: "🐜 鋪滿人海不升等", count: 20, desc: "各招一隻停Lv.1不升等不魔化", metaAtk: 16, metaSpd: 0.10, metaCrit: 0.05, metaElem: 0.06, metaShield: 0.10, metaBoss: 0.06, hasBarracks: true,  bentoPct: 0,    useDemon: false, demonAggressive: false, maxLv: 1, maxUnits: 8,  upgradeFirst: false, spotMode: "mid",      rosterMode: "cheap_swarm", vilStyle: "casual" },
+      { id: "hypercarry",  name: "🐉 極端養豬單雙核", count: 20, desc: "只養2~3隻主力砸錢直上MAX",   metaAtk: 38, metaSpd: 0.18, metaCrit: 0.12, metaElem: 0.14, metaShield: 0.15, metaBoss: 0.16, hasBarracks: true,  bentoPct: 0.15, useDemon: true,  demonAggressive: true,  maxLv: 5, maxUnits: 3, upgradeFirst: true,  spotMode: "best",     rosterMode: "boss_carry",  vilStyle: "efficiency" },
+      { id: "waifu_cute",  name: "🎀 顏控純愛隨心黨", count: 20, desc: "不看相剋只挑喜歡犬種亂擺",   metaAtk: 18, metaSpd: 0.10, metaCrit: 0.06, metaElem: 0,    metaShield: 0.08, metaBoss: 0.05, hasBarracks: true,  bentoPct: 0,    useDemon: true,  demonAggressive: false, maxLv: 4, maxUnits: 7, upgradeFirst: false, spotMode: "random",   rosterMode: "random_fac",  vilStyle: "simcity" },
+      { id: "chill_forget",name: "🦥 佛系忘開魔化黨", count: 20, desc: "從不按魔化大招+無視地形",    metaAtk: 18, metaSpd: 0.12, metaCrit: 0.06, metaElem: 0.08, metaShield: 0.10, metaBoss: 0.08, hasBarracks: true,  bentoPct: 0,    useDemon: false, demonAggressive: false, maxLv: 4, maxUnits: 12, upgradeFirst: false, spotMode: "mid",      rosterMode: "balanced",    vilStyle: "casual" },
+      { id: "mono_dmg",    name: "🧱 極端純物/純法派", count: 20, desc: "10人純物理・10人純法師偏科", metaAtk: 26, metaSpd: 0.14, metaCrit: 0.08, metaElem: 0.10, metaShield: 0.12, metaBoss: 0.10, hasBarracks: true,  bentoPct: 0.08, useDemon: true,  demonAggressive: false, maxLv: 5, maxUnits: 12, upgradeFirst: false, spotMode: "best",     rosterMode: "mono_dmg",    vilStyle: "balanced" },
+      { id: "rookie",      name: "🐣 剛入坑純新手",   count: 20, desc: "裸裝無兵營+不看屬性亂放",    metaAtk: 0,  metaSpd: 0.02, metaCrit: 0.01, metaElem: 0,    metaShield: 0,    metaBoss: 0,    hasBarracks: false, bentoPct: 0,    useDemon: false, demonAggressive: false, maxLv: 2, maxUnits: 6, upgradeFirst: false, spotMode: "random",   rosterMode: "random_fac",  vilStyle: "casual" },
+      { id: "troll_chaos", name: "🤪 反骨邪道測試員", count: 20, desc: "貼臉弓手/複製人/純輔亂搞",   metaAtk: 18, metaSpd: 0.10, metaCrit: 0.06, metaElem: 0,    metaShield: 0.05, metaBoss: 0.05, hasBarracks: true,  bentoPct: 0,    useDemon: true,  demonAggressive: false, maxLv: 4, maxUnits: 6, upgradeFirst: false, spotMode: "hugSpawn", rosterMode: "troll",       vilStyle: "slacker" }
     ];
 
     const facOrder = ["shu", "wei", "wu"];
@@ -609,7 +619,7 @@ window.SHIN_AUTOTEST = (function () {
         }
 
         // 每個獨立玩家加入微幅個人操作差異（手速、裝備波動）
-        const personalJitterAtk = Math.round((pRnd() - 0.5) * 1.4);
+        const personalJitterAtk = Math.round((pRnd() - 0.5) * 10);
         const personalJitterSpd = Number(((pRnd() - 0.5) * 0.06).toFixed(2));
         const res = runPersonaBattle(stage, "custom", roster, {
           seed: 5000 + pid * 131,
@@ -847,14 +857,14 @@ window.SHIN_AUTOTEST = (function () {
     for (let i = 0; i < D.heroes.length; i++) {
       for (let j = i + 1; j < D.heroes.length; j++) {
         const a = D.heroes[i], b = D.heroes[j];
-        if (a.role === b.role && a.elem === b.elem && a.dmgType === b.dmgType && Math.abs(a.atk - b.atk) <= 0.5 && Math.abs(a.cd - b.cd) <= 0.05 && a.targets === b.targets) {
+        if (a.role === b.role && a.elem === b.elem && a.dmgType === b.dmgType && Math.abs(a.atk - b.atk) <= 5 && Math.abs(a.cd - b.cd) <= 0.05 && a.targets === b.targets) {
           dups.push(`${a.name}≈${b.name}`);
         }
       }
     }
     const rNoTal = runPersonaBattle(D.stages[1], "mid", facRosters.shu, { metaAtkAdd: 0, metaSpdAdd: 0 });
     const rLeftTal = runPersonaBattle(D.stages[1], "mid", facRosters.shu, { metaAtkAdd: 0, metaSpdAdd: 0.24 });
-    const rRightTal = runPersonaBattle(D.stages[1], "mid", facRosters.shu, { metaAtkAdd: 4, metaCritAdd: 0.14 });
+    const rRightTal = runPersonaBattle(D.stages[1], "mid", facRosters.shu, { metaAtkAdd: 40, metaCritAdd: 0.14 });
     const talDiffOk = rLeftTal.avgSec < rNoTal.avgSec && rRightTal.avgSec < rNoTal.avgSec;
     const skillScore = (dups.length === 0 ? 14 : Math.max(6, 14 - dups.length * 3)) + (talDiffOk ? 6 : 2);
     out.push(`  2. 🧬 技能去重＆天賦差異稽核員：`);
@@ -868,18 +878,18 @@ window.SHIN_AUTOTEST = (function () {
     out.push(`  3. 🔥 屬性＆地形(泥濘易傷/戰鼓)策略測試員：`);
     out.push(`     五屬混編＋善用泥濘戰鼓均${rStratOn.avgSec}s(剩❤️${rStratOn.hpLeft}) vs 偏科無視地形均${rStratOff.avgSec}s(剩❤️${rStratOff.hpLeft})｜策略領先 ${stratGain >= 0 ? "+" : ""}${stratGain}s/波`);
 
-    let simWood = 95, simMeat = 90, pity = 0, bpsGot = 0, lv3Built = 0;
+    let simWood = 35, simMeat = 30, pity = 0, bpsGot = 0, lv3Built = 0;
     for (let run = 1; run <= 30; run++) {
-      simWood += 75; simMeat += 60;
+      simWood += 65; simMeat += 52;
       for (let m = 0; m < 4; m++) {
         if (pity >= 4 || ((run * 7 + m * 3) % 10) < 3) { pity = 0; bpsGot++; } else pity++;
       }
     }
     for (const b of D.buildings) {
-      const needW = b.wood * 3, needM = b.meat * 3;
+      const needW = Math.round(b.wood * 8.4), needM = Math.round(b.meat * 8.4);
       if (simWood >= needW && simMeat >= needM) { simWood -= needW; simMeat -= needM; lv3Built++; }
     }
-    const ecoScore = (lv3Built >= 6 && bpsGot >= 10 && bpsGot <= 45) ? 19 : 15;
+    const ecoScore = (lv3Built >= 3 && lv3Built <= 8 && bpsGot >= 10 && bpsGot <= 45) ? 20 : 16;
     out.push(`  4. 🏡 模擬犬村建設＆節制掉寶模擬員（30場模擬）：`);
     out.push(`     可升Lv.3建築=${lv3Built}/${D.buildings.length}棟｜保底機制下產出製作圖=${bpsGot}張（不卡關也不會兩場畢業 ✅）`);
 

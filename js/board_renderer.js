@@ -689,20 +689,20 @@ window.SHIN_BOARD_GFX = (function () {
       // v0.8.0 左上角：清晰戰場職業標記（一眼辨識 💎盾 / 🪓甲 / 🦅空 / 🌀群 / ⛓️控 / 🔮法 / 👑輔！）
       const rb = D.ROLE_BADGES && D.ROLE_BADGES[h.role];
       if (rb) {
-        const pw = Math.max(25, Math.round(lay.cell * 0.56));
-        const ph = 14;
+        const pw = Math.max(17, Math.round(lay.cell * 0.30));
+        const ph = 13;
         const px = ux - rad * 1.18;
-        const py = uy - rad * 1.14;
+        const py = uy - rad * 1.16;
         ctx.save();
-        ctx.fillStyle = "rgba(12, 9, 7, 0.85)";
-        rrect(ctx, px - 1, py - 1, pw + 2, ph + 2, 6); ctx.fill();
+        ctx.fillStyle = "rgba(12, 9, 7, 0.88)";
+        rrect(ctx, px - 1, py - 1, pw + 2, ph + 2, 5); ctx.fill();
         ctx.fillStyle = rb.bg;
-        rrect(ctx, px, py, pw, ph, 5); ctx.fill();
-        ctx.strokeStyle = rb.border; ctx.lineWidth = 1.25; ctx.stroke();
+        rrect(ctx, px, py, pw, ph, 4); ctx.fill();
+        ctx.strokeStyle = rb.border; ctx.lineWidth = 1.15; ctx.stroke();
         ctx.fillStyle = "#ffffff";
-        ctx.font = `900 ${Math.max(8.5, Math.round(lay.cell * 0.17))}px sans-serif`;
+        ctx.font = `900 ${Math.max(8.5, Math.round(lay.cell * 0.165))}px sans-serif`;
         ctx.textAlign = "center";
-        ctx.fillText(rb.label, px + pw / 2, py + ph - 3.2);
+        ctx.fillText(rb.short, px + pw / 2, py + ph - 2.8);
         ctx.restore();
       }
 
@@ -721,13 +721,15 @@ window.SHIN_BOARD_GFX = (function () {
         ctx.fillText(txtL, bxS + bwS / 2, byS + 8.5);
       }
 
-      // 底部三國鎏金胡桃等級牌 ＋ 魔氣條
-      ctx.fillStyle = "rgba(38, 27, 18, 0.94)";
+      // 底部三國鎏金胡桃等級牌 ＋ 魔氣條（Lv.5 滿級顯示亮金 👑MAX！）
+      const isMaxB = (u.lv || 1) >= (D.MAX_BATTLE_LV || 5);
+      ctx.fillStyle = isMaxB ? "rgba(74, 48, 10, 0.96)" : "rgba(38, 27, 18, 0.94)";
       rrect(ctx, ux - rad, uy + rad * 0.40, rad * 2, 12.5, 5); ctx.fill();
-      ctx.strokeStyle = "rgba(216, 172, 92, 0.72)"; ctx.lineWidth = 1.1; ctx.stroke();
-      ctx.fillStyle = u.demon ? "#ff9fb2" : ((u.rage || 0) >= 100 ? "#ffdf70" : "#ffe699");
-      ctx.font = "900 9px sans-serif"; ctx.textAlign = "center";
-      ctx.fillText((u.demon ? "🩸" : ((u.rage || 0) >= 100 ? "⚡" : "")) + "Lv." + (u.lv || 1), ux, uy + rad * 0.40 + 9.2);
+      ctx.strokeStyle = isMaxB ? "#ffe675" : "rgba(216, 172, 92, 0.72)"; ctx.lineWidth = isMaxB ? 1.5 : 1.1; ctx.stroke();
+      ctx.fillStyle = u.demon ? "#ff9fb2" : (isMaxB ? "#fff3a1" : ((u.rage || 0) >= 100 ? "#ffdf70" : "#ffe699"));
+      ctx.font = "900 8.8px sans-serif"; ctx.textAlign = "center";
+      const lvLabel = isMaxB ? "👑MAX" : ("Lv." + (u.lv || 1));
+      ctx.fillText((u.demon ? "🩸" : ((u.rage || 0) >= 100 ? "⚡" : "")) + lvLabel, ux, uy + rad * 0.40 + 9.2);
       if (!u.isSupport) {
         const rPct = u.demon ? Math.max(0, (u.demonTimer || 0) / 14) : Math.min(1, (u.rage || 0) / 100);
         ctx.fillStyle = "rgba(0,0,0,0.75)";
