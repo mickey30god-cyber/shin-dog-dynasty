@@ -151,5 +151,11 @@ window.SHIN_EVENTS = (function () {
     return false;
   }
 
-  return { KINDS, openFunnyEventModal, maybeTriggerPostBattleEvent, tickVillageEvent };
+  function resetState() {
+    lastTriggerMs = 0;
+    lastKind = "";
+    villageIdleSec = 0;
+  }
+
+  return { KINDS, openFunnyEventModal, maybeTriggerPostBattleEvent, tickVillageEvent, resetState };
 })();

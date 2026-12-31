@@ -1,5 +1,5 @@
 window.SHIN_DATA = (function () {
-  const version = "v0.9.0";
+  const version = "v0.9.1";
   const storageKey = "shinDog_v1_save";
 
   // v0.9.0 減法有感上限常數（建築先限制 3 級，日後改常數即可無縫逐步開放更高上限！）

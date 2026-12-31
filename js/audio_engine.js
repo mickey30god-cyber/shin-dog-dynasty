@@ -370,6 +370,18 @@ window.SHIN_AUDIO = (function () {
     applyBgmVol();
   }
 
+  function resetPrefs() {
+    prefs = { bgmOn: true, sfxOn: true, bgmVol: 0.44, sfxVol: 0.65 };
+    stopFadingDecks();
+    if (activeDeck) {
+      try { activeDeck.pause(); activeDeck.src = ""; } catch (e) {}
+      activeDeck = null;
+    }
+    curBgmKey = "";
+    Object.keys(lastSfxAt).forEach(k => delete lastSfxAt[k]);
+    try { localStorage.removeItem(PREF_KEY); } catch (e) {}
+  }
+
   function pauseAll() {
     stopFadingDecks();
     if (activeDeck) activeDeck.pause();
@@ -382,6 +394,7 @@ window.SHIN_AUDIO = (function () {
   return {
     getPrefs: () => ({ ...prefs }),
     setPrefs,
+    resetPrefs,
     unlock,
     playBgm,
     playSfx,

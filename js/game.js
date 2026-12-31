@@ -167,6 +167,112 @@
     }, true);
   }
 
+  // ==================== 🧨 完整回復出廠設定（清除全部資料，100% 回到第一次遊玩狀態） ====================
+  function performFullFactoryReset(options) {
+    const opts = options || {};
+    const keepAdminCmdId = opts.keepAdminCmdId || 0;
+    const toastMsg = opts.toastMsg || "";
+
+    // 1. 若在雙人連線中，先斷開連線
+    if (NET && NET.isOnline && NET.isOnline()) {
+      try { NET.disconnect(); } catch (e) {}
+    }
+
+    // 2. 清除所有本地與工作階段儲存資料（存檔、音效設定、雲端自訂網址、熱更新旗標等）
+    try {
+      const rmKeys = [D.storageKey];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.toLowerCase().includes("shindog") && !rmKeys.includes(k)) rmKeys.push(k);
+      }
+      rmKeys.forEach(k => localStorage.removeItem(k));
+    } catch (e) {}
+    try { sessionStorage.clear(); } catch (e) {}
+
+    // 3. 重置各子模組內部狀態（音效、雲端後台、犬村奇遇冷卻、鏡頭）
+    if (AUD && AUD.resetPrefs) AUD.resetPrefs();
+    if (CLOUD && CLOUD.resetState) CLOUD.resetState();
+    if (EVT && EVT.resetState) EVT.resetState();
+    if (VIL && VIL.resetCam) VIL.resetCam();
+
+    // 4. 清除所有暫時性畫面、彈窗、劇情層、橫幅與舊提示
+    if (cutinTimer) { clearTimeout(cutinTimer); cutinTimer = null; }
+    const cutinEl = document.getElementById("cutinBanner");
+    if (cutinEl) cutinEl.classList.remove("show");
+    ["storyOverlay", "battlePauseBanner", "repositionBanner", "placeBanner", "buildDrawer", "unitDockBar", "gridPopover"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.add("hidden");
+    });
+    const toastBox = document.getElementById("toast");
+    if (toastBox) { toastBox.innerHTML = ""; toastBox.classList.add("hidden"); }
+    const spdBtn = document.getElementById("btnSpeed");
+    if (spdBtn) spdBtn.textContent = "1x";
+    const pauseBtn = document.getElementById("btnBattlePause");
+    if (pauseBtn) { pauseBtn.textContent = "⏸️"; pauseBtn.classList.remove("paused"); }
+    const autoBtn = document.getElementById("btnAutoWave");
+    if (autoBtn) { autoBtn.textContent = "🔁連:關"; autoBtn.classList.remove("on", "active"); }
+    const mOv = document.getElementById("modalOverlay");
+    if (mOv) mOv.classList.remove("parchmentModal");
+    UI.hidePopover();
+    UI.closeModal(true);
+
+    // 5. 將全部執行期記憶體狀態還原至首次啟動預設值
+    devUnlocked = false;
+    save = freshSave();
+    if (keepAdminCmdId) save.lastAdminCmdId = keepAdminCmdId;
+    battleMode = "solo";
+    speedMul = 1;
+    customRandomStage = null;
+    playerBoard = makeBoard(D.stages[0]);
+    partnerBoard = makeBoard(D.stages[0]);
+    selCell = null;
+    selUnitUid = null;
+    popFilter = "全部";
+    popElemFilter = "全部";
+    popShowAll = false;
+    devSubTab = "battle";
+    heroMgrFaction = "本國";
+    heroMgrFilter = "全部";
+    heroMgrElem = "全部";
+    heroMgrId = D.heroes[0].id;
+    heroMgrTab = "stats";
+    heroMgrSkin = "battle";
+    heroMgrSelNode = "root";
+    lastHeroStripScroll = 0;
+    placeMode = null;
+    brushMode = null;
+    buildDrawerTab = "core";
+    selectedPlotId = null;
+    chapterStep1Open = false;
+    heroFilterOpen = false;
+    riftPickTier = 1;
+    forgeTicketSlot = "weapon";
+    coopKillCounter = 0;
+    coopEmoteIdx = 0;
+    lastCoopRallyTs = 0;
+    netSyncTimer = 0;
+    lastVsSendTs = 0;
+    lastCanvasTap = 0;
+    lastLayout = null;
+    lastHudSig = "";
+    lastElemSig = "";
+    lastBondSig = "";
+    timeSec = 0;
+    lastTs = performance.now();
+    lastFramePaint = 0;
+
+    // 6. 僅遠端清檔指令需寫回 lastAdminCmdId 以避免重複觸發；玩家手動清除資料則維持完全空白儲存狀態（與初次開啟一致）
+    if (keepAdminCmdId) persist();
+
+    // 7. 切回主畫面、重繪預設蜀漢主舞台，並立即觸發初次遊玩引導（建立主公名號 → 刪檔封測公告）
+    enterView("title", "solo");
+    updateTitleLordBadge();
+    UI.renderTitleHeroStage(save.faction);
+    renderHudAndDocks(true);
+    if (toastMsg) UI.toast(toastMsg, 5000);
+    checkFirstRunOnboarding();
+  }
+
   function hasBarracks() { return save.buildings.some(b => b.id === "barracks"); }
   const isDrumTile = (board, c, r) => CALC.isDrumTile(board, c, r);
   const isNearDrum = (board, c, r) => CALC.isNearDrum(board, c, r);
@@ -3079,6 +3185,7 @@
   }
 
   function stepVillage(dt) {
+    if (!save.playerName || !save.cbtAck) return;
     save.daySec += dt;
     if ((save.villageOnsenBoost || 0) > 0) save.villageOnsenBoost = Math.max(0, save.villageOnsenBoost - dt);
     EVT.tickVillageEvent(eventCtx(), dt, screen === "village" && !placeMode && !brushMode);
@@ -4849,18 +4956,10 @@
       persist(); AUD.playSfx("forge"); renderHudAndDocks(true);
       UI.toast(`🎁 收到【${fromTxt}】跨裝置雲端賜寶：【${item.ico}${item.name} ★${item.star}】已直接入倉庫！`, 6000);
     } else if (cmd.type === "reset_save") {
-      const keepCmdId = cmd.id;
-      localStorage.removeItem(D.storageKey);
-      devUnlocked = false;
-      save = freshSave();
-      save.lastAdminCmdId = keepCmdId;
-      playerBoard = makeBoard(D.stages[0]);
-      partnerBoard = makeBoard(D.stages[0]);
-      persist();
-      UI.closeModal(true);
-      UI.toast(`🧨 收到【${fromTxt}】發出的跨裝置全清重置指令，存檔已歸零重開！`, 6000);
-      checkFirstRunOnboarding();
-      renderHudAndDocks(true);
+      performFullFactoryReset({
+        keepAdminCmdId: cmd.id,
+        toastMsg: `🧨 收到【${fromTxt}】發出的跨裝置全清重置指令，所有資料已回到初次遊玩狀態！`
+      });
     }
   }
 
@@ -4928,8 +5027,8 @@
           <button id="btnCheckUpd" class="mBtn jade" type="button">🔄 檢查更新</button>
         </div>
         <div class="setRow">
-          <span>💾 刪檔封測存檔 (${D.storageKey})</span>
-          <button id="btnResetAll" class="mBtn danger" type="button">重開全新存檔</button>
+          <span>💾 清除資料（含存檔／音量／設定・回到初次遊玩）</span>
+          <button id="btnResetAll" class="mBtn danger" type="button">清除全部資料</button>
         </div>
       `;
     } else if (tab === "wiki") {
@@ -5134,7 +5233,10 @@
       const s2 = body.querySelector("#slSfx"); if (s2) s2.oninput = () => AUD.setPrefs({ sfxVol: Number(s2.value) / 100 });
       bind("#btnTogPower", () => { save.powerSaver = !save.powerSaver; persist(); UI.toast(save.powerSaver ? "🔋 已開啟省電模式" : "⚡ 切回標準 60fps"); openSettingsModal("sys"); });
       bind("#btnCheckUpd", () => UI.checkVersionOnline(false));
-      bind("#btnResetAll", () => { if (!confirm("⚠️ 確定要【全部重置】嗎？所有存檔、武將、神兵裝備、製作圖與犬村進度都會永久清除！")) return; localStorage.removeItem(D.storageKey); devUnlocked = false; save = freshSave(); playerBoard = makeBoard(activeStage()); partnerBoard = makeBoard(activeStage()); persist(); UI.closeModal(); UI.toast("🧨 已全部重置，重新開始！"); checkFirstRunOnboarding(); renderHudAndDocks(true); });
+      bind("#btnResetAll", () => {
+        if (!confirm("⚠️ 確定要【清除全部資料】嗎？\n所有存檔、主公名號、勢力、武將等級與天賦、神兵裝備、製作圖、犬村建築、音量與偏好設定都會永久清除，並完全回到第一次遊玩狀態！")) return;
+        performFullFactoryReset({ toastMsg: "🧨 已清除全部資料，回到第一次遊玩狀態！" });
+      });
 
       const tryDevUnlock = () => {
         const inp = body.querySelector("#devPwdIn");
