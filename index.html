@@ -7,11 +7,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#35271a">
-  <title>真•犬國無雙 v0.9.1</title>
+  <title>真•犬國無雙 v1.0.0</title>
   <link rel="manifest" href="manifest.json?v=0.1.8">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=0.1.8">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=0.1.8">
-  <link rel="stylesheet" href="css/style.css?v=0.9.1">
+  <link rel="stylesheet" href="css/style.css?v=1.0.0">
 </head>
 <body>
   <div id="app">
@@ -23,15 +23,15 @@
         <div class="titleHeroStage" id="titleHeroStage" aria-hidden="true"></div>
         <div class="titleTopTag">
           <span class="sealBadge" id="titleLordBadge">👤 封測主公</span>
-          <span class="verBadge" id="titleVerBadge">v0.9.1</span>
+          <span class="verBadge" id="titleVerBadge">v1.0.0</span>
         </div>
         <h1 class="titleLogo">真•犬國無雙</h1>
-        <p class="titleSub">×10精準戰力重鑄 × 62隻大軍壓境 × 建3/將5/星3有感減法上限</p>
+        <p class="titleSub">HD-2D 全 3D 水墨立體箱庭 × 5×7 緊湊12波爽戰 × 6→8席精簡養成</p>
 
         <div class="titleHeroModes">
           <button id="btnTitleSolo" class="heroModeBtn jade" type="button">
             <span class="hmIco">⚔️</span>
-            <span class="hmTxt"><b>單人出征</b><small>選擇章節或繼續征戰・打製作圖＆木材</small></span>
+            <span class="hmTxt"><b>單人出征</b><small>3D 水墨戰場・12波快節奏・出征 6→8 席</small></span>
             <span class="hmGo">▶</span>
           </button>
           <div class="titleDualRow">
@@ -45,8 +45,8 @@
             </button>
           </div>
           <button id="btnTitleVillage" class="heroModeBtn amber" type="button">
-            <span class="hmIco">🏡</span>
-            <span class="hmTxt"><b>進入犬村封地</b><small>山水犬山寨・全幅營建圖鑑・全軍一鍵整軍</small></span>
+            <span class="hmIco">🏝️</span>
+            <span class="hmTxt"><b>進入 3D 浮空犬島</b><small>五大核心建築・專屬本命神兵・34將雙流派</small></span>
             <span class="hmGo">▶</span>
           </button>
         </div>
@@ -54,7 +54,7 @@
         <div class="titleBottomRow single">
           <button id="btnTitleSettings" class="titleSubBtn" type="button">⚙️ 設定・百科・音量</button>
         </div>
-        <div class="titleFootNote">刪檔封測版 · 獨立存檔 <code>shinDog_v1_save</code></div>
+        <div class="titleFootNote">v1.0.0 HD-2D 3D 版 · 獨立存檔 <code>shinDog_v1_save</code></div>
       </div>
     </section>
 
@@ -76,19 +76,19 @@
         <div id="villageResRow" class="villageResRow hidden"></div>
       </header>
 
-      <!-- 戰場專用：常駐五元素相剋環 ＋ 本波／下波屬性與飛怪護盾預警 -->
+      <!-- 戰場專用：常駐五大元素純正面特性列 ＋ 本波／下波飛怪護盾預警 -->
       <div id="elemStripBar" class="elemStripBar hidden">
-        <div id="elemCycleWrap" class="elemCycleWrap" title="五元素相剋：火剋冰→冰剋風→風剋岩→岩剋雷→雷剋火（1.5x 剋傷 / 0.58x 被剋）"></div>
+        <div id="elemCycleWrap" class="elemCycleWrap" title="五大元素純正面特性（零降傷懲罰）：🔥灼燒 · ❄️緩速碎冰 · 🌪️順風連擊 · 🪨破甲碎盾 · ⚡感電連鎖"></div>
         <div id="waveElemBadge" class="waveElemBadge"></div>
       </div>
 
-      <!-- ========== 舞台 1：無框滿版出征棋盤（手機滿版／桌機三欄不遮棋盤！） ========== -->
+      <!-- ========== 舞台 1：無框滿版 HD-2D 3D 出征棋盤（手機滿版／桌機三欄！） ========== -->
       <main id="stageMarch" class="stageViewport active">
         <div class="marchDesktopShell" id="marchDesktopShell">
-          <!-- 桌機左側戰況與計策欄（>=960px 顯示，胡桃木雕花 3A 面板） -->
+          <!-- 桌機左側戰況與計策欄（>=960px 顯示） -->
           <aside id="deskLeftPanel" class="deskSidePanel deskLeftPanel" aria-label="戰況與計策面板">
             <div class="deskPanelCard">
-              <div class="deskPanelTitle">☯️ 五行元素環</div>
+              <div class="deskPanelTitle">🌈 五行純正面特性</div>
               <div id="deskElemRing" class="deskElemRing"></div>
             </div>
             <div class="deskPanelCard">
@@ -104,7 +104,7 @@
               <button id="btnDeskFactionSkill" class="skillActBtn faction" type="button">🍑 桃園結義 💰35</button>
               <button id="btnDeskAllDemon" class="skillActBtn demonAll hidden" type="button">🩸 全軍魔化</button>
             </div>
-            <div class="deskHotkeyBar">⌨️ Space 暫停/開波 · 1/2 速 · D 擊鼓 · Q 絕策 · E 魔化</div>
+            <div class="deskHotkeyBar">⌨️ Space 暫停/開波 · 1/2 速 · D 擊鼓 · Q 絕策 · E 魔化 · R 重置視角</div>
           </aside>
 
           <div id="battleArenaWrap" class="battleArenaWrap mode-solo">
@@ -134,6 +134,7 @@
               </div>
               <div class="canvasStage" id="playerCanvasStage">
                 <canvas id="marchCanvas"></canvas>
+                <button id="btnBattleCamReset" class="camResetFloatBtn" type="button" title="重置 3D 視角（拖曳可旋轉・滾輪可縮放・快捷鍵 R）">🎥 重置3D視角</button>
                 <div id="battlePauseBanner" class="battlePauseBanner hidden">
                   <span>⏸️ 戰局暫停中 — 可安心調整索敵與規劃佈陣</span>
                   <button id="btnResumePauseBanner" class="pActBtn ok" type="button">▶️ 繼續</button>
@@ -142,7 +143,7 @@
                   <span id="repositionBannerTxt">🔄 點任一高台移動或與他將互換 (💰15)</span>
                   <button id="btnCancelRepos" class="pActBtn no" type="button">✕ 取消</button>
                 </div>
-                <!-- 選空高台招將面板（自動閃避所選格，且絕不被下一波關掉） -->
+                <!-- 選空高台招將面板 -->
                 <div id="gridPopover" class="gridPopover hidden"></div>
               </div>
             </div>
@@ -152,12 +153,12 @@
           <aside id="deskRightPanel" class="deskSidePanel deskRightPanel" aria-label="武將調遣面板">
             <div class="deskPanelTitle">🎖️ 英雄調遣與召喚</div>
             <div id="deskRightBody" class="deskRightBody">
-              <div class="deskRightEmpty">點擊棋盤空高台或【🥁戰鼓祭壇】招將，或點擊已上陣武將進行升等、🔄移位、🎯切換索敵與🩸魔化！</div>
+              <div class="deskRightEmpty">點擊 3D 高台或【🥁戰鼓祭壇】招將（拖曳畫面可旋轉 3D 視角，滾輪可縮放）！</div>
             </div>
           </aside>
         </div>
 
-        <!-- 底部極精簡列：平常顯示「羈絆狀態＋戰鼓/勢力技/一鍵魔化＋開波大鈕」；點選已上陣武將時原地切換為「不擋棋盤操作卡」！ -->
+        <!-- 底部極精簡列 -->
         <footer class="marchDock" id="marchDock">
           <div id="marchNormalDock" class="marchNormalDock">
             <div class="marchDockLeft">
@@ -168,7 +169,7 @@
                 <button id="btnRunCardsView" class="quickActPill cards hidden" type="button">📜 錦囊(0)</button>
               </div>
               <div id="bondLiveStrip" class="bondLiveStrip">
-                <span class="bondHint">點任意高台招將 · 把王牌放【🥁戰鼓祭壇】吃超強加成！</span>
+                <span class="bondHint">點 3D 石磚高台招將 · 拖曳旋轉視角 · 滿 6→8 席！</span>
               </div>
             </div>
             <button id="btnWaveStart" class="dockWaveBtn" type="button">
@@ -176,36 +177,36 @@
               <span class="dwSub" id="dwSubTxt">點高台招將</span>
             </button>
           </div>
-          <!-- 點已上陣武將時出現：完全停靠在底部外框，100% 不遮擋棋盤攻擊範圍與怪物！ -->
           <div id="unitDockBar" class="unitDockBar hidden"></div>
         </footer>
       </main>
 
-      <!-- ========== 舞台 2：滿版 32×32 自由選位／搬家犬村 ========== -->
+      <!-- ========== 舞台 2：滿版 HD-2D 3D 水墨浮空犬島 ========== -->
       <main id="stageVillage" class="stageViewport">
         <div class="villageCanvasStage" id="villageCanvasStage">
           <canvas id="villageCanvas"></canvas>
           <div id="placeBanner" class="placeBanner hidden">
-            <span id="placeBannerTxt">📍 點擊已開墾綠地選擇建築位置</span>
+            <span id="placeBannerTxt">📍 預覽模式</span>
             <div class="placeBtns">
               <button id="btnConfirmPlace" class="pActBtn ok" type="button">✅ 確認</button>
               <button id="btnCancelPlace" class="pActBtn no" type="button">✕ 取消</button>
             </div>
           </div>
-          <button id="vilPhasePill" class="vilPhasePill" type="button" title="點擊切換犬村時段">☀️ 白天 D1</button>
+          <button id="vilPhasePill" class="vilPhasePill" type="button" title="點擊切換 3D 犬島日夜時段">☀️ 白天 D1</button>
           <div id="vilZoomCluster" class="vilZoomCluster">
             <button id="btnVilZoomIn" class="vzBtn" type="button" title="放大">＋</button>
             <button id="btnVilZoomOut" class="vzBtn" type="button" title="縮小">－</button>
-            <button id="btnVilZoomReset" class="vzBtn" type="button" title="置中">🎯</button>
+            <button id="btnVilZoomReset" class="vzBtn" type="button" title="重置 3D 視角">🎯</button>
           </div>
           <div id="buildDrawer" class="buildDrawer hidden"></div>
         </div>
 
         <footer class="villageDock">
-          <button id="btnToggleBuild" class="vDockBtn amber" type="button">🏗️ 建設</button>
-          <button id="btnBuildingDir" class="vDockBtn jade" type="button">🗺️ 建築總覽</button>
-          <button id="btnClaimAll" class="vDockBtn" type="button">🧺 收菜</button>
-          <button id="btnVillageInfo" class="vDockBtn" type="button">📜 繁榮動態</button>
+          <button id="btnBuildingDir" class="vDockBtn jade" type="button">🗺️ 五大據點</button>
+          <button id="btnToggleBuild" class="vDockBtn amber" type="button">⚒️ 神兵閣</button>
+          <button id="btnVilAcademy" class="vDockBtn" type="button">🍖 演武場</button>
+          <button id="btnClaimAll" class="vDockBtn" type="button">🧺 收成</button>
+          <button id="btnVillageInfo" class="vDockBtn" type="button">📜 繁榮</button>
         </footer>
       </main>
     </div>
@@ -219,7 +220,7 @@
         </div>
         <div class="storyVisual">
           <img id="storyImg" src="" alt="劇情插畫">
-          <div id="storyVisualFallback" class="storyFallback">🐾 水墨三國犬村劇場</div>
+          <div id="storyVisualFallback" class="storyFallback">🐾 水墨三國犬島劇場</div>
         </div>
         <div class="storyDialog">
           <div id="storySpeaker" class="storySpeaker">旁白</div>
@@ -268,25 +269,28 @@
       }, true);
     })();
   </script>
-  <script src="js/data_terms.js?v=0.9.1"></script>
-  <script src="js/audio_engine.js?v=0.9.1"></script>
-  <script src="js/save_manager.js?v=0.9.1"></script>
-  <script src="js/combat_calc.js?v=0.9.1"></script>
-  <script src="js/funny_events.js?v=0.9.1"></script>
-  <script src="js/board_renderer.js?v=0.9.1"></script>
-  <script src="js/village_engine.js?v=0.9.1"></script>
-  <script src="js/ui_shell.js?v=0.9.1"></script>
-  <script src="js/autotest_sim.js?v=0.9.1"></script>
-  <script src="js/net_multiplayer.js?v=0.9.1"></script>
-  <script src="js/cloud_admin.js?v=0.9.1"></script>
-  <script src="js/game.js?v=0.9.1"></script>
+  <script src="js/vendor/three.min.js?v=1.0.0"></script>
+  <script src="js/data_terms.js?v=1.0.0"></script>
+  <script src="js/audio_engine.js?v=1.0.0"></script>
+  <script src="js/save_manager.js?v=1.0.0"></script>
+  <script src="js/combat_calc.js?v=1.0.0"></script>
+  <script src="js/funny_events.js?v=1.0.0"></script>
+  <script src="js/battle_3d.js?v=1.0.0"></script>
+  <script src="js/board_renderer.js?v=1.0.0"></script>
+  <script src="js/village_3d.js?v=1.0.0"></script>
+  <script src="js/village_engine.js?v=1.0.0"></script>
+  <script src="js/ui_shell.js?v=1.0.0"></script>
+  <script src="js/autotest_sim.js?v=1.0.0"></script>
+  <script src="js/net_multiplayer.js?v=1.0.0"></script>
+  <script src="js/cloud_admin.js?v=1.0.0"></script>
+  <script src="js/game.js?v=1.0.0"></script>
   <script>
     setTimeout(function () {
       var stage = document.getElementById("titleHeroStage");
       if (stage && stage.children.length === 0) {
         var errs = (window.__shinBootErrs && window.__shinBootErrs.length)
           ? window.__shinBootErrs.join("<br>")
-          : "js/game.js 尚未載入（請確認 GitHub 的 js/ 資料夾已有 12 支檔案，或點下方清快取重整）";
+          : "js/game.js 尚未載入（請確認網路連線或點下方清快取重整）";
         stage.style.height = "auto";
         stage.style.marginBottom = "10px";
         stage.innerHTML =

@@ -1,39 +1,44 @@
 window.SHIN_DATA = (function () {
-  const version = "v0.9.1";
+  const version = "v1.0.0";
   const storageKey = "shinDog_v1_save";
 
-  // v0.9.0 減法有感上限常數（建築先限制 3 級，日後改常數即可無縫逐步開放更高上限！）
+  // v1.0.0 大刀減法×平衡經濟核心常數（5×7 緊湊戰場 / 12 波快節奏 / 3 資源 / 5 核心建築 / 專屬神兵）
+  const TOTAL_WAVES = 12;
   const MAX_BUILDING_LV = 3;
   const MAX_HERO_LV = 5;
+  const MAX_WEAPON_LV = 5;
   const MAX_EQUIP_STAR = 3;
   const MAX_BATTLE_LV = 5;
+  const DEPLOY_CAP_BY_HALL = [6, 7, 8]; // 主公府 Lv.1=6席 / Lv.2=7席 / Lv.3=8席
   const HERO_RANK_TITLES = ["新兵", "校尉", "牙門", "虎威", "無雙"];
-  const HERO_LV_COSTS = [0, 45, 95, 175, 280];
+  const WEAPON_RANK_TITLES = ["凡品", "精良", "名品", "絕世", "神話無雙"];
+  const HERO_LV_COSTS = [0, 38, 82, 145, 230];       // 🍖 軍糧
+  const WEAPON_LV_COSTS = [0, 20, 45, 85, 145];      // 🔩 精鐵
   const EQUIP_STAR_COSTS = [0, 25, 60];
-  const BATTLE_LV_COSTS = [0, 55, 110, 185, 290];
-  const OFFLINE_CAPS = { wood: 90, meat: 75, iron: 45, fur: 8 };
+  const BATTLE_LV_COSTS = [0, 50, 95, 160, 250];     // 💰 戰場銅錢（配合 12 波 ~1,720 金流精算）
+  const OFFLINE_CAPS = { wood: 110, meat: 95, iron: 65 };
 
   const ELEMENTS = {
-    fire:    { id: "fire",    name: "火", ico: "🔥", color: "#ff724c", beats: "ice" },
-    ice:     { id: "ice",     name: "冰", ico: "❄️", color: "#68e1ff", beats: "wind" },
-    wind:    { id: "wind",    name: "風", ico: "🌪️", color: "#5beea8", beats: "earth" },
-    earth:   { id: "earth",   name: "岩", ico: "🪨", color: "#ebb95c", beats: "thunder" },
-    thunder: { id: "thunder", name: "雷", ico: "⚡", color: "#c48aff", beats: "fire" },
+    fire:    { id: "fire",    name: "火", ico: "🔥", color: "#ff724c", beats: null },
+    ice:     { id: "ice",     name: "冰", ico: "❄️", color: "#68e1ff", beats: null },
+    wind:    { id: "wind",    name: "風", ico: "🌪️", color: "#5beea8", beats: null },
+    earth:   { id: "earth",   name: "岩", ico: "🪨", color: "#ebb95c", beats: null },
+    thunder: { id: "thunder", name: "雷", ico: "⚡", color: "#c48aff", beats: null },
     light:   { id: "light",   name: "仁", ico: "✨", color: "#ffe985", beats: null }
   };
   const ELEM_CYCLE = ["fire", "ice", "wind", "earth", "thunder"];
 
-  // v0.7.0~v0.8.0：五大元素固有普攻特效
+  // v1.0.0：取消背表被剋懲罰，全面強化五大元素正面獨門普攻特效！
   const ELEM_INNATAS = {
-    fire:    { id: "fire",    name: "灼燒餘燼", ico: "🔥", short: "3s疊加灼燒", desc: "普攻附加 3 秒灼燒 DoT（預設疊 3 層），持續融化高血敵軍" },
-    ice:     { id: "ice",     name: "寒霜碎冰", ico: "❄️", short: "緩速+4層碎冰", desc: "普攻附帶 2.5 秒 -18% 緩速；疊滿 4 層寒霜引爆【碎冰真傷】並清空" },
-    wind:    { id: "wind",    name: "順風連擊", ico: "🌪️", short: "越打越快+20%", desc: "每次普攻疊加順風（預設 5 層，攻速 +20%），脫戰 3 秒衰減" },
-    earth:   { id: "earth",   name: "震甲破防", ico: "🪨", short: "雙防-12% 3s", desc: "普攻震裂敵軍 12% 物防與魔防持續 3 秒（全隊共享破防增傷）" },
-    thunder: { id: "thunder", name: "連鎖感電", ico: "⚡", short: "28%鏈電+2魔", desc: "28% 機率彈跳感電至周圍敵軍（45% 傷）並額外回復自身 +2 魔氣" },
+    fire:    { id: "fire",    name: "灼燒餘燼", ico: "🔥", short: "3s疊加灼燒", desc: "普攻附加 3 秒高溫灼燒 DoT（預設疊 3 層），持續融化高血首領與大王" },
+    ice:     { id: "ice",     name: "寒霜碎冰", ico: "❄️", short: "緩速-22%+碎冰", desc: "普攻附帶 2.5 秒 -22% 緩速；疊滿 4 層寒霜引爆【碎冰真傷】並清空" },
+    wind:    { id: "wind",    name: "順風連擊", ico: "🌪️", short: "越打越快+25%", desc: "每次普攻疊加順風（預設 5 層，攻速最高 +25%），火力越打越猛" },
+    earth:   { id: "earth",   name: "震甲碎盾", ico: "🪨", short: "雙防-16%·破盾+25%", desc: "普攻震裂敵軍 16% 雙防持續 3 秒（全隊共享），並對護盾額外 +25% 傷害" },
+    thunder: { id: "thunder", name: "連鎖感電", ico: "⚡", short: "30%鏈電+2魔", desc: "30% 機率彈跳感電至周圍敵軍（50% 傷）並額外回復自身 +2 魔氣" },
     light:   { id: "light",   name: "仁德聖光", ico: "✨", short: "全圖光環支援", desc: "仁王專屬聖光：不直接普攻，常駐全圖攻擊光環並定時派出無敵後勤犬" }
   };
 
-  // v0.8.0：七大職業鮮明職責分工與戰場職業標記（一眼辨識誰是盾／甲／空／群／控／法／輔）
+  // v0.8.0~v1.0.0：七大職業鮮明職責分工與戰場職業標記（一眼辨識誰是盾／甲／空／群／控／法／輔）
   const ROLE_BADGES = {
     "群攻": { short: "群", ico: "🌀", label: "🌀群", bg: "#1c7a4e", border: "#67f0ae", desc: "範圍橫掃清雜兵" },
     "碎盾": { short: "盾", ico: "💎", label: "💎盾", bg: "#147aa8", border: "#76e4ff", desc: "3.8× 專碎水藍盾" },
@@ -54,11 +59,8 @@ window.SHIN_DATA = (function () {
     "輔助": { name: "仁王後勤", ico: "👑", short: "全圖光環+無敵後勤", desc: "站高台提供全圖攻擊／暴擊光環並派出無敵後勤犬，穩定拉升全軍上限" }
   };
 
-  function getElemMult(atkElem, defElem) {
-    const a = ELEMENTS[atkElem], d = ELEMENTS[defElem];
-    if (!a || !d) return { mult: 1.0, state: "normal" };
-    if (a.beats === d.id) return { mult: 1.50, state: "strong" };
-    if (d.beats === a.id) return { mult: 0.58, state: "weak" };
+  // v1.0.0 減法設計：取消元素打錯 0.58× 懲罰，回歸純正面元素特效＋七職分工！
+  function getElemMult() {
     return { mult: 1.0, state: "normal" };
   }
 
@@ -684,10 +686,10 @@ window.SHIN_DATA = (function () {
   };
 
   const DIFFICULTIES = [
-    { id: "novice",   name: "初入江湖", ico: "🌱", mul: 1.00, resMul: 1.00, goldMul: 1.00, dropMul: 1.00, maxRar: "rare",   bossPhase2: false, mythicCore: 0, desc: "標準血量 1.0×・穩產資源與基礎圖紙" },
-    { id: "veteran",  name: "沙場老將", ico: "⚔️", mul: 1.45, resMul: 1.35, goldMul: 1.08, dropMul: 0.78, maxRar: "epic",   bossPhase2: false, mythicCore: 0, desc: "資源 1.35×・局內銅錢+8%・高階圖紙掉率提升" },
-    { id: "warlord",  name: "無雙霸主", ico: "🔥", mul: 2.00, resMul: 1.75, goldMul: 1.15, dropMul: 0.58, maxRar: "legend", bossPhase2: false, mythicCore: 1, desc: "資源 1.75×・局內銅錢+15%・通關贈🔥神話火種×1" },
-    { id: "inferno",  name: "煉獄魔潮", ico: "💀", mul: 2.75, resMul: 2.30, goldMul: 1.25, dropMul: 0.42, maxRar: "mythic", bossPhase2: true,  mythicCore: 2, desc: "魔王半血二階狂暴・資源 2.3×・通關必掉🔥神話火種×2" }
+    { id: "novice",   name: "初入江湖", ico: "🌱", mul: 1.00, resMul: 1.00, goldMul: 1.00, dropMul: 1.00, maxRar: "rare",   bossPhase2: false, mythicCore: 0, desc: "標準血量 1.0×・穩定收成木／軍糧／精鐵" },
+    { id: "veteran",  name: "沙場老將", ico: "⚔️", mul: 1.42, resMul: 1.35, goldMul: 1.08, dropMul: 0.78, maxRar: "epic",   bossPhase2: false, mythicCore: 0, desc: "資源 1.35×・戰場銅錢 +8%・中階挑戰" },
+    { id: "warlord",  name: "無雙霸主", ico: "🔥", mul: 1.95, resMul: 1.75, goldMul: 1.15, dropMul: 0.58, maxRar: "legend", bossPhase2: false, mythicCore: 0, desc: "資源 1.75×・戰場銅錢 +15%・高壓實戰" },
+    { id: "inferno",  name: "煉獄魔潮", ico: "💀", mul: 2.65, resMul: 2.30, goldMul: 1.25, dropMul: 0.42, maxRar: "mythic", bossPhase2: true,  mythicCore: 0, desc: "魔王半血二階狂暴・資源 2.30×・終極試煉" }
   ];
 
   const RARITY_META = {
@@ -707,18 +709,15 @@ window.SHIN_DATA = (function () {
     demon:  { id: "demon",  name: "五丈魔域", high: "assets/battle/tile_battle_obsidian.jpg", road: "assets/battle/tile_battle_road.jpg", weather: "miasma" }
   };
 
+  // v1.0.0 大刀減法：精簡為三大核心資源（🪵木材建城 / 🍖軍糧養將 / 🔩精鐵鑄兵）
   const RESOURCE_META = {
     wood:   { key: "wood",   name: "木材", ico: "🪵" },
-    meat:   { key: "meat",   name: "生肉", ico: "🍖" },
-    iron:   { key: "iron",   name: "鐵礦", ico: "🔩" },
-    fur:    { key: "fur",    name: "獸皮", ico: "🐾" },
-    snacks: { key: "snacks", name: "骨頭", ico: "🦴" }
+    meat:   { key: "meat",   name: "軍糧", ico: "🍖" },
+    iron:   { key: "iron",   name: "精鐵", ico: "🔩" }
   };
 
   const LAND_TIERS = [
-    { lv: 0, plots: 6,  size: 12, min: 10, max: 22, costWood: 0,   label: "初期犬山寨（開放 6 處地基）" },
-    { lv: 1, plots: 9,  size: 18, min: 7,  max: 25, costWood: 180,  label: "繁榮大鎮（開放 9 處地基）" },
-    { lv: 2, plots: 12, size: 24, min: 4,  max: 28, costWood: 420, label: "無雙巨城（12 處山水地基全開）" }
+    { lv: 0, plots: 5, size: 12, min: 10, max: 22, costWood: 0, label: "3D 水墨犬山寨（5 大核心據點全就位）" }
   ];
 
   // 34 位三國知名犬武將豪華陣容（每將獨享專屬互斥雙流派技能樹！）
@@ -726,7 +725,7 @@ window.SHIN_DATA = (function () {
     // ===== 蜀漢 (10：五虎將全齊＋劉備/諸葛亮/龐統/姜維/魏延) =====
     { id: "guanyu",       faction: "shu",     hasArt: true,  name: "關羽",   breed: "灰貴賓",   fullName: "灰貴賓・關羽",   role: "群攻", dmgType: "phys",    elem: "wind",    lifeSkill: "smith",   cost: 55,  atk: 50, cd: 1.04, crit: 0.16, critDmg: 1.65, rangeTier: 2, range: 2.05, targets: 3, color: "#2ab57b", favBuilding: "forge",    isSupport: false, soldier: "重盾犬",     rival: "lubu",     imgBattle: "assets/heroes/battle/shu/guanyu.png",     imgCasual: "assets/heroes/casual/guanyu_casual.png",     imgDemon: "assets/heroes/demon/guanyu_demon.png",     branches: getHeroBranches("guanyu"),       tree: buildHeroTree("guanyu") },
     { id: "zhangfei",     faction: "shu",     hasArt: true,  name: "張飛",   breed: "柴犬",     fullName: "柴犬・張飛",     role: "控場", dmgType: "phys",    elem: "earth",   lifeSkill: "cook",    cost: 55,  atk: 30, cd: 1.00, crit: 0.12, critDmg: 1.55, rangeTier: 1, range: 1.88, targets: 3, stun: 0.30, color: "#d95232", favBuilding: "bbq",      isSupport: false, soldier: "重盾犬",     rival: "machao",   imgBattle: "assets/heroes/battle/shu/zhangfei.png",   imgCasual: "assets/heroes/casual/zhangfei_casual.png",   imgDemon: "assets/heroes/demon/zhangfei_demon.png",   branches: getHeroBranches("zhangfei"),     tree: buildHeroTree("zhangfei") },
-    { id: "zhaoyun",      faction: "shu",     hasArt: true,  name: "趙雲",   breed: "黃金獵犬", fullName: "黃金獵犬・趙雲", role: "碎盾", dmgType: "phys",    elem: "thunder", lifeSkill: "drill",   cost: 52,  atk: 30, cd: 0.74, crit: 0.18, critDmg: 1.60, rangeTier: 2, range: 2.15, targets: 2, color: "#3d9be8", favBuilding: "barracks", isSupport: false, soldier: "長槍犬",     rival: "caocao",   imgBattle: "assets/heroes/battle/shu/zhaoyun.png",    imgCasual: "assets/heroes/casual/zhaoyun_casual.png",    imgDemon: "assets/heroes/demon/zhaoyun_demon.png",    branches: getHeroBranches("zhaoyun"),      tree: buildHeroTree("zhaoyun") },
+    { id: "zhaoyun",      faction: "shu",     hasArt: true,  name: "趙雲",   breed: "黃金獵犬", fullName: "黃金獵犬・趙雲", role: "碎盾", dmgType: "phys",    elem: "thunder", lifeSkill: "drill",   cost: 52,  atk: 34, cd: 0.74, crit: 0.18, critDmg: 1.60, rangeTier: 2, range: 2.15, targets: 2, color: "#3d9be8", favBuilding: "barracks", isSupport: false, soldier: "長槍犬",     rival: "caocao",   imgBattle: "assets/heroes/battle/shu/zhaoyun.png",    imgCasual: "assets/heroes/casual/zhaoyun_casual.png",    imgDemon: "assets/heroes/demon/zhaoyun_demon.png",    branches: getHeroBranches("zhaoyun"),      tree: buildHeroTree("zhaoyun") },
     { id: "machao",       faction: "shu",     hasArt: true,  name: "馬超",   breed: "哈士奇",   fullName: "哈士奇・馬超",   role: "破甲", dmgType: "phys",    elem: "ice",     lifeSkill: "drill",   cost: 60,  atk: 40, cd: 0.96, crit: 0.20, critDmg: 1.70, rangeTier: 2, range: 2.10, targets: 2, color: "#35bda1", favBuilding: "barracks", isSupport: false, soldier: "長槍犬",     rival: "zhangfei", imgBattle: "assets/heroes/battle/shu/machao.png",     imgCasual: "assets/heroes/casual/machao_casual.png",     imgDemon: "assets/heroes/demon/machao_demon.png",     branches: getHeroBranches("machao"),       tree: buildHeroTree("machao") },
     { id: "huangzhong",   faction: "shu",     hasArt: true,  name: "黃忠",   breed: "雪納瑞",   fullName: "雪納瑞・黃忠",   role: "對空", dmgType: "phys",    elem: "earth",   lifeSkill: "drill",   cost: 58,  atk: 40, cd: 0.98, crit: 0.24, critDmg: 1.80, rangeTier: 3, range: 3.10, targets: 2, isRangedPhys: true, color: "#c9972e", favBuilding: "barracks", isSupport: false, soldier: "弓箭犬", rival: "caocao", imgBattle: "assets/heroes/battle/shu/huangzhong.png", imgCasual: "assets/heroes/casual/huangzhong_casual.png", imgDemon: "assets/heroes/demon/huangzhong_demon.png", branches: getHeroBranches("huangzhong"), tree: buildHeroTree("huangzhong") },
     { id: "zhuge",        faction: "shu",     hasArt: true,  name: "諸葛亮", breed: "邊牧",     fullName: "邊牧・諸葛亮",   role: "法師", dmgType: "magic",   elem: "thunder", lifeSkill: "scholar", cost: 65,  atk: 40, cd: 1.10, crit: 0.14, critDmg: 1.60, rangeTier: 3, range: 2.85, targets: 3, color: "#4e7bf2", favBuilding: "academy",  isSupport: false, soldier: "弓箭犬",     rival: "zhouyu",   imgBattle: "assets/heroes/battle/shu/zhuge.png",      imgCasual: "assets/heroes/casual/zhuge_casual.png",      imgDemon: "assets/heroes/demon/zhuge_demon.png",      branches: getHeroBranches("zhuge"),        tree: buildHeroTree("zhuge") },
@@ -740,7 +739,7 @@ window.SHIN_DATA = (function () {
     { id: "simayi",       faction: "wei",     hasArt: true,  name: "司馬懿", breed: "阿富汗",   fullName: "阿富汗・司馬懿", role: "法師", dmgType: "magic",   elem: "ice",     lifeSkill: "scholar", cost: 66,  atk: 40, cd: 1.08, crit: 0.16, critDmg: 1.70, rangeTier: 3, range: 2.85, targets: 3, color: "#5e50a8", favBuilding: "academy",  isSupport: false, soldier: "弓箭犬",     rival: "zhuge",    imgBattle: "assets/heroes/battle/wei/simayi.png",     imgCasual: "assets/heroes/casual/simayi_casual.png",     imgDemon: "assets/heroes/demon/simayi_demon.png",     branches: getHeroBranches("simayi"),       tree: buildHeroTree("simayi") },
     { id: "guojia",       faction: "wei",     hasArt: true,  name: "郭嘉",   breed: "喜樂蒂",   fullName: "喜樂蒂・郭嘉",   role: "法師", dmgType: "magic",   elem: "ice",     lifeSkill: "scholar", cost: 60,  atk: 30, cd: 1.06, crit: 0.18, critDmg: 1.65, rangeTier: 3, range: 2.75, targets: 3, stun: 0.22, color: "#4e92c9", favBuilding: "academy",  isSupport: false, soldier: "弓箭犬",     rival: "zhouyu",   imgBattle: "assets/heroes/battle/wei/guojia.png",     imgCasual: "assets/heroes/casual/guojia_casual.png",     imgDemon: "assets/heroes/demon/guojia_demon.png",     branches: getHeroBranches("guojia"),       tree: buildHeroTree("guojia") },
     { id: "xiahoudun",    faction: "wei",     hasArt: true,  name: "夏侯惇", breed: "德牧",     fullName: "德牧・夏侯惇",   role: "破甲", dmgType: "phys",    elem: "fire",    lifeSkill: "drill",   cost: 62,  atk: 44, cd: 0.90, crit: 0.22, critDmg: 1.80, rangeTier: 2, range: 1.95, targets: 2, color: "#8c3737", favBuilding: "barracks", isSupport: false, soldier: "重盾犬",     rival: "guanyu",   imgBattle: "assets/heroes/battle/wei/xiahoudun.png",  imgCasual: "assets/heroes/casual/xiahoudun_casual.png",  imgDemon: "assets/heroes/demon/xiahoudun_demon.png",  branches: getHeroBranches("xiahoudun"),    tree: buildHeroTree("xiahoudun") },
-    { id: "zhangliao",    faction: "wei",     hasArt: true,  name: "張遼",   breed: "秋田",     fullName: "秋田・張遼",     role: "碎盾", dmgType: "phys",    elem: "wind",    lifeSkill: "drill",   cost: 56,  atk: 34, cd: 0.76, crit: 0.18, critDmg: 1.65, rangeTier: 2, range: 1.95, targets: 2, color: "#3d8aa8", favBuilding: "barracks", isSupport: false, soldier: "長槍犬",     rival: "sunquan",  imgBattle: "assets/heroes/battle/wei/zhangliao.png",  imgCasual: "assets/heroes/casual/zhangliao_casual.png",  imgDemon: "assets/heroes/demon/zhangliao_demon.png",  branches: getHeroBranches("zhangliao"),    tree: buildHeroTree("zhangliao") },
+    { id: "zhangliao",    faction: "wei",     hasArt: true,  name: "張遼",   breed: "秋田",     fullName: "秋田・張遼",     role: "碎盾", dmgType: "phys",    elem: "wind",    lifeSkill: "drill",   cost: 56,  atk: 36, cd: 0.76, crit: 0.18, critDmg: 1.65, rangeTier: 2, range: 2.15, targets: 2, color: "#3d8aa8", favBuilding: "barracks", isSupport: false, soldier: "長槍犬",     rival: "sunquan",  imgBattle: "assets/heroes/battle/wei/zhangliao.png",  imgCasual: "assets/heroes/casual/zhangliao_casual.png",  imgDemon: "assets/heroes/demon/zhangliao_demon.png",  branches: getHeroBranches("zhangliao"),    tree: buildHeroTree("zhangliao") },
     { id: "dianwei",      faction: "wei",     hasArt: true,  name: "典韋",   breed: "羅威納",   fullName: "羅威納・典韋",   role: "群攻", dmgType: "phys",    elem: "earth",   lifeSkill: "smith",   cost: 56,  atk: 50, cd: 1.06, crit: 0.16, critDmg: 1.65, rangeTier: 2, range: 1.95, targets: 3, color: "#7d5438", favBuilding: "forge",    isSupport: false, soldier: "重盾犬",     rival: "zhangfei", imgBattle: "assets/heroes/battle/wei/dianwei.png",    imgCasual: "assets/heroes/casual/dianwei_casual.png",    imgDemon: "assets/heroes/demon/dianwei_demon.png",    branches: getHeroBranches("dianwei"),      tree: buildHeroTree("dianwei") },
     { id: "xuchu",        faction: "wei",     hasArt: true,  name: "許褚",   breed: "鬥牛犬",   fullName: "鬥牛犬・許褚",   role: "控場", dmgType: "phys",    elem: "earth",   lifeSkill: "cook",    cost: 56,  atk: 40, cd: 1.10, crit: 0.15, critDmg: 1.65, rangeTier: 1, range: 1.75, targets: 2, stun: 0.36, color: "#a86c43", favBuilding: "bbq",      isSupport: false, soldier: "重盾犬",     rival: "machao",   imgBattle: "assets/heroes/battle/wei/xuchu.png",      imgCasual: "assets/heroes/casual/xuchu_casual.png",      imgDemon: "assets/heroes/demon/xuchu_demon.png",      branches: getHeroBranches("xuchu"),        tree: buildHeroTree("xuchu") },
     { id: "zhanghe",      faction: "wei",     hasArt: true,  name: "張郃",   breed: "惠比特",   fullName: "惠比特・張郃",   role: "對空", dmgType: "phys",    elem: "thunder", lifeSkill: "drill",   cost: 56,  atk: 40, cd: 0.98, crit: 0.22, critDmg: 1.75, rangeTier: 3, range: 2.95, targets: 2, isRangedPhys: true, color: "#6862b5", favBuilding: "barracks", isSupport: false, soldier: "弓箭犬", rival: "zhangfei", imgBattle: "assets/heroes/battle/wei/zhanghe.png", imgCasual: "assets/heroes/casual/zhanghe_casual.png", imgDemon: "assets/heroes/demon/zhanghe_demon.png", branches: getHeroBranches("zhanghe"), tree: buildHeroTree("zhanghe") },
@@ -754,7 +753,7 @@ window.SHIN_DATA = (function () {
     { id: "luxun",        faction: "wu",      hasArt: true,  name: "陸遜",   breed: "可卡犬",   fullName: "可卡犬・陸遜",   role: "法師", dmgType: "magic",   elem: "fire",    lifeSkill: "scholar", cost: 63,  atk: 30, cd: 1.30, crit: 0.16, critDmg: 1.65, rangeTier: 3, range: 2.80, targets: 4, color: "#d44d2a", favBuilding: "academy",  isSupport: false, soldier: "弓箭犬",     rival: "liubei",   imgBattle: "assets/heroes/battle/wu/luxun.png",       imgCasual: "assets/heroes/casual/luxun_casual.png",      imgDemon: "assets/heroes/demon/luxun_demon.png",      branches: getHeroBranches("luxun"),        tree: buildHeroTree("luxun") },
     { id: "lumeng",       faction: "wu",      hasArt: true,  name: "呂蒙",   breed: "澳牧",     fullName: "澳牧・呂蒙",     role: "破甲", dmgType: "phys",    elem: "wind",    lifeSkill: "scholar", cost: 58,  atk: 40, cd: 1.04, crit: 0.20, critDmg: 1.72, rangeTier: 2, range: 1.95, targets: 2, color: "#2d8c7f", favBuilding: "barracks", isSupport: false, soldier: "長槍犬",     rival: "guanyu",   imgBattle: "assets/heroes/battle/wu/lumeng.png",      imgCasual: "assets/heroes/casual/lumeng_casual.png",     imgDemon: "assets/heroes/demon/lumeng_demon.png",     branches: getHeroBranches("lumeng"),       tree: buildHeroTree("lumeng") },
     { id: "ganning",      faction: "wu",      hasArt: true,  name: "甘寧",   breed: "比特犬",   fullName: "比特犬・甘寧",   role: "群攻", dmgType: "phys",    elem: "thunder", lifeSkill: "drill",   cost: 58,  atk: 40, cd: 1.08, crit: 0.22, critDmg: 1.70, rangeTier: 2, range: 1.95, targets: 3, color: "#7a42c4", favBuilding: "barracks", isSupport: false, soldier: "長槍犬",     rival: "zhangliao",imgBattle: "assets/heroes/battle/wu/ganning.png",     imgCasual: "assets/heroes/casual/ganning_casual.png",    imgDemon: "assets/heroes/demon/ganning_demon.png",    branches: getHeroBranches("ganning"),      tree: buildHeroTree("ganning") },
-    { id: "taishici",     faction: "wu",      hasArt: true,  name: "太史慈", breed: "拉布拉多", fullName: "拉布拉多・太史慈", role: "碎盾", dmgType: "phys",  elem: "ice",     lifeSkill: "drill",   cost: 58,  atk: 50, cd: 0.96, crit: 0.22, critDmg: 1.75, rangeTier: 3, range: 2.95, targets: 1, isRangedPhys: true, color: "#2f8fbd", favBuilding: "barracks", isSupport: false, soldier: "弓箭犬", rival: "sunquan", imgBattle: "assets/heroes/battle/wu/taishici.png", imgCasual: "assets/heroes/casual/taishici_casual.png", imgDemon: "assets/heroes/demon/taishici_demon.png", branches: getHeroBranches("taishici"), tree: buildHeroTree("taishici") },
+    { id: "taishici",     faction: "wu",      hasArt: true,  name: "太史慈", breed: "拉布拉多", fullName: "拉布拉多・太史慈", role: "碎盾", dmgType: "phys",  elem: "ice",     lifeSkill: "drill",   cost: 58,  atk: 44, cd: 0.96, crit: 0.22, critDmg: 1.75, rangeTier: 3, range: 2.85, targets: 1, isRangedPhys: true, color: "#2f8fbd", favBuilding: "barracks", isSupport: false, soldier: "弓箭犬", rival: "sunquan", imgBattle: "assets/heroes/battle/wu/taishici.png", imgCasual: "assets/heroes/casual/taishici_casual.png", imgDemon: "assets/heroes/demon/taishici_demon.png", branches: getHeroBranches("taishici"), tree: buildHeroTree("taishici") },
     { id: "sunshangxiang",faction: "wu",      hasArt: true,  name: "孫尚香", breed: "蝴蝶犬",   fullName: "蝴蝶犬・孫尚香", role: "對空", dmgType: "phys",    elem: "wind",    lifeSkill: "cook",    cost: 56,  atk: 30, cd: 0.94, crit: 0.24, critDmg: 1.75, rangeTier: 3, range: 3.00, targets: 2, isRangedPhys: true, color: "#d45388", favBuilding: "bbq",      isSupport: false, soldier: "弓箭犬", rival: "liubei",   imgBattle: "assets/heroes/battle/wu/sunshangxiang.png", imgCasual: "assets/heroes/casual/sunshangxiang_casual.png", imgDemon: "assets/heroes/demon/sunshangxiang_demon.png", branches: getHeroBranches("sunshangxiang"), tree: buildHeroTree("sunshangxiang") },
     { id: "daqiao",       faction: "wu",      hasArt: true,  name: "大喬",   breed: "瑪爾濟斯", fullName: "瑪爾濟斯・大喬", role: "控場", dmgType: "magic",   elem: "ice",     lifeSkill: "cook",    cost: 54,  atk: 25, cd: 1.12, crit: 0.14, critDmg: 1.55, rangeTier: 3, range: 2.70, targets: 3, stun: 0.34, color: "#58b8d9", favBuilding: "bbq",      isSupport: false, soldier: "弓箭犬",     rival: "caocao",   imgBattle: "assets/heroes/battle/wu/daqiao.png",      imgCasual: "assets/heroes/casual/daqiao_casual.png",     imgDemon: "assets/heroes/demon/daqiao_demon.png",     branches: getHeroBranches("daqiao"),       tree: buildHeroTree("daqiao") },
 
@@ -768,89 +767,130 @@ window.SHIN_DATA = (function () {
     { id: "demon_guanyu", faction: "neutral", hasArt: true,  name: "魔關羽", breed: "魔煞貴賓", fullName: "魔煞貴賓・關羽", role: "群攻", dmgType: "magic",   elem: "thunder", lifeSkill: "smith",   cost: 210, atk: 70, cd: 0.94, crit: 0.25, critDmg: 1.90, rangeTier: 2, range: 2.15, targets: 3, upCostMul: 1.45, lvAtkStep: 30, isBossHero: true, color: "#9c2be8", favBuilding: "forge", isSupport: false, soldier: "重盾犬", rival: "lubu", imgBattle: "assets/heroes/battle/neutral/demon_guanyu.png", imgCasual: "assets/heroes/casual/demon_guanyu_casual.png", imgDemon: "assets/heroes/demon/demon_guanyu_demon.png", branches: getHeroBranches("demon_guanyu"), tree: buildHeroTree("demon_guanyu") }
   ];
 
+  // v1.0.0 大刀減法：每名武將專屬 1 把本命神兵（Lv.1 凡品 → Lv.5 神話無雙，花🔩精鐵直接強化，零背包整理負擔！）
+  const HERO_WEAPONS = {
+    guanyu:        { name: "青龍真焰偃月刀", ico: "🐉", img: "assets/items/eq_wpn_guandao.png",   desc: "一刀青龍掃群敵，專強化範圍橫掃與暴擊" },
+    zhangfei:      { name: "丈八蛇矛骨槍",   ico: "🔱", img: "assets/items/eq_wpn_silver_sp.png", desc: "狂吠震地，專強化控場攻速與破防震擊" },
+    zhaoyun:       { name: "龍膽亮銀犬槍",   ico: "⚡", img: "assets/items/eq_wpn_silver_sp.png", desc: "七進七出專破水藍護盾，攻速如閃電" },
+    machao:        { name: "西涼寒鐵虎頭槍", ico: "❄️", img: "assets/items/eq_wpn_frost_sp.png",  desc: "破甲斬殺重鎧與首領的西涼神槍" },
+    huangzhong:    { name: "落日穿雲神弓",   ico: "🏹", img: "assets/items/eq_wpn_sunbow.png",    desc: "百步穿楊，專強化遠距狙擊與對空暴傷" },
+    zhuge:         { name: "臥龍七星羽扇",   ico: "🪭", img: "assets/items/eq_wpn_bagua_fan.png", desc: "羽扇輕搖召天雷，大幅拉升法術元素威力" },
+    liubei:        { name: "仁王雌雄雙股劍", ico: "👑", img: "assets/items/eq_trk_jadeseal.png",  desc: "強化全圖攻擊光環與醫療犬派兵頻率" },
+    pangtong:      { name: "鳳雛離火羽扇",   ico: "🔥", img: "assets/items/eq_wpn_flame_fan.png", desc: "連環火計法扇，強化灼燒與法術爆發" },
+    jiangwei:      { name: "麒麟冰魄長槍",   ico: "💎", img: "assets/items/eq_wpn_frost_sp.png",  desc: "寒霜破盾專用槍，加速碎盾震爆" },
+    weiyan:        { name: "反骨烈焰狂斧",   ico: "🪓", img: "assets/items/eq_wpn_iron_dao.png",  desc: "嗜血重斧，斬殺殘血與對王傷害極高" },
+    caocao:        { name: "倚天魏武寶劍",   ico: "👑", img: "assets/items/eq_trk_jadeseal.png",  desc: "奸雄號令全圖暴擊光環，督戰犬加速出擊" },
+    simayi:        { name: "狼顧幽冥玄扇",   ico: "❄️", img: "assets/items/eq_wpn_bagua_fan.png", desc: "極寒法扇，大幅增強控場與冰爆法傷" },
+    guojia:        { name: "遺計鬼謀雷卷",   ico: "⚡", img: "assets/items/eq_wpn_bagua_fan.png", desc: "奇謀雷法，全面強化連鎖電弧與暴擊" },
+    xiahoudun:     { name: "剛烈獨眼重刀",   ico: "💎", img: "assets/items/eq_wpn_iron_dao.png",  desc: "硬派大刀，專劈重盾與前線硬扛" },
+    zhangliao:     { name: "威震逍遙雙戟",   ico: "🌪️", img: "assets/items/eq_wpn_halberd.png",   desc: "迅雷破甲雙戟，殘血斬殺銳不可當" },
+    dianwei:       { name: "古之惡來雙鐵戟", ico: "🔥", img: "assets/items/eq_wpn_halberd.png",   desc: "近戰狂掃鐵戟，重擊群敵火光四濺" },
+    xuchu:         { name: "虎痴碎石重鎚",   ico: "🪨", img: "assets/items/eq_arm_frisbee.png",   desc: "重鎚撼地，震暈控場兼震甲破盾" },
+    zhanghe:       { name: "巧變穿雲連弩",   ico: "🏹", img: "assets/items/eq_wpn_crossbow.png",  desc: "機巧連弩，制空獵鴉與遠狙暴擊雙絕" },
+    xuhuang:       { name: "長驅大斧",       ico: "🪓", img: "assets/items/eq_wpn_iron_dao.png",  desc: "開山破甲大斧，專克重甲蠻豬與大王" },
+    caoren:        { name: "八門金鎖玄盾",   ico: "💎", img: "assets/items/eq_arm_dragonmail.png",desc: "金鎖震盾，破盾反震兼固守陣線" },
+    zhouyu:        { name: "赤壁業火神扇",   ico: "🔥", img: "assets/items/eq_wpn_flame_fan.png", desc: "火燒連營極品法扇，炎爆焚盡全場" },
+    sunquan:       { name: "江東碧眼虎符",   ico: "👑", img: "assets/items/eq_trk_jadeseal.png",  desc: "強化全圖光環與運糧犬撒油聚財頻率" },
+    luxun:         { name: "夷陵火燒書卷",   ico: "🔥", img: "assets/items/eq_wpn_flame_fan.png", desc: "儒將火陣法典，強化元素法術與多目標" },
+    lumeng:        { name: "白衣渡江斬馬刀", ico: "🪓", img: "assets/items/eq_wpn_iron_dao.png",  desc: "精準破甲名刀，越戰越勇斬殺強敵" },
+    ganning:       { name: "錦帆百騎鎖鏈刀", ico: "⚡", img: "assets/items/eq_wpn_guandao.png",   desc: "雷光群攻寶刀，迅猛橫掃雜兵大軍" },
+    taishici:      { name: "神亭破盾重弓",   ico: "💎", img: "assets/items/eq_wpn_crossbow.png",  desc: "遠程貫穿神弓，遠距離點爆水藍護盾" },
+    sunshangxiang: { name: "梟姬雙月神弓",   ico: "🦅", img: "assets/items/eq_wpn_sunbow.png",    desc: "輕靈雙月弓，高速清光天上黑鴉群" },
+    daqiao:        { name: "江東冰璃團扇",   ico: "❄️", img: "assets/items/eq_wpn_bagua_fan.png", desc: "寒霜定身寶扇，強化法術控場與攻速" },
+    huanggai:      { name: "苦肉鐵鞭",       ico: "💎", img: "assets/items/eq_arm_frisbee.png",   desc: "鋼鐵重鞭，一鞭砸碎玄冰盾龜護盾" },
+    zhoutai:       { name: "不屈浴血長刀",   ico: "🪓", img: "assets/items/eq_wpn_iron_dao.png",  desc: "死戰破甲名刀，對重甲與魔王傷害極高" },
+    lubu:          { name: "方天無雙畫戟",   ico: "👹", img: "assets/items/eq_wpn_halberd.png",   desc: "鬼神絕世畫戟，全面拉升攻暴與斬王威能" },
+    diaochan:      { name: "閉月流風彩帶",   ico: "🌪️", img: "assets/items/eq_trk_dryer.png",     desc: "魅惑控場彩帶，大幅強化定身與法術攻速" },
+    huatuo:        { name: "青囊神醫藥壺",   ico: "👑", img: "assets/items/eq_trk_wagyu.png",     desc: "神醫仁心光環，加速救急犬回血與補魔" },
+    demon_guanyu:  { name: "魔煞青龍雷刀",   ico: "⚡", img: "assets/items/eq_wpn_guandao.png",   desc: "魔化雷煞長刀，毀天滅地法術群掃" }
+  };
+
+  function getHeroWeaponMeta(heroId) {
+    return HERO_WEAPONS[heroId] || { name: "百煉犬國神兵", ico: "⚔️", img: "assets/items/eq_wpn_iron_dao.png", desc: "犬國專屬本命神兵" };
+  }
+
+  // v1.0.0 大刀減法：精簡為 5 棟固定核心 3D 建築（開局全數就位，每棟封頂 Lv.3，免拓荒免擺位！）
   const buildings = [
-    // 🏛️ 軍政核心（限蓋 1 棟，v0.9.0 封頂 Lv.3，每升 1 階皆解鎖實質新能力＋Lv.3 外觀進化！）
-    { id: "hall",     cat: "core",  multi: false, canGarrison: true,  prosperity: 35, name: "主公府",     ico: "🏯", w: 3, h: 3, wood: 60, meat: 20, resKey: "wood", rate: 2.0, color: "#d69e36", lifeSkill: "govern",  actionLabel: "拓荒／軍功", img: "assets/village/buildings/bldg_mansion.png",  imgLv3: "assets/village/buildings/bldg_mansion_lv3.png",  lv2Desc: "出征席次擴編至 13 席＋全村產量再升", lv3Desc: "終極外觀＋出征席次滿編 15 席！", desc: "封地核心：拓荒解鎖 12 處山水地基與軍功商店（Lv.2 擴 13 席、Lv.3 擴 15 席！）" },
-    { id: "bbq",      cat: "core",  multi: false, canGarrison: true,  prosperity: 28, name: "犬王烤肉坊", ico: "🍖", w: 3, h: 3, wood: 50, meat: 10, resKey: "meat", rate: 2.6, color: "#d95b38", lifeSkill: "cook",    actionLabel: "動態便當",   img: "assets/village/buildings/bldg_bbq.png",      imgLv3: "assets/village/buildings/bldg_bbq_lv3.png",      lv2Desc: "和牛便當增傷強化至 +21%", lv3Desc: "終極外觀＋和牛便當極限 +26%！", desc: "穩定產出🍖生肉與🦴骨頭，並解鎖【動態剋屬和牛便當】（Lv.1/2/3 分別 +16%/21%/26%！）" },
-    { id: "forge",    cat: "core",  multi: false, canGarrison: true,  prosperity: 26, name: "百煉鍛造坊", ico: "⚒️", w: 2, h: 2, wood: 48, meat: 20, resKey: "iron", rate: 1.6, color: "#7f8f9e", lifeSkill: "smith",   actionLabel: "打鐵／神話", img: "assets/village/buildings/bldg_forge.png",    imgLv3: "assets/village/buildings/bldg_forge_lv3.png",    lv2Desc: "精良/名品打造機率顯著提高", lv3Desc: "終極外觀＋解鎖神話昇華與高階重鑄！", desc: "解鎖神兵鍛造、定向圖紙打造、★3 升星與重鑄（Lv.3 解鎖🔥神話無雙昇華！）" },
-    { id: "academy",  cat: "core",  multi: false, canGarrison: true,  prosperity: 26, name: "觀星演武院", ico: "🔭", w: 2, h: 2, wood: 52, meat: 26, resKey: "wood", rate: 1.4, color: "#7f5ce6", lifeSkill: "scholar", actionLabel: "培養／天賦", img: "assets/village/buildings/bldg_academy.png",  imgLv3: "assets/village/buildings/bldg_academy_lv3.png",  lv2Desc: "特訓與天賦研習生肉消耗 -12%", lv3Desc: "終極外觀＋特訓與天賦生肉消耗 -22%！", desc: "解鎖武將 5 階特訓突破、4 槽配裝與 34 將專屬互斥雙流派天賦樹！" },
-    { id: "barracks", cat: "core",  multi: false, canGarrison: true,  prosperity: 30, name: "護國兵營",   ico: "⛺", w: 3, h: 3, wood: 68, meat: 30, resKey: "iron", rate: 1.6, color: "#3d8cc4", lifeSkill: "drill",   actionLabel: "犬兵／誓師", img: "assets/village/buildings/bldg_barracks.png", imgLv3: "assets/village/buildings/bldg_barracks_lv3.png", lv2Desc: "路面犬兵出擊冷卻 -15%＋傷害提升", lv3Desc: "終極外觀＋重盾犬常駐多擋 1 敵＋冷卻 -25%！", desc: "解鎖戰場路面犬兵迎擊與【出征誓師】（Lv.2 降冷卻、Lv.3 重盾犬常駐多擋 1 敵！）" },
-    { id: "kennel",   cat: "core",  multi: false, canGarrison: true,  prosperity: 22, name: "木香豪華犬舍", ico: "🏠", w: 2, h: 2, wood: 45, meat: 18, resKey: "meat", rate: 1.2, color: "#5ba668", lifeSkill: null,      actionLabel: "梳毛／兌換", img: "assets/village/buildings/bldg_kennel.png",   imgLv3: "assets/village/buildings/bldg_kennel_lv3.png",   lv2Desc: "免費梳毛冷卻縮短＋多贈獸皮", lv3Desc: "終極外觀＋梳毛必得雙倍獸皮與骨頭！", desc: "解鎖免費定時【梳毛領🐾獸皮＆🦴骨頭】與獸皮換生肉／鐵礦／骨頭！" },
-
-    // 🛏️ 民生社區（每棟皆限 Lv.3 封頂，兼具獨特戰略功能與繁榮度！）
-    { id: "dorm",     cat: "civic", multi: true,  canGarrison: true,  prosperity: 25, name: "武將宿舍",   ico: "🛏️", w: 2, h: 2, wood: 56, meat: 24, resKey: "wood", rate: 1.4, color: "#8f6f46", lifeSkill: null,      actionLabel: "開局魔氣",   img: "assets/village/buildings/bldg_dorm.png",     imgLv3: "assets/village/buildings/bldg_dorm.png",         lv2Desc: "開局魔氣加成＋降低全村摸魚率", lv3Desc: "滿級宿舍：大幅提升繁榮與開局蓄勢", desc: "每棟讓全軍下場開局自帶 +10% 初始魔氣（最多3棟=+30%）並大幅降低摸魚率！" },
-    { id: "onsen",    cat: "civic", multi: true,  canGarrison: true,  prosperity: 35, name: "犬湯溫泉",   ico: "♨️", w: 3, h: 3, wood: 85, meat: 38, resKey: "fur",  rate: 1.0, color: "#3f9c8f", lifeSkill: null,      actionLabel: "溫泉祭1.5×", img: "assets/village/buildings/bldg_onsen.png",    imgLv3: "assets/village/buildings/bldg_onsen.png",        lv2Desc: "獸皮產出提升＋溫泉祭效果更穩", lv3Desc: "滿級湯泉：極致繁榮與獸皮供給", desc: "產出🐾獸皮、🐾2換🦴3骨頭，獨享【全村溫泉祭】180秒全村1.5×產出＋全體爆幹勁！" },
-    { id: "market",   cat: "civic", multi: true,  canGarrison: true,  prosperity: 30, name: "犬村市集",   ico: "🏮", w: 2, h: 2, wood: 64, meat: 26, resKey: "iron", rate: 1.4, color: "#c96a38", lifeSkill: null,      actionLabel: "商貿／骨頭", img: "assets/village/buildings/bldg_market.png",  imgLv3: "assets/village/buildings/bldg_market.png",       lv2Desc: "鐵礦產出提升＋繁榮加成", lv3Desc: "滿級商埠：繁榮大幅躍升", desc: "解鎖商隊貿易：可用多餘木材換生肉／鐵礦（🪵40→🍖20/🔩15）並買叫工🦴骨頭！" },
-    { id: "teahouse", cat: "civic", multi: true,  canGarrison: false, prosperity: 20, name: "觀景茶亭",   ico: "🍵", w: 2, h: 2, wood: 48, meat: 18, resKey: "wood", rate: 1.0, color: "#5b8c64", lifeSkill: null,      actionLabel: "品茗／錦囊", img: "assets/village/buildings/bldg_teahouse.png", imgLv3: "assets/village/buildings/bldg_teahouse.png",     lv2Desc: "木材收益與繁榮度提升", lv3Desc: "滿級茶亭：名士雅集、繁榮倍增", desc: "每棟提升戰場擊殺銅錢 +4%（上限+12%）與史詩錦囊機率，還可【品茶悟道】獲錦囊免費重抽！" }
+    {
+      id: "hall", cat: "core", multi: false, canGarrison: false, prosperity: 36,
+      name: "主公府", ico: "🏯", resKey: "wood", rate: 2.4, color: "#d69e36", actionLabel: "席次／章節",
+      img: "assets/village/buildings/bldg_mansion.png", imgLv3: "assets/village/buildings/bldg_mansion_lv3.png",
+      islandPos: { x: 0.0, z: -2.4, rotY: 0 },
+      upgradeCosts: [null, { wood: 75, meat: 30, iron: 0 }, { wood: 165, meat: 70, iron: 40 }],
+      lv2Desc: "出陣席位 6→7 席 · 開局銅錢 +25 · 城門血量 +3",
+      lv3Desc: "滿編 8 席出陣！開局銅錢 +50 · 城門血量 +6",
+      desc: "犬山寨軍政核心：穩定產出🪵木材，升級直接擴增戰場上陣席位（Lv.1=6席 / Lv.2=7席 / Lv.3=8席）！"
+    },
+    {
+      id: "academy", cat: "core", multi: false, canGarrison: false, prosperity: 30,
+      name: "演武炊場", ico: "🍖", resKey: "meat", rate: 2.8, color: "#d95b38", actionLabel: "武將／天賦",
+      img: "assets/village/buildings/bldg_academy.png", imgLv3: "assets/village/buildings/bldg_academy_lv3.png",
+      islandPos: { x: -3.2, z: 0.4, rotY: 0.35 },
+      upgradeCosts: [null, { wood: 65, meat: 25, iron: 0 }, { wood: 145, meat: 60, iron: 35 }],
+      lv2Desc: "武將升等與天賦軍糧消耗 -12% · 軍糧產量 +45%",
+      lv3Desc: "軍糧消耗 -22% · 全軍戰場常駐攻速 +6%！",
+      desc: "練兵兼備軍糧：產出🍖軍糧，管理 34 名武將 5 階突破、專屬互斥雙流派天賦與全軍一鍵整軍！"
+    },
+    {
+      id: "forge", cat: "core", multi: false, canGarrison: false, prosperity: 30,
+      name: "神兵閣", ico: "⚒️", resKey: "iron", rate: 2.0, color: "#7f8f9e", actionLabel: "專屬神兵",
+      img: "assets/village/buildings/bldg_forge.png", imgLv3: "assets/village/buildings/bldg_forge_lv3.png",
+      islandPos: { x: 3.3, z: 0.5, rotY: -0.35 },
+      upgradeCosts: [null, { wood: 65, meat: 0, iron: 25 }, { wood: 145, meat: 35, iron: 60 }],
+      lv2Desc: "解鎖專屬神兵 Lv.4（絕世）鍛造 · 精鐵產量 +45%",
+      lv3Desc: "解鎖 Lv.5 🔥神話覺醒 · 神兵精鐵消耗 -15%！",
+      desc: "百煉鑄神兵：產出🔩精鐵，直接強化每位武將的專屬本命神兵（Lv.1 凡品 → Lv.5 神話無雙）！"
+    },
+    {
+      id: "barracks", cat: "core", multi: false, canGarrison: false, prosperity: 24,
+      name: "犬兵軍營", ico: "⛺", resKey: "wood", rate: 1.8, color: "#3d8cc4", actionLabel: "犬兵／戰鼓",
+      img: "assets/village/buildings/bldg_barracks.png", imgLv3: "assets/village/buildings/bldg_barracks_lv3.png",
+      islandPos: { x: -2.0, z: 3.0, rotY: 0.25 },
+      upgradeCosts: [null, { wood: 70, meat: 0, iron: 30 }, { wood: 155, meat: 40, iron: 65 }],
+      lv2Desc: "路面迎擊犬兵冷卻 -15% · 犬兵傷害 +25%",
+      lv3Desc: "重盾犬常駐擋 2 敵 · 開局戰鼓蓄能 +20%！",
+      desc: "前線出兵據點：解鎖戰場迎擊犬兵（盾／槍／弓／輜重）並強化開局戰鼓氣勢，同時產出🪵木材！"
+    },
+    {
+      id: "market", cat: "core", multi: false, canGarrison: false, prosperity: 24,
+      name: "軍需市集", ico: "🏪", resKey: "iron", rate: 1.4, color: "#c96a38", actionLabel: "資源互換",
+      img: "assets/village/buildings/bldg_market.png", imgLv3: "assets/village/buildings/bldg_market.png",
+      islandPos: { x: 2.2, z: 2.9, rotY: -0.25 },
+      upgradeCosts: [null, { wood: 60, meat: 25, iron: 0 }, { wood: 135, meat: 55, iron: 35 }],
+      lv2Desc: "商隊兌換率升至 40→28 · 戰場擊殺銅錢 +6%",
+      lv3Desc: "商隊兌換率升至 40→32 · 戰場擊殺銅錢 +12%！",
+      desc: "三大資源自由調度（木／軍糧／精鐵互相兌換）＋4 小時離線掛機補給＋戰場擊殺銅錢加成！"
+    }
   ];
 
-  // 🏞️ v0.6.0 手繪山水全景犬村：12 處精準對齊草地的建造地基槽位（無重疊、免鋪格！）
+  // 3D 犬山寨 5 座核心據點座標（對應 2D 容錯與舊索引相容）
   const VILLAGE_PLOTS = [
-    { id: "p0",  nx: 0.42, ny: 0.46, tierNeed: 0, scale: 1.16, label: "中上主宅高台", defaultBldg: "hall" },
-    { id: "p1",  nx: 0.21, ny: 0.63, tierNeed: 0, scale: 1.04, label: "橋畔煙火坡",   defaultBldg: "bbq" },
-    { id: "p2",  nx: 0.72, ny: 0.44, tierNeed: 0, scale: 1.05, label: "右上演武坪",   defaultBldg: "academy" },
-    { id: "p3",  nx: 0.76, ny: 0.69, tierNeed: 0, scale: 1.02, label: "東南鍛造坪",   defaultBldg: "forge" },
-    { id: "p4",  nx: 0.62, ny: 0.61, tierNeed: 0, scale: 1.04, label: "中右校場坪",   defaultBldg: "barracks" },
-    { id: "p5",  nx: 0.26, ny: 0.41, tierNeed: 0, scale: 0.96, label: "柳蔭花坪",     defaultBldg: "kennel" },
-    { id: "p6",  nx: 0.85, ny: 0.55, tierNeed: 1, scale: 0.96, label: "東側商貿口",   defaultBldg: "market" },
-    { id: "p7",  nx: 0.12, ny: 0.48, tierNeed: 1, scale: 0.95, label: "西側桃花居",   defaultBldg: "dorm" },
-    { id: "p8",  nx: 0.55, ny: 0.84, tierNeed: 1, scale: 0.95, label: "南坡賞花坪",   defaultBldg: "teahouse" },
-    { id: "p9",  nx: 0.87, ny: 0.41, tierNeed: 2, scale: 0.98, label: "竹林湯泉角",   defaultBldg: "onsen" },
-    { id: "p10", nx: 0.34, ny: 0.74, tierNeed: 2, scale: 0.94, label: "橋頭石徑坪",   defaultBldg: null },
-    { id: "p11", nx: 0.85, ny: 0.80, tierNeed: 2, scale: 0.94, label: "竹石觀景坪",   defaultBldg: null }
+    { id: "p0", nx: 0.50, ny: 0.34, tierNeed: 0, scale: 1.18, label: "主公府高台", defaultBldg: "hall" },
+    { id: "p1", nx: 0.24, ny: 0.53, tierNeed: 0, scale: 1.06, label: "西側演武場", defaultBldg: "academy" },
+    { id: "p2", nx: 0.76, ny: 0.53, tierNeed: 0, scale: 1.06, label: "東側神兵閣", defaultBldg: "forge" },
+    { id: "p3", nx: 0.33, ny: 0.74, tierNeed: 0, scale: 1.02, label: "西南軍營坪", defaultBldg: "barracks" },
+    { id: "p4", nx: 0.67, ny: 0.74, tierNeed: 0, scale: 1.02, label: "東南軍需市", defaultBldg: "market" }
   ];
 
-  // 🐾 沿著全景山水黃土大道與木橋鋪設的漫步路徑節點圖（犬將只走實路，絕不踩水飛山！）
   const VILLAGE_PATH_NODES = [
-    { id: "n0",  nx: 0.10, ny: 0.88, label: "🌉過木橋",   links: ["n1"] },
-    { id: "n1",  nx: 0.18, ny: 0.82, label: "🎣橋上看溪", links: ["n0", "n2"] },
-    { id: "n2",  nx: 0.28, ny: 0.75, label: "🚶踏青散步", links: ["n1", "n3"] },
-    { id: "n3",  nx: 0.38, ny: 0.69, label: "🌸賞花巡村", links: ["n2", "n4"] },
-    { id: "n4",  nx: 0.45, ny: 0.64, label: "⚔️廣場練武", links: ["n3", "n5", "n8", "n11"] },
-    { id: "n5",  nx: 0.35, ny: 0.57, label: "🍖聞烤肉香", links: ["n4", "n6"] },
-    { id: "n6",  nx: 0.28, ny: 0.50, label: "🌸賞桃花",   links: ["n5", "n7"] },
-    { id: "n7",  nx: 0.24, ny: 0.44, label: "🎋柳下乘涼", links: ["n6"] },
-    { id: "n8",  nx: 0.56, ny: 0.57, label: "🚶逛山寨路", links: ["n4", "n9"] },
-    { id: "n9",  nx: 0.59, ny: 0.49, label: "📜看兵書",   links: ["n8", "n10"] },
-    { id: "n10", nx: 0.51, ny: 0.40, label: "🌊看溪吹風", links: ["n9"] },
-    { id: "n11", nx: 0.55, ny: 0.72, label: "🐕巡邏街口", links: ["n4", "n12"] },
-    { id: "n12", nx: 0.66, ny: 0.79, label: "🍵歇腳乘涼", links: ["n11", "n13"] },
-    { id: "n13", nx: 0.77, ny: 0.88, label: "🎋竹林聽風", links: ["n12"] }
+    { id: "n0", nx: 0.50, ny: 0.54, label: "⚔️廣場練武", links: ["n1", "n2", "n3", "n4", "n5"] },
+    { id: "n1", nx: 0.50, ny: 0.41, label: "🏯巡視主府", links: ["n0"] },
+    { id: "n2", nx: 0.32, ny: 0.54, label: "🍖聞烤肉香", links: ["n0", "n4"] },
+    { id: "n3", nx: 0.68, ny: 0.54, label: "⚒️看鑄神兵", links: ["n0", "n5"] },
+    { id: "n4", nx: 0.38, ny: 0.68, label: "⛺校場操練", links: ["n0", "n2", "n6"] },
+    { id: "n5", nx: 0.62, ny: 0.68, label: "🏪逛軍需市", links: ["n0", "n3", "n6"] },
+    { id: "n6", nx: 0.50, ny: 0.78, label: "🌉橋頭吹風", links: ["n4", "n5"] }
   ];
 
-  // 🌸 永久景觀裝潢升級（直接於山水畫布增添動態景緻＋衝繁榮度！）
-  const VILLAGE_DECORS = [
-    { id: "dec_blossom",  ico: "🌸", name: "滿園落櫻桃花", wood: 55,  pros: 25, img: "assets/village/tiles/prop_peach_tree.png",    desc: "全村桃花加倍盛開，空中持續飄落柔美粉櫻花瓣！" },
-    { id: "dec_pawpath",  ico: "🐾", name: "青石犬印步道", wood: 75,  pros: 30, img: "assets/village/tiles/tile_village_cobble.jpg", desc: "沿黃土主幹道鑲嵌手繪青石板與可愛犬掌印！" },
-    { id: "dec_lanterns", ico: "🏮", name: "古風夜幕燈籠", wood: 95,  pros: 35, img: "assets/village/tiles/prop_stone_lantern.png",  desc: "橋頭與十字路口立起暖金石燈籠，傍晚與深夜柔和點亮！" },
-    { id: "dec_bamboo",   ico: "🎋", name: "翠竹錦鯉荷塘", wood: 120, pros: 45, img: "assets/village/tiles/prop_bamboo.png",         desc: "溪水與上遊湖泊綻放水墨荷葉並有錦鯉悠游蕩漾！" },
-    { id: "dec_banners",  ico: "🚩", name: "無雙將旗旌表", wood: 150, pros: 60, img: "assets/village/tiles/prop_pine_tree.png",      desc: "於山寨廣場與橋頭豎立本國帥旗，迎風飄揚氣勢十足！" },
-    { id: "dec_archway",  ico: "⛩️", name: "犬山寨迎賓牌坊", wood: 200, pros: 80, img: "assets/village/buildings/bldg_mansion.png",   desc: "於石橋入口築起氣派古風山門牌坊，全村威望大漲！" }
-  ];
+  const VILLAGE_DECORS = [];
+  const VILLAGE_BRUSHES = [];
 
-  // 保留舊筆刷表供舊存檔繁榮度相容與自動化驗證參考
-  const VILLAGE_BRUSHES = [
-    { id: "tile_path",    kind: "tile", val: "path",    ico: "🛣️", name: "青石馬路", wood: 2, pros: 2 },
-    { id: "tile_cobble",  kind: "tile", val: "cobble",  ico: "🪨", name: "古韻鵝卵石", wood: 3, pros: 3 },
-    { id: "tile_wood",    kind: "tile", val: "wood",    ico: "🪵", name: "杉木棧道", wood: 2, pros: 2 },
-    { id: "tile_plaza",   kind: "tile", val: "plaza",   ico: "🏛️", name: "青玉廣場", wood: 3, pros: 3 },
-    { id: "tile_petal",   kind: "tile", val: "petal",   ico: "🌸", name: "落櫻草地", wood: 2, pros: 2 },
-    { id: "tile_pond",    kind: "tile", val: "pond",    ico: "🌊", name: "碧波湖泊", wood: 4, pros: 4 },
-    { id: "tile_sand",    kind: "tile", val: "sand",    ico: "🏖️", name: "暖金沙灘", wood: 2, pros: 3 },
-    { id: "tile_grass",   kind: "tile", val: "grass",   ico: "🟩", name: "還原草地", wood: 0, pros: 0 },
-    { id: "prop_peach",   kind: "prop", val: "peach",   ico: "🌺", name: "種桃花樹", wood: 4, pros: 5 },
-    { id: "prop_bamboo",  kind: "prop", val: "bamboo",  ico: "🎋", name: "種翠竹林", wood: 4, pros: 5 },
-    { id: "prop_pine",    kind: "prop", val: "pine",    ico: "🌲", name: "種迎客松", wood: 5, pros: 6 },
-    { id: "prop_lantern", kind: "prop", val: "lantern", ico: "🏮", name: "擺石燈籠", wood: 3, pros: 4 },
-    { id: "prop_erase",   kind: "prop", val: "",        ico: "🧹", name: "剷除造景", wood: 0, pros: 0 }
-  ];
-
+  // v1.0.0 配合 5 棟核心建築（開局繁榮 144 → 全滿 Lv.3 繁榮 274）重新校準繁榮階級
   const PROSPERITY_TIERS = [
-    { min: 0,   name: "荒郊犬村", bonus: 0.00, startGold: 0,  gateHpAdd: 0, critAdd: 0,    offlineHrs: 0, w1BonusCard: false, bpBonus: 0,    battleDesc: "建設犬村提升繁榮度，即可解鎖永久出征戰鬥加成！" },
-    { min: 100, name: "桃園小鎮", bonus: 0.12, startGold: 20, gateHpAdd: 0, critAdd: 0,    offlineHrs: 0, w1BonusCard: false, bpBonus: 0,    battleDesc: "出征開局銅錢 +20（💰230 起步）" },
-    { min: 220, name: "錦繡縣城", bonus: 0.25, startGold: 20, gateHpAdd: 3, critAdd: 0,    offlineHrs: 0, w1BonusCard: false, bpBonus: 0,    battleDesc: "開局銅錢 +20 · 單人犬村防禦上限 +3（❤️23）" },
-    { min: 380, name: "三國名都", bonus: 0.40, startGold: 20, gateHpAdd: 3, critAdd: 0.05, offlineHrs: 4, w1BonusCard: false, bpBonus: 0,    battleDesc: "開局+20金 · 防禦+3 · 全軍暴擊 +5% · 解鎖 4 小時離線掛機補助（封頂節制）" },
-    { min: 600, name: "無雙帝城", bonus: 0.60, startGold: 20, gateHpAdd: 3, critAdd: 0.05, offlineHrs: 4, w1BonusCard: true,  bpBonus: 0.15, battleDesc: "以上全部 ＋ W1 開局免費抽 1 張軍師錦囊 ＋ 製作圖掉率 +15%！" }
+    { min: 0,   ico: "🏡", name: "初建犬寨", bonus: 0.00, startGold: 0,  gateHpAdd: 0, critAdd: 0.00, offlineHrs: 4, w1BonusCard: false, bpBonus: 0, battleDesc: "升級 5 棟犬村建築提升繁榮，解鎖永久戰場開局增益！" },
+    { min: 175, ico: "🌸", name: "桃園小鎮", bonus: 0.15, startGold: 20, gateHpAdd: 2, critAdd: 0.03, offlineHrs: 4, w1BonusCard: false, bpBonus: 0, battleDesc: "開局銅錢 +20 · 城門血量 +2 · 全軍暴擊 +3%" },
+    { min: 215, ico: "🏯", name: "三國名都", bonus: 0.30, startGold: 40, gateHpAdd: 4, critAdd: 0.06, offlineHrs: 4, w1BonusCard: false, bpBonus: 0, battleDesc: "開局銅錢 +40 · 城門血量 +4 · 全軍暴擊 +6%" },
+    { min: 255, ico: "👑", name: "無雙帝城", bonus: 0.45, startGold: 60, gateHpAdd: 6, critAdd: 0.10, offlineHrs: 4, w1BonusCard: true,  bpBonus: 0, battleDesc: "開局銅錢 +60 · 城門 +6 · 暴擊 +10% · W1 免費抽 1 張軍師錦囊！" }
   ];
 
   // v0.9.0：六大妖軍兵種原型（配合 ×10 攻擊基數全面重鑄！28~62 隻大軍湧出，逼出升等、七職分工與魔化／戰鼓！）
@@ -895,42 +935,39 @@ window.SHIN_DATA = (function () {
     return queue;
   }
 
-  // 20 波大軍壓境混編陣（每波 28~62 隻！×10 血盾體系，Lv.1 不升等/不魔化將在 W8~W12 被沖垮！）
-  function build20Waves(elemOrder, scale) {
+  // v1.0.0：12 波高密度快節奏大軍陣（每波 20~54 隻！配合 5×7 緊湊棋盤與 6~8 席上陣精準校準！）
+  function build12Waves(elemOrder, scale) {
     const out = [];
-    for (let w = 1; w <= 20; w++) {
+    for (let w = 1; w <= TOTAL_WAVES; w++) {
       const elem = elemOrder[(w - 1) % elemOrder.length];
-      const isBoss = w === 20;
-      const isElite = w === 5 || w === 10 || w === 15;
-      const earlyHpMul = w === 1 ? 0.80 : (w === 2 ? 0.88 : (w === 3 ? 0.94 : 1.0));
-      const midRamp = w >= 6 ? (1 + (w - 5) * 0.032) : 1.0;
-      const lateMul = w >= 12 ? (1 + (w - 11) * 0.045) : 1.0;
-      const baseHp = Math.max(120, Math.round((170 + w * 58 + (w * w) * 6.4) * scale * earlyHpMul * midRamp * lateMul));
+      const isBoss = w === TOTAL_WAVES;
+      const isElite = w === 4 || w === 8;
+      // 12 波平滑拉升曲線：W1~W3 溫和開場、W4/W8 精英大考驗（發錦囊）、W9~W11 緊湊高壓、W12 魔王決戰
+      const earlyHpMul = w === 1 ? 0.78 : (w === 2 ? 0.88 : (w === 3 ? 0.96 : 1.0));
+      const lateMul = w >= 7 ? (1 + (w - 6) * 0.085) : 1.0;
+      const baseHp = Math.max(130, Math.round((190 + w * 98 + (w * w) * 18.5) * scale * earlyHpMul * lateMul));
 
-      // 20 波 28~62 隻大軍壓境表（重盾限量 3~6 隻、飛鴉限量 3~6 隻，杜絕單調純盾波！）
       const counts = { rat: 0, turtle: 0, boar: 0, cat: 0, crow: 0, elite: 0, boss: 0 };
       if (w === 1) {
-        counts.rat = 22; counts.boar = 3; counts.cat = 3; // 28
+        counts.rat = 16; counts.boar = 2; counts.cat = 2; // 20
       } else if (w === 2) {
-        counts.rat = 21; counts.turtle = 3; counts.boar = 3; counts.cat = 3; // 30
+        counts.rat = 16; counts.turtle = 3; counts.boar = 3; counts.cat = 2; // 24
       } else if (w === 3) {
-        counts.rat = 22; counts.boar = 6; counts.cat = 6; // 34
+        counts.rat = 16; counts.crow = 3; counts.boar = 5; counts.cat = 4; // 28
       } else if (w === 4) {
-        counts.rat = 20; counts.turtle = 4; counts.crow = 4; counts.boar = 4; counts.cat = 4; // 36
-      } else if (w === 5) {
-        counts.rat = 20; counts.turtle = 4; counts.crow = 4; counts.boar = 4; counts.cat = 4; counts.elite = 2; // 38
+        counts.rat = 16; counts.turtle = 3; counts.crow = 3; counts.boar = 4; counts.cat = 4; counts.elite = 2; // 32 (精英1)
       } else if (isBoss) {
-        counts.boss = 1; counts.rat = 20; counts.turtle = 5; counts.crow = 5; counts.boar = 7; counts.cat = 7; // 45
+        counts.boss = 1; counts.rat = 19; counts.turtle = 4; counts.crow = 4; counts.boar = 6; counts.cat = 6; // 40 (魔王)
       } else {
-        const targetTotal = Math.min(62, 30 + w * 2); // W6=42 ... W16..19=62
-        const eliteCnt = isElite ? (w >= 15 ? 4 : 3) : 0;
-        const turtleCnt = (w % 3 === 1 || isElite || w >= 15) ? Math.min(6, 3 + Math.floor(w / 5)) : (w >= 8 ? 3 : 0);
-        const crowCnt   = (w % 3 === 2 || isElite || w >= 13) ? Math.min(6, 3 + Math.floor(w / 4)) : (w >= 7 ? 3 : 0);
+        const targetTotal = Math.min(54, 24 + w * 3); // W5=39 .. W11=54
+        const eliteCnt = isElite ? 3 : 0;
+        const turtleCnt = (w % 2 === 0 || w >= 9) ? Math.min(5, 3 + Math.floor(w / 5)) : 2;
+        const crowCnt   = (w % 2 === 1 || isElite || w >= 9) ? Math.min(5, 3 + Math.floor(w / 4)) : 2;
         const focusBoar = (w % 2 === 0);
-        const boarCnt   = Math.min(11, (focusBoar ? 7 : 5) + Math.floor(w / 5));
-        const catCnt    = Math.min(11, (focusBoar ? 5 : 7) + Math.floor(w / 5));
+        const boarCnt   = Math.min(9, (focusBoar ? 6 : 4) + Math.floor(w / 4));
+        const catCnt    = Math.min(9, (focusBoar ? 4 : 6) + Math.floor(w / 4));
         const used = eliteCnt + turtleCnt + crowCnt + boarCnt + catCnt;
-        counts.rat = Math.max(16, targetTotal - used);
+        counts.rat = Math.max(14, targetTotal - used);
         counts.turtle = turtleCnt;
         counts.crow = crowCnt;
         counts.boar = boarCnt;
@@ -942,8 +979,8 @@ window.SHIN_DATA = (function () {
       for (const kind of ["boss", "elite", "turtle", "crow", "boar", "cat", "rat"]) {
         if (counts[kind] > 0) {
           const a = ENEMY_ARCHETYPES[kind];
-          const unitHp = Math.max(90, Math.round(baseHp * a.hpMul));
-          const unitShield = a.shieldMul > 0 ? Math.max(70, Math.round(baseHp * a.shieldMul)) : 0;
+          const unitHp = Math.max(95, Math.round(baseHp * a.hpMul));
+          const unitShield = a.shieldMul > 0 ? Math.max(80, Math.round(baseHp * a.shieldMul)) : 0;
           composition.push({
             kind, name: a.name, ico: a.ico, tag: a.tag, img: a.img,
             count: counts[kind], hp: unitHp, shield: unitShield,
@@ -960,19 +997,20 @@ window.SHIN_DATA = (function () {
       const hasArmor = counts.boar >= 4 || counts.elite > 0;
       const hasMdef = counts.cat >= 4;
       const defTag = isBoss ? "混編王陣" : (hasArmor && hasMdef ? "物魔混編" : (hasArmor ? "高物防" : (hasMdef ? "高魔防" : "")));
-      const baseSpeed = isBoss ? 0.60 : (w <= 2 ? 0.68 : (0.74 + (scale > 1.25 && w <= 12 ? 0.04 : 0)));
+      // 配合 5×7 緊湊路徑（16~19 格）微調步速，維持 ~28 秒戰術反應窗！
+      const baseSpeed = isBoss ? 0.52 : (w <= 2 ? 0.58 : (0.63 + (scale > 1.3 ? 0.03 : 0)));
 
       out.push({
         wave: w, elem, count, isBoss, isElite,
         flying: hasFlying,
         hp: isBoss ? Math.round(baseHp * ENEMY_ARCHETYPES.boss.hpMul) : (isElite ? Math.round(baseHp * ENEMY_ARCHETYPES.elite.hpMul) : baseHp),
         escortHp: Math.round(baseHp * 0.78),
-        shield: hasShield ? Math.round(baseHp * (isBoss ? 1.40 : 1.15)) : 0,
+        shield: hasShield ? Math.round(baseHp * (isBoss ? 1.35 : 1.12)) : 0,
         armor: hasArmor ? 0.75 : 0.16,
         mdef: hasMdef ? 0.75 : 0.12,
         defTag,
         speed: baseSpeed,
-        spawnGap: isBoss ? 0.36 : (w <= 2 ? 0.42 : Math.max(0.20, 0.40 - w * 0.011)),
+        spawnGap: isBoss ? 0.36 : (w <= 2 ? 0.42 : Math.max(0.22, 0.40 - w * 0.015)),
         goldPerKill: isBoss ? 65 : (isElite ? 12 : 2),
         composition,
         spawnQueue
@@ -981,10 +1019,10 @@ window.SHIN_DATA = (function () {
     return out;
   }
 
-  // 隨機生成本場「戰鼓攻速台」（不可放武將，周圍 8 格高台武將吃 +30% 攻速 / +15% 攻擊 / 反隱！）
+  // 隨機生成本場「戰鼓祭壇」（可直接站主將當擂鼓核心，周圍 8 格友軍同步享鄰鼓光環！）
   function rollRandomDrums(stage, seedNum) {
     if (!stage) return [];
-    const need = stage.drumCount || (stage.cols <= 5 ? 1 : 2);
+    const need = stage.drumCount || 1;
     const pathSet = new Set(stage.path.map(([c, r]) => `${c},${r}`));
     let s = Math.abs(Math.floor(seedNum != null ? seedNum : (Date.now() + Math.random() * 99999))) + 31;
     const rng = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
@@ -993,7 +1031,6 @@ window.SHIN_DATA = (function () {
     for (let r = 1; r < stage.rows - 1; r++) {
       for (let c = 0; c < stage.cols; c++) {
         if (pathSet.has(`${c},${r}`)) continue;
-        // 優先挑選「旁邊至少有 1 格道路」且「周圍至少有 2 格高台可站武將」的絕佳戰術位置
         let adjRoad = 0, adjHigh = 0;
         for (let dr = -1; dr <= 1; dr++) {
           for (let dc = -1; dc <= 1; dc++) {
@@ -1014,8 +1051,7 @@ window.SHIN_DATA = (function () {
     const picked = [];
     for (const key of cands) {
       const [c1, r1] = key.split(",").map(Number);
-      // 兩座戰鼓之間保持至少 2 格距離，避免重疊浪費
-      if (picked.every(pk => { const [c2, r2] = pk.split(",").map(Number); return Math.hypot(c1 - c2, r1 - r2) >= 2.2; })) {
+      if (picked.every(pk => { const [c2, r2] = pk.split(",").map(Number); return Math.hypot(c1 - c2, r1 - r2) >= 2.0; })) {
         picked.push(key);
         if (picked.length >= need) break;
       }
@@ -1023,137 +1059,131 @@ window.SHIN_DATA = (function () {
     return picked;
   }
 
+  // v1.0.0 全六章統一 5×7 緊湊黃金箱庭戰場（16~19 格蜿蜒路線、16~19 個黃金高台、12 波快節奏！）
   const stages = [
     {
-      id: "bamboo_1", bannerImg: "assets/ui/banner_ch1.jpg", name: "第一章・犬村竹林外圍", shortName: "竹林 5×9", biome: "bamboo", bossName: "魔罐牛魔王", bossImg: "assets/enemies/enemy_boss_bull.png",
+      id: "bamboo_1", bannerImg: "assets/ui/banner_ch1.jpg", name: "第一章・犬村竹林外圍", shortName: "竹林 5×7", biome: "bamboo", bossName: "魔罐牛魔王", bossImg: "assets/enemies/enemy_boss_bull.png",
       bossSkill: { id: "bull_charge", name: "蠻牛狂衝", ico: "🐂", desc: "移速+45%霸體衝鋒3.5秒並震退前方犬兵！" },
-      diffLabel: "20 波 · 保衛犬村 5×9", cols: 5, rows: 9, drumCount: 1,
-      // 伏擊草叢嚴格設在前段(路6/20)，絕不靠近終點犬村大門！戰鼓由每場隨機生成
+      diffLabel: "12 波 · 3D 竹林沙盤 5×7", cols: 5, rows: 7, drumCount: 1,
       special: { mud: ["2,5"], bush: ["0,2"], drum: [] },
       rewards: {
-        w5:  { wood: 13, meat: 10, iron: 6,  bpPool: ["wpn_iron_dao", "wpn_crossbow", "arm_cone", "trk_bone"] },
-        w10: { wood: 18, meat: 16, iron: 10, bpPool: ["wpn_silver_sp", "wpn_frost_sp", "mnt_roomba", "trk_wagyu"] },
-        w15: { wood: 25, meat: 20, iron: 12, bpPool: ["wpn_bagua_fan", "arm_frisbee", "trk_leash"] },
-        w20: { wood: 38, meat: 31, iron: 18, bpPool: ["wpn_guandao", "trk_jadeseal"] }
+        w4:  { wood: 16, meat: 14, iron: 12 },
+        w8:  { wood: 22, meat: 18, iron: 16 },
+        w12: { wood: 32, meat: 28, iron: 24 }
       },
-      path: [[2,0],[2,1],[1,1],[0,1],[0,2],[0,3],[1,3],[2,3],[3,3],[4,3],[4,4],[4,5],[3,5],[2,5],[1,5],[0,5],[0,6],[0,7],[1,7],[2,7],[2,8]],
-      waves: build20Waves(["earth", "ice", "wind", "thunder", "fire"], 0.96),
+      path: [[2,0],[2,1],[1,1],[0,1],[0,2],[0,3],[1,3],[2,3],[3,3],[4,3],[4,4],[4,5],[3,5],[2,5],[1,5],[1,6]],
+      waves: build12Waves(["earth", "ice", "wind", "thunder", "fire"], 0.95),
       introStory: {
         title: "序章・犬村大警報！保衛家園",
         img: "assets/story/prologue_meteor.jpg",
         lines: [
           { spk: "旁白（說書犬）", txt: "黃昏的桃園犬村正飄著烤肉香——一顆紫黑魔氣罐頭天降砸毀外圍烤爐，大批妖獸循著肉香直撲【犬村大門】而來！" },
-          { spk: "灰貴賓・關羽", txt: "身後就是咱們的【犬村】，絕不能讓妖獸跨進村門半步！把武將佈在隨機出現的【🥁戰鼓攻速台】周圍 8 格，一起死守犬村！" }
+          { spk: "灰貴賓・關羽", txt: "身後就是咱們的【犬村】，絕不能讓妖獸跨進村門半步！開局直接可派 6 位大將，把王牌站上【🥁戰鼓祭壇】迎擊大軍！" }
         ],
         cta: "🛡️ 死守犬村！"
       }
     },
     {
-      id: "peach_2", bannerImg: "assets/ui/banner_ch2.jpg", name: "第二章・犬村雙橋防線", shortName: "雙橋 6×10", biome: "chibi", bossName: "雙橋毒蛟王", bossImg: "assets/enemies/enemy_boss_jiao.png",
+      id: "peach_2", bannerImg: "assets/ui/banner_ch2.jpg", name: "第二章・犬村雙橋防線", shortName: "雙橋 5×7", biome: "chibi", bossName: "雙橋毒蛟王", bossImg: "assets/enemies/enemy_boss_jiao.png",
       bossSkill: { id: "jiao_stealth", name: "毒霧潛行", ico: "🐍", desc: "潛行3.2秒避開遠距鎖定並再生25%魔盾！" },
-      diffLabel: "20 波 · 雙橋護村 6×10", cols: 6, rows: 10, drumCount: 2,
-      special: { mud: ["4,3","2,7"], bush: ["0,2"], drum: [] },
+      diffLabel: "12 波 · 3D 雙橋水寨 5×7", cols: 5, rows: 7, drumCount: 2,
+      special: { mud: ["2,3"], bush: ["4,2"], drum: [] },
       rewards: {
-        w5:  { wood: 17, meat: 13, iron: 8, bpPool: ["wpn_silver_sp", "wpn_frost_sp", "trk_wagyu"] },
-        w10: { wood: 25, meat: 20, iron: 12, bpPool: ["wpn_flame_fan", "mnt_rockhorse", "arm_frisbee"] },
-        w15: { wood: 33, meat: 26, iron: 16, bpPool: ["wpn_sunbow", "arm_dragonmail", "trk_dryer"] },
-        w20: { wood: 52, meat: 42, iron: 24, bpPool: ["wpn_halberd", "mnt_chitu"] }
+        w4:  { wood: 22, meat: 18, iron: 16 },
+        w8:  { wood: 30, meat: 25, iron: 21 },
+        w12: { wood: 43, meat: 37, iron: 31 }
       },
-      path: [[2,0],[2,1],[1,1],[0,1],[0,2],[0,3],[1,3],[2,3],[3,3],[4,3],[5,3],[5,4],[5,5],[4,5],[3,5],[2,5],[1,5],[1,6],[1,7],[2,7],[3,7],[4,7],[4,8],[4,9]],
-      waves: build20Waves(["ice", "fire", "earth", "wind", "thunder"], 1.25),
+      path: [[2,0],[2,1],[3,1],[4,1],[4,2],[4,3],[3,3],[2,3],[1,3],[0,3],[0,4],[0,5],[1,5],[2,5],[3,5],[3,6]],
+      waves: build12Waves(["ice", "fire", "earth", "wind", "thunder"], 1.24),
       introStory: {
         title: "第二章・雙橋截擊・阻敵於村外",
         img: "assets/heroes/demon/lubu_demon.png",
-        lines: [{ spk: "杜賓・曹操", txt: "妖獸改從水路雙橋包抄犬村！守住橋頭泥濘殺區、把輸出架在戰鼓旁，讓牠們連犬村的屋頂都摸不到！" }],
+        lines: [{ spk: "杜賓・曹操", txt: "妖獸改從水路雙橋包抄犬村！守住橋頭泥濘殺區、把輸出架在雙戰鼓上，讓牠們連犬村的屋頂都摸不到！" }],
         cta: "🔥 守住雙橋！"
       }
     },
     {
-      id: "hulao_3", bannerImg: "assets/ui/banner_ch3.jpg", name: "第三章・犬村外城石牆", shortName: "城牆 6×10", biome: "wall", bossName: "虎牢魔猿王", bossImg: "assets/enemies/enemy_boss_ape.png",
+      id: "hulao_3", bannerImg: "assets/ui/banner_ch3.jpg", name: "第三章・虎牢外城石牆", shortName: "城牆 5×7", biome: "wall", bossName: "虎牢魔猿王", bossImg: "assets/enemies/enemy_boss_ape.png",
       bossSkill: { id: "ape_roar", name: "震山魔吼", ico: "🦍", desc: "震懾周圍武將延遲攻擊1.8秒並提升雙防+10%！" },
-      diffLabel: "20 波 · 城牆防禦 6×10", cols: 6, rows: 10, drumCount: 2,
-      special: { mud: ["1,3","3,7"], bush: ["5,2"], drum: [] },
+      diffLabel: "12 波 · 3D 石城防線 5×7", cols: 5, rows: 7, drumCount: 2,
+      special: { mud: ["2,3"], bush: ["4,2"], drum: [] },
       rewards: {
-        w5:  { wood: 21, meat: 16, iron: 10, bpPool: ["wpn_silver_sp", "arm_cone"] },
-        w10: { wood: 29, meat: 22, iron: 15, bpPool: ["wpn_flame_fan", "arm_frisbee"] },
-        w15: { wood: 38, meat: 30, iron: 19, bpPool: ["arm_dragonmail", "mnt_rockhorse"] },
-        w20: { wood: 60, meat: 48, iron: 29, bpPool: ["wpn_halberd", "mnt_chitu"] }
+        w4:  { wood: 28, meat: 24, iron: 20 },
+        w8:  { wood: 38, meat: 32, iron: 26 },
+        w12: { wood: 54, meat: 46, iron: 39 }
       },
-      path: [[3,0],[3,1],[4,1],[5,1],[5,2],[5,3],[4,3],[3,3],[2,3],[1,3],[0,3],[0,4],[0,5],[1,5],[2,5],[3,5],[4,5],[4,6],[4,7],[3,7],[2,7],[1,7],[1,8],[1,9]],
-      waves: build20Waves(["fire", "earth", "thunder", "ice", "wind"], 1.48),
+      path: [[0,0],[0,1],[1,1],[2,1],[3,1],[4,1],[4,2],[4,3],[3,3],[2,3],[1,3],[0,3],[0,4],[0,5],[1,5],[2,5],[2,6]],
+      waves: build12Waves(["fire", "earth", "thunder", "ice", "wind"], 1.50),
       introStory: {
         title: "第三章・城牆保衛戰",
         img: "assets/story/story_ch3_hulao.jpg",
-        lines: [{ spk: "狐狸犬・周瑜", txt: "重甲野豬軍團逼近犬村外城石牆！前段草叢暗藏伏兵，務必在進村前把護盾與重甲全轟碎！" }],
+        lines: [{ spk: "狐狸犬・周瑜", txt: "重甲野豬軍團逼近犬村外城石牆！善用破甲與法師穿透重鎧，在進村前把護盾全轟碎！" }],
         cta: "🛡️ 固守城牆！"
       }
     },
     {
-      id: "changban_4", bannerImg: "assets/ui/banner_ch4.jpg", name: "第四章・長坂秋林阻敵", shortName: "長坂 6×10", biome: "autumn", bossName: "長坂妖狐王", bossImg: "assets/enemies/enemy_boss_fox.png",
-      bossSkill: { id: "fox_shift", name: "狐影幻形", ico: "🦊", desc: "即時切換五行屬性並召喚2隻高速妖狐分身！" },
-      diffLabel: "20 波 · 迷霧伏擊", cols: 6, rows: 10, drumCount: 2,
-      special: { mud: ["3,5","2,7"], bush: ["0,2","5,4"], drum: [] },
+      id: "changban_4", bannerImg: "assets/ui/banner_ch4.jpg", name: "第四章・長坂秋林阻敵", shortName: "長坂 5×7", biome: "autumn", bossName: "長坂妖狐王", bossImg: "assets/enemies/enemy_boss_fox.png",
+      bossSkill: { id: "fox_shift", name: "狐影幻形", ico: "🦊", desc: "召喚2隻高速妖狐分身並暫時加速衝鋒！" },
+      diffLabel: "12 波 · 3D 秋林迷霧 5×7", cols: 5, rows: 7, drumCount: 2,
+      special: { mud: ["2,3"], bush: ["0,2","4,4"], drum: [] },
       rewards: {
-        w5:  { wood: 23, meat: 18, iron: 12, bpPool: ["trk_wagyu", "mnt_roomba"] },
-        w10: { wood: 31, meat: 25, iron: 17, bpPool: ["wpn_bagua_fan", "trk_leash"] },
-        w15: { wood: 42, meat: 33, iron: 22, bpPool: ["trk_dryer", "arm_dragonmail"] },
-        w20: { wood: 68, meat: 53, iron: 33, bpPool: ["wpn_guandao", "wpn_halberd"] }
+        w4:  { wood: 34, meat: 29, iron: 24 },
+        w8:  { wood: 47, meat: 40, iron: 32 },
+        w12: { wood: 67, meat: 57, iron: 46 }
       },
-      path: [[2,0],[2,1],[1,1],[0,1],[0,2],[0,3],[1,3],[2,3],[3,3],[4,3],[5,3],[5,4],[5,5],[4,5],[3,5],[2,5],[1,5],[1,6],[1,7],[2,7],[3,7],[3,8],[3,9]],
-      waves: build20Waves(["wind", "ice", "fire", "earth", "thunder"], 1.65),
+      path: [[4,0],[4,1],[3,1],[2,1],[1,1],[0,1],[0,2],[0,3],[1,3],[2,3],[3,3],[4,3],[4,4],[4,5],[3,5],[2,5],[2,6]],
+      waves: build12Waves(["wind", "ice", "fire", "earth", "thunder"], 1.72),
       introStory: {
         title: "第四章・秋林迷霧・反隱阻敵",
         img: "assets/story/story_ch4_changban.jpg",
-        lines: [{ spk: "黃金獵犬・趙雲", txt: "妖獸借道犬村北側秋林想趁霧潛行偷襲！在前線草叢旁佈好近戰與犬兵把牠們揪出來！" }],
+        lines: [{ spk: "黃金獵犬・趙雲", txt: "妖獸借道北側秋林想趁霧潛行偷襲！在草叢旁佈好近戰、犬兵或戰鼓光環把牠們揪出來！" }],
         cta: "⚔️ 林中迎敵！"
       }
     },
     {
-      id: "snow_5", bannerImg: "assets/ui/banner_ch5.jpg", name: "第五章・寒松雪原護村", shortName: "雪原 6×10", biome: "snow", bossName: "寒松冰熊王", bossImg: "assets/enemies/enemy_boss_bear.png",
+      id: "snow_5", bannerImg: "assets/ui/banner_ch5.jpg", name: "第五章・寒松雪原護村", shortName: "雪原 5×7", biome: "snow", bossName: "寒松冰熊王", bossImg: "assets/enemies/enemy_boss_bear.png",
       bossSkill: { id: "bear_frost", name: "極地冰封", ico: "🐻‍❄️", desc: "凍結周圍武將攻速-35%(4.5秒)並再生35%冰盾！" },
-      diffLabel: "20 波 · 霜雪防線", cols: 6, rows: 10, drumCount: 2,
-      special: { mud: ["1,3","3,7"], bush: ["4,2"], drum: [] },
+      diffLabel: "12 波 · 3D 霜雪防線 5×7", cols: 5, rows: 7, drumCount: 2,
+      special: { mud: ["2,3","1,5"], bush: ["4,2"], drum: [] },
       rewards: {
-        w5:  { wood: 27, meat: 21, iron: 15, bpPool: ["wpn_frost_sp", "arm_frisbee"] },
-        w10: { wood: 36, meat: 29, iron: 19, bpPool: ["wpn_flame_fan", "mnt_rockhorse"] },
-        w15: { wood: 47, meat: 38, iron: 24, bpPool: ["arm_dragonmail", "trk_jadeseal"] },
-        w20: { wood: 77, meat: 62, iron: 37, bpPool: ["mnt_chitu", "wpn_halberd"] }
+        w4:  { wood: 41, meat: 35, iron: 28 },
+        w8:  { wood: 57, meat: 48, iron: 38 },
+        w12: { wood: 80, meat: 67, iron: 54 }
       },
-      path: [[1,0],[1,1],[2,1],[3,1],[4,1],[4,2],[4,3],[3,3],[2,3],[1,3],[1,4],[1,5],[2,5],[3,5],[4,5],[4,6],[4,7],[3,7],[2,7],[2,8],[2,9]],
-      waves: build20Waves(["ice", "thunder", "earth", "wind", "fire"], 1.85),
+      path: [[1,0],[1,1],[2,1],[3,1],[4,1],[4,2],[4,3],[3,3],[2,3],[1,3],[0,3],[0,4],[0,5],[1,5],[2,5],[3,5],[3,6]],
+      waves: build12Waves(["ice", "thunder", "earth", "wind", "fire"], 1.98),
       introStory: {
         title: "第五章・風雪壓境・寸步不讓",
         img: "assets/story/story_ch5_snow.jpg",
-        lines: [{ spk: "阿富汗・司馬懿", txt: "大雪封山，妖獸大舉南下欲踏平犬村！集中資源升滿主力等級，讓牠們有來無回！" }],
+        lines: [{ spk: "阿富汗・司馬懿", txt: "大雪封山，妖獸大舉南下欲踏平犬村！集中軍糧與精鐵強化專屬神兵，讓牠們有來無回！" }],
         cta: "❄️ 雪中佈陣！"
       }
     },
     {
-      id: "wuzhang_6", bannerImg: "assets/ui/banner_ch6.jpg", name: "第六章・五丈原犬村終戰", shortName: "終戰 6×10", biome: "demon", bossName: "五丈魔罐龍王", bossImg: "assets/enemies/enemy_boss_dragon.png",
+      id: "wuzhang_6", bannerImg: "assets/ui/banner_ch6.jpg", name: "第六章・五丈原犬村終戰", shortName: "終戰 5×7", biome: "demon", bossName: "五丈魔罐龍王", bossImg: "assets/enemies/enemy_boss_dragon.png",
       bossSkill: { id: "dragon_cataclysm", name: "天雷滅世", ico: "🐉", desc: "召喚3名雷霆護衛、再生30%魔盾並震散全軍20魔氣！" },
-      diffLabel: "20 波 · 終局護村", cols: 6, rows: 10, drumCount: 2,
-      special: { mud: ["3,3","2,5"], bush: ["0,2","5,4"], drum: [] },
+      diffLabel: "12 波 · 3D 終局魔域 5×7", cols: 5, rows: 7, drumCount: 2,
+      special: { mud: ["2,3","2,5"], bush: ["4,2","0,4"], drum: [] },
       rewards: {
-        w5:  { wood: 31, meat: 25, iron: 18, bpPool: ["wpn_bagua_fan", "trk_dryer"] },
-        w10: { wood: 42, meat: 33, iron: 23, bpPool: ["arm_dragonmail", "mnt_rockhorse"] },
-        w15: { wood: 55, meat: 43, iron: 30, bpPool: ["wpn_guandao", "trk_jadeseal"] },
-        w20: { wood: 91, meat: 72, iron: 46, bpPool: ["wpn_halberd", "mnt_chitu"] }
+        w4:  { wood: 50, meat: 42, iron: 34 },
+        w8:  { wood: 68, meat: 58, iron: 46 },
+        w12: { wood: 97, meat: 82, iron: 64 }
       },
-      path: [[2,0],[2,1],[1,1],[0,1],[0,2],[0,3],[1,3],[2,3],[3,3],[4,3],[5,3],[5,4],[5,5],[4,5],[3,5],[2,5],[1,5],[0,5],[0,6],[0,7],[1,7],[2,7],[3,7],[3,8],[3,9]],
-      waves: build20Waves(["thunder", "fire", "ice", "earth", "wind"], 2.10),
+      path: [[0,0],[0,1],[1,1],[2,1],[3,1],[4,1],[4,2],[4,3],[3,3],[2,3],[1,3],[0,3],[0,4],[0,5],[1,5],[2,5],[3,5],[4,5],[4,6]],
+      waves: build12Waves(["thunder", "fire", "ice", "earth", "wind"], 2.28),
       introStory: {
         title: "終章・魔罐龍王總攻犬村！",
         img: "assets/story/story_ch6_wuzhang.jpg",
-        lines: [{ spk: "邊牧・諸葛亮", txt: "五丈魔罐龍王親率精銳傾巢總攻【犬村】！這是最關鍵的一仗，善用隨機戰鼓、魔化爆發與全套神兵，守住咱們的家！" }],
+        lines: [{ spk: "邊牧・諸葛亮", txt: "五丈魔罐龍王親率精銳傾巢總攻【犬村】！拿出神話神兵、雙流派絕學與全軍魔化，守住咱們的家！" }],
         cta: "⚡ 決戰護村！"
       }
     }
   ];
 
   const DEFAULT_SQUADS = {
-    shu: ["guanyu", "huangzhong", "zhaoyun", "zhuge", "machao", "zhangfei", "pangtong", "liubei"],
-    wei: ["dianwei", "zhanghe", "zhangliao", "simayi", "xiahoudun", "caoren", "guojia", "caocao"],
-    wu:  ["ganning", "sunshangxiang", "taishici", "zhouyu", "zhoutai", "huanggai", "luxun", "sunquan"]
+    shu: ["guanyu", "huangzhong", "zhaoyun", "machao", "zhangfei", "zhuge", "pangtong", "liubei"],
+    wei: ["zhangliao", "zhanghe", "xiahoudun", "xuhuang", "caoren", "simayi", "dianwei", "caocao"],
+    wu:  ["ganning", "sunshangxiang", "taishici", "zhoutai", "huanggai", "zhouyu", "daqiao", "sunquan"]
   };
 
   function getHeroSpecialty(h) {
@@ -1164,27 +1194,26 @@ window.SHIN_DATA = (function () {
     if (h.id === "caocao") return "全隊攻擊光環＋督戰搖旗犬（幫高台+20%攻速/+12%暴擊，並讓附近敵軍易傷+20%）";
     if (h.id === "sunquan") return "全隊攻擊光環＋運糧押鏢犬（沿路撿取💰銅錢，路面灑香油讓敵軍緩速-32%）";
     if (h.id === "huatuo") return "全隊攻擊光環＋神醫救急犬（沿路施放麻沸散+25%攻速/+25%暴傷並破隱，抵敵門補血❤️+1，滿血則轉贈全隊+22魔氣）";
-    if (h.isRangedPhys) return `鷹眼賞金（遠距1.55×／對空1.75×）：擊落飛怪掉落💰+4，命中標記+15%易傷${elTxt}`;
+    if (h.isRangedPhys) return `鷹眼賞金（遠距1.55×／對空2.25×）：擊落飛怪掉落💰+5，命中標記+20%易傷${elTxt}`;
     if (h.dmgType === "magic") {
-      if (h.role === "控場") return `法術鎮壓控場（${h.targets}目標）：無視高物防，${Math.round((h.stun || 0.3) * 100)}%定身且暈眩目標全隊+20%傷${elTxt}`;
-      if (h.isBossHero) return `鬼神法師（高費核心）：${h.targets}目標雷煞橫掃，無視高物防、元素固有效果+40%${elTxt}`;
-      return `元素共鳴法師（${h.targets}目標）：專破56%高物防，元素固有效果威力與持續+40%${elTxt}`;
+      if (h.role === "控場") return `法術鎮壓控場（${h.targets}目標）：無視高物防，${Math.round((h.stun || 0.3) * 100)}%定身且暈眩目標全隊+28%傷${elTxt}`;
+      if (h.isBossHero) return `鬼神法師（高費核心）：${h.targets}目標雷煞橫掃，無視高物防、元素固有效果+50%${elTxt}`;
+      return `元素共鳴法師（${h.targets}目標）：專破75%高物防，元素固有效果威力與持續+50%${elTxt}`;
     }
-    if (h.role === "碎盾") return `破盾震爆（${h.targets}目標）：對藍盾2.35×傷，破盾瞬間觸發18%範圍真傷＋0.8s震暈${elTxt}`;
-    if (h.role === "破甲") return `${h.isBossHero ? "鬼神斬殺破甲：" : "殘血斬殺破甲："}${h.targets}目標100%無視物防，對<30%血目標傷害+35%${elTxt}`;
-    if (h.role === "控場") return `近戰鎮壓控場（${h.targets}目標）：${Math.round((h.stun || 0.3) * 100)}%震暈敵軍，被暈目標全隊受擊+20%傷${elTxt}`;
-    return `橫掃旋風群攻（${h.targets}目標）：每4擊發動60%大範圍橫掃，貼近草叢可破隱${elTxt}`;
+    if (h.role === "碎盾") return `破盾震爆（${h.targets}目標）：對藍盾3.8×傷，破盾瞬間觸發22%範圍真傷＋1.0s震暈${elTxt}`;
+    if (h.role === "破甲") return `${h.isBossHero ? "鬼神斬殺破甲：" : "殘血斬殺破甲："}${h.targets}目標100%無視物防，對<35%血目標傷害+45%${elTxt}`;
+    if (h.role === "控場") return `近戰鎮壓控場（${h.targets}目標）：${Math.round((h.stun || 0.3) * 100)}%震暈敵軍，被暈目標全隊受擊+28%傷${elTxt}`;
+    return `橫掃旋風群攻（${h.targets}目標）：每4擊發動70%大範圍橫掃，貼近草叢可破隱${elTxt}`;
   }
+
   const ENCYCLOPEDIA = [
-    { cat: "核心公式", name: "🧮 傷害與防禦算法", desc: "最終傷害 ＝ 攻擊力 × 光環 × 戰鼓祭壇 × 群體羈絆 × 地形/便當 × 元素相剋 × 暴擊 × (1 - 有效防禦)。【高物防 56%】請派法師或破甲角；【高魔防 62%】請派物理或遠距角；【水藍護盾】一般傷害只打 0.28×，派「碎盾角」直接打 2.35× 秒破並引爆震暈！" },
-    { cat: "五行固有", name: "🌈 五大元素固有普攻特效", desc: "【🔥火・灼燒餘燼】3s疊加灼燒DoT(最多3層)；【❄️冰・寒霜碎冰】2.5s緩速-18%，疊滿4層引爆碎冰真傷；【🌪️風・順風連擊】越打越快最高+20%攻速；【🪨岩・震甲破防】削弱敵軍12%雙防3s全隊共享；【⚡雷・連鎖感電】28%彈跳感電45%傷＋回+2魔氣！" },
-    { cat: "七大職業", name: "⚔️ 七大職業獨門絕學", desc: "【群攻】每4擊60%範圍橫掃；【碎盾】破盾瞬間引發18%真傷＋0.8s震暈；【破甲】100%無視物防＋對<30%殘血斬殺+35%；【對空】遠距1.55×／對空1.75×＋擊落飛怪掉💰+4與+15%易傷；【控場】被暈目標承受全隊傷害+20%；【法師】元素固有威力與時間+40%；【輔助】全圖光環＋無敵後勤犬！" },
-    { cat: "王牌戰鼓", name: "🥁 戰鼓祭壇 ＋ 主動【擊鼓震陣】", desc: "每場隨機生成【🥁戰鼓祭壇】，可直接放王牌主將站上去當「擂鼓主將」（+35%攻 / +45%速 / +12%暴 / +50%魔氣）！周圍 8 格友軍同步享鄰鼓光環（+20%攻 / +28%速 / +6%暴 / +25%魔氣＋反隱）。戰鬥中鼓韻蓄滿 100% 後點擊【🥁擊鼓震陣】（或按鍵 D），立刻震暈周圍敵軍 1 秒＋破隱＋5 秒易傷，並讓鼓陣友軍進入 6 秒「戰意沸騰」！" },
-    { cat: "精銳與升等", name: "⚔️ 12~15席大軍團・同名不限人數", desc: "戰前挑選 8 位精銳進點將池，進入戰場後可自由召喚最多 12 隻（主公府 Lv.3 擴至 15 隻）且完全不限同名重複上場！局內升等除了大幅提升攻擊力，每級還額外加 +4% 攻速。" },
-    { cat: "四大輔助", name: "👑 劉備／曹操／孫權／華佗功能", desc: "輔助站高台提供【全圖光環（局外養成、裝備與專屬天賦皆可強化光環與派兵冷卻！）】並定時派出無敵後勤犬：劉備沿路補魔氣+20%攻速、走到底回防禦❤️+1；華佗施放青囊麻沸散+25%攻速/+25%暴傷並破隱，滿血走到底轉贈全隊+22魔氣；曹操插旗加暴擊並掛敵軍易傷+20%；孫權沿路撿💰銅錢並灑香油緩速敵軍-32%。" },
-    { cat: "戰場地形", name: "🌿 前線草叢 · 🟤 沼澤泥濘 · 🏡 犬村大門", desc: "【🌿 伏擊草叢】設於戰場前半段，怪物踩入潛行 2.6 秒（遠距無法鎖定），須靠貼鄰近戰／法師、犬兵、戰鼓光環或擊鼓震陣破隱。【🟤 沼澤泥濘】敵軍緩速 -40% 且受擊易傷 +18%。【🏡 犬村大門】道路終點即我方家園（滿血 ❤️20），守住即可凱旋！" },
-    { cat: "魔化爆發", name: "🩸 蓄魔 100%・14 秒覺醒", desc: "每次普攻累積魔氣，滿 100% 後點擊武將（或按鍵 E 全軍魔化）發動【魔化】：14 秒內傷害 1.45×、攻速 1.28×、暴擊 +12%，群攻角額外多砍 2 目標（魔化期間不受主公光環加成）。" },
-    { cat: "模擬犬村", name: "🏡 武將駐守・偷懶叫工・模擬城市", desc: "每棟功能工坊都可指派武將進駐開工（符合擅長工坊再享+30%效率）！駐守武將偶爾會偷溜出去摸魚閒晃導致設施暫停營業，只要餵 1 份【🦴零食】就能秒速叫回開工（多蓋武將宿舍可降低摸魚率）。" }
+    { cat: "5×7 緊湊戰場", name: "🏯 3D 箱庭沙盤・12 波快節奏", desc: "全六章採 5×7 黃金緊湊棋盤（12 波大軍壓境，W4/W8 精英發錦囊、W12 大王決戰），拖曳可旋轉／縮放 3D 鏡頭，點高台直接投射 3D 玉框與射程光環！主公府 Lv.1～3 開放 6→7→8 席上陣。" },
+    { cat: "七大職業", name: "⚔️ 七大職業極致分工", desc: "【🌀群攻】每4擊70%大範圍橫掃清雜兵；【💎碎盾】打水藍盾 3.8×（他職僅 0.15×）破盾震爆；【🪓破甲】無視75%重甲＋殘血斬殺+45%；【🦅對空】對飛怪 2.25×＋擊落賞 💰+5；【⛓️控場】暈眩目標全隊增傷+28%；【🔮法師】穿重甲＋元素效+50%；【👑輔助】全圖光環＋無敵後勤犬！" },
+    { cat: "五行純正面", name: "🌈 五大元素固有特效（無被剋減傷）", desc: "已全面取消元素被剋 0.58× 懲罰！專心發揮各元素強項：【🔥火】3s 疊加灼燒；【❄️冰】-22% 緩速＋4層碎冰真傷；【🌪️風】連擊加速最高+25%；【🪨岩】降敵16%雙防＋額外25%破盾；【⚡雷】30%鏈電50%傷＋回2魔氣！" },
+    { cat: "王牌戰鼓", name: "🥁 3D 戰鼓祭壇 ＋ 主動【擊鼓震陣】", desc: "把王牌主將直接放上【🥁戰鼓祭壇】（+35%攻 / +45%速 / +12%暴 / +50%魔氣），周圍 8 格同步享鄰鼓光環＋反隱！蓄滿 100% 按【擊鼓震陣】(快捷鍵 D) 發動 3D 震波暈敵＋6秒全隊戰意沸騰！" },
+    { cat: "專屬神兵", name: "⚒️ 一將一神兵・零雜裝整理", desc: "34 位武將皆有專屬本命神兵（Lv.1 凡品 → Lv.5 神話無雙），直接到 3D 犬村【神兵閣】消耗🔩精鐵強化，徹底告別雜裝背包與洗詞條！" },
+    { cat: "3D 犬山寨", name: "🏡 5 大核心據點・3 種精簡資源", desc: "只留🪵木材（升建築）、🍖軍糧（武將升等與雙流派天賦）、🔩精鐵（鑄神兵）三大資源！主公府／演武炊場／神兵閣／犬兵軍營／軍需市集開局即就位，點擊 3D 建築即可使用並領 4 小時離線收成。" },
+    { cat: "魔化爆發", name: "🩸 蓄魔 100%・14 秒覺醒", desc: "普攻蓄滿魔氣後點擊武將（或按 E 全軍魔化）：14 秒內傷害 1.45×、攻速 1.28×、暴擊 +12%、群攻多砍 2 目標，搭配戰鼓與勢力技是攻克 W8～W12 的勝負關鍵！" }
   ];
 
   const RIFT_AFFIXES = [
@@ -1192,7 +1221,7 @@ window.SHIN_DATA = (function () {
     { id: "double_rage",  ico: "🩸", name: "魔潮沸騰", desc: "全軍蓄魔速度 +50%，敵軍血量 +12%" },
     { id: "all_shield",   ico: "💎", name: "晶盾浪潮", desc: "全波敵軍皆附加水藍能量護盾（碎盾角必帶！）" },
     { id: "swift_tide",   ico: "💨", name: "疾風敵潮", desc: "全波敵軍移速 +16%，擊殺銅錢額外 +15%" },
-    { id: "iron_legion",  ico: "🛡️", name: "厚甲軍團", desc: "全波敵軍物防與魔防 +12%，破甲／法師收益大增" }
+    { id: "iron_legion",  ico: "🛡️", name: "厚甲軍團", desc: "全波敵軍物防與魔防 +10%，破甲／法師收益大增" }
   ];
 
   function generateRandomStage(seedNum, tier) {
@@ -1223,7 +1252,6 @@ window.SHIN_DATA = (function () {
       mud.push(`${m1[0]},${m1[1]}`);
     }
 
-    // 抽 1~2 條無盡裂隙詞綴（Tier 5+ 起出現 2 條詞綴！）
     const afxPool = [...RIFT_AFFIXES];
     for (let i = afxPool.length - 1; i > 0; i--) {
       const j = Math.floor(rng() * (i + 1));
@@ -1232,8 +1260,8 @@ window.SHIN_DATA = (function () {
     const riftAffixes = afxPool.slice(0, riftTier >= 5 ? 2 : 1);
     const afxIds = new Set(riftAffixes.map(a => a.id));
 
-    const scale = Number((1.45 + (riftTier - 1) * 0.18).toFixed(2));
-    const waves = build20Waves(elems, scale).map(w => {
+    const scale = Number((1.55 + (riftTier - 1) * 0.22).toFixed(2));
+    const waves = build12Waves(elems, scale).map(w => {
       const nw = { ...w, composition: (w.composition || []).map(c => ({ ...c })) };
       if (afxIds.has("double_rage")) {
         nw.hp = Math.round(nw.hp * 1.12);
@@ -1259,18 +1287,17 @@ window.SHIN_DATA = (function () {
       return nw;
     });
 
-    const rewardScale = 1 + (riftTier - 1) * 0.12;
+    const rewardScale = 1 + (riftTier - 1) * 0.14;
     const scaledRewards = {};
     for (const [k, rw] of Object.entries(tmpl.rewards || {})) {
       scaledRewards[k] = {
         wood: Math.round(rw.wood * rewardScale),
         meat: Math.round(rw.meat * rewardScale),
-        iron: Math.round(rw.iron * rewardScale),
-        bpPool: rw.bpPool
+        iron: Math.round(rw.iron * rewardScale)
       };
     }
 
-    const baseDrums = tmpl.cols <= 5 ? 1 : 2;
+    const baseDrums = 2;
     return {
       id: `rift_t${riftTier}_${seedNum || (s % 9999)}`,
       name: `🌀 無盡裂隙 T${riftTier}・${BIOMES[biomeId].name}`,
@@ -1283,7 +1310,7 @@ window.SHIN_DATA = (function () {
       isRift: true,
       riftTier,
       riftAffixes,
-      diffLabel: `20 波 · 無盡 T${riftTier} (${scale}×) · ${riftAffixes.map(a => a.ico + a.name).join(" / ")}`,
+      diffLabel: `12 波 · 無盡 T${riftTier} (${scale}×) · ${riftAffixes.map(a => a.ico + a.name).join(" / ")}`,
       cols: tmpl.cols, rows: tmpl.rows,
       drumCount: baseDrums + (afxIds.has("double_drum") ? 1 : 0),
       special: { mud, bush, drum },
@@ -1293,7 +1320,7 @@ window.SHIN_DATA = (function () {
     };
   }
 
-  // ==================== v0.5.0~v0.8.0：索敵優先權、三國勢力主公計策、18 張局內軍師錦囊 ====================
+  // ==================== 索敵優先權、三國勢力主公計策、18 張局內軍師錦囊 ====================
   const TARGET_MODES = [
     { id: "first",     label: "最前", ico: "🎯", desc: "優先攻擊最接近犬村的敵軍" },
     { id: "strongest", label: "最強", ico: "💪", desc: "優先鎖定總血盾最高目標／大王" },
@@ -1303,9 +1330,9 @@ window.SHIN_DATA = (function () {
   ];
 
   const FACTION_SKILLS = {
-    shu: { id: "shu", name: "桃園結義", ico: "🍑", cd: 45, cost: 35, color: "#3ad691", desc: "全軍 6 秒內攻速 +30%、立刻補充全隊 +25 魔氣！" },
-    wei: { id: "wei", name: "寒冰封路", ico: "❄️", cd: 45, cost: 35, color: "#6ec5ff", desc: "全場敵軍強制定身 2.2 秒，並掛上 5 秒 +25% 易傷！" },
-    wu:  { id: "wu",  name: "赤壁連營", ico: "🔥", cd: 45, cost: 35, color: "#ff784c", desc: "全場敵軍扣除 15% 當前血量、直接削去 50% 藍盾並留 6 秒灼燒！" }
+    shu: { id: "shu", name: "桃園結義", ico: "🍑", cd: 40, cost: 30, color: "#3ad691", desc: "全軍 6 秒內攻速 +30%、立刻補充全隊 +25 魔氣！" },
+    wei: { id: "wei", name: "寒冰封路", ico: "❄️", cd: 40, cost: 30, color: "#6ec5ff", desc: "全場敵軍強制定身 2.2 秒，並掛上 5 秒 +25% 易傷！" },
+    wu:  { id: "wu",  name: "赤壁連營", ico: "🔥", cd: 40, cost: 30, color: "#ff784c", desc: "全場敵軍扣除 15% 當前血量、直接削去 50% 藍盾並留 6 秒灼燒！" }
   };
 
   const TACTICAL_CARDS = [
@@ -1322,16 +1349,18 @@ window.SHIN_DATA = (function () {
     { id: "card_boss_slayer", ico: "👑", name: "斬將奪旗", rar: "epic",   desc: "對精英怪與章節大王傷害 +28%", fx: { bossMulAdd: 0.28 } },
     { id: "card_royal_aura",  ico: "🏯", name: "仁王號令", rar: "rare",   desc: "輔助光環額外 +12% 攻，後勤犬派兵速度 +25%", fx: { supAuraAdd: 0.12, supCdMul: 0.25 } },
     { id: "card_bounty_hunt", ico: "🪙", name: "懸賞軍餉", rar: "common", desc: "擊殺敵軍銅錢 +18%", fx: { goldKillMul: 0.18 } },
-    { id: "card_elem_master", ico: "🌈", name: "五行真訣", rar: "epic",   desc: "元素剋制傷害額外 +28%", fx: { elemStrongAdd: 0.28 } },
+    { id: "card_elem_master", ico: "🌈", name: "五行真訣", rar: "epic",   desc: "五大元素固有特效傷害與威力額外 +35%", fx: { elemStrongAdd: 0.35 } },
     { id: "card_armor_crack", ico: "🪓", name: "穿甲破軍", rar: "rare",   desc: "全軍無視敵軍 15% 物防與魔防", fx: { defPenAll: 0.15 } },
-    { id: "card_mend_gate",   ico: "❤️", name: "固若金湯", rar: "common", desc: "立刻修復犬村防禦 +3，每 5 波自動回血 +1", fx: { instantHeal: 3, regenEvery5: 1 } },
+    { id: "card_mend_gate",   ico: "❤️", name: "固若金湯", rar: "common", desc: "立刻修復犬村防禦 +3，每 4 波自動回血 +1", fx: { instantHeal: 3, regenEvery5: 1 } },
     { id: "card_lord_tactic", ico: "🚩", name: "妙計連發", rar: "rare",   desc: "勢力主公計策冷卻 -35%、發動費用減免 💰15", fx: { skillCdDisc: 0.35, skillCostDisc: 15 } },
     { id: "card_demon_over",  ico: "👹", name: "修羅降臨", rar: "epic",   desc: "魔化期間增傷再 +35%，且魔化結束返還 30% 魔氣", fx: { demonDmgAdd: 0.35, demonRefund: 30 } }
   ];
 
   return {
-    version, storageKey, MAX_BUILDING_LV, MAX_HERO_LV, MAX_EQUIP_STAR, MAX_BATTLE_LV, HERO_RANK_TITLES, HERO_LV_COSTS, EQUIP_STAR_COSTS, BATTLE_LV_COSTS, OFFLINE_CAPS, ELEMENTS, ELEM_CYCLE, ELEM_INNATAS, ROLE_BADGES, CLASS_SIGNATURES, ELEM_COMBOS, GROUP_BONDS,
-    ENEMY_ARCHETYPES, getHeroBranches,
+    version, storageKey, TOTAL_WAVES, MAX_BUILDING_LV, MAX_HERO_LV, MAX_WEAPON_LV, MAX_EQUIP_STAR, MAX_BATTLE_LV,
+    DEPLOY_CAP_BY_HALL, HERO_RANK_TITLES, WEAPON_RANK_TITLES, HERO_LV_COSTS, WEAPON_LV_COSTS, EQUIP_STAR_COSTS, BATTLE_LV_COSTS, OFFLINE_CAPS,
+    ELEMENTS, ELEM_CYCLE, ELEM_INNATAS, ROLE_BADGES, CLASS_SIGNATURES, ELEM_COMBOS, GROUP_BONDS,
+    ENEMY_ARCHETYPES, getHeroBranches, HERO_WEAPONS, getHeroWeaponMeta,
     getElemMult, getElemCombo, elemBadgeHtml,
     FACTIONS, DIFFICULTIES, RARITY_META, BIOMES, LIFE_SKILLS, EQUIP_SLOTS, EQUIP_TEMPLATES, AFFIX_POOL, RESOURCE_META, LAND_TIERS,
     DEFAULT_SQUADS, getHeroSpecialty, rollRandomDrums, VILLAGE_PLOTS, VILLAGE_PATH_NODES, VILLAGE_DECORS, VILLAGE_BRUSHES, PROSPERITY_TIERS,

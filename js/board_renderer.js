@@ -170,6 +170,10 @@ window.SHIN_BOARD_GFX = (function () {
   }
 
   function renderBoard(canvas, board, stage, timeSec, opts) {
+    if (!(opts && opts.isPartner) && window.SHIN_BATTLE_3D) {
+      const lay3d = window.SHIN_BATTLE_3D.render(canvas, board, stage, timeSec, opts);
+      if (lay3d) return lay3d;
+    }
     const D = window.SHIN_DATA;
     const lay = computeLayout(canvas, stage.cols, stage.rows, opts && opts.powerSaver);
     const ctx = canvas.getContext("2d");
@@ -980,5 +984,12 @@ window.SHIN_BOARD_GFX = (function () {
     return lay;
   }
 
-  return { renderBoard, computeLayout, getImg };
+  function resetCamera() {
+    if (window.SHIN_BATTLE_3D && window.SHIN_BATTLE_3D.resetCamera) window.SHIN_BATTLE_3D.resetCamera();
+  }
+  function wasDragged() {
+    return !!(window.SHIN_BATTLE_3D && window.SHIN_BATTLE_3D.wasDragged && window.SHIN_BATTLE_3D.wasDragged());
+  }
+
+  return { renderBoard, computeLayout, getImg, resetCamera, wasDragged };
 })();

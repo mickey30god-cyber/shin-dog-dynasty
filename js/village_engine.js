@@ -61,7 +61,10 @@ window.SHIN_VILLAGE = (function () {
   }
 
   function clampZoom(z) { return Math.max(1.0, Math.min(2.1, Number(z.toFixed(2)))); }
-  function zoomBy(delta) { cam.zoom = clampZoom(cam.zoom + delta); return cam.zoom; }
+  function zoomBy(delta) {
+    if (window.SHIN_VILLAGE_3D && window.SHIN_VILLAGE_3D.isActive()) return window.SHIN_VILLAGE_3D.zoomBy(delta);
+    cam.zoom = clampZoom(cam.zoom + delta); return cam.zoom;
+  }
   function setZoom(z) { cam.zoom = clampZoom(z); return cam.zoom; }
   function getZoom() { return cam.zoom; }
   function cycleZoom() {
@@ -69,6 +72,7 @@ window.SHIN_VILLAGE = (function () {
     return cam.zoom;
   }
   function resetCam() {
+    if (window.SHIN_VILLAGE_3D && window.SHIN_VILLAGE_3D.isActive()) return window.SHIN_VILLAGE_3D.resetCam();
     cam.zoom = 1.0;
     cam.x = 0;
     cam.y = 0;
@@ -76,6 +80,7 @@ window.SHIN_VILLAGE = (function () {
   }
 
   function focusOnPlot(plotId) {
+    if (window.SHIN_VILLAGE_3D && window.SHIN_VILLAGE_3D.isActive()) { window.SHIN_VILLAGE_3D.focusOnPlot(plotId); return; }
     const p = (D.VILLAGE_PLOTS || []).find(x => x.id === plotId);
     if (!p) return;
     cam.zoom = Math.max(cam.zoom, 1.32);
@@ -86,12 +91,14 @@ window.SHIN_VILLAGE = (function () {
   }
 
   function focusOnTile(gx, gy) {
-    // 保留相容函式：若傳入 plotId 字串則聚焦地基
     if (typeof gx === "string") { focusOnPlot(gx); return; }
     resetCam();
   }
 
   function triggerUpgradeFx(plotIdOrX, y, w, h, isLv3) {
+    if (window.SHIN_VILLAGE_3D && window.SHIN_VILLAGE_3D.isActive()) {
+      window.SHIN_VILLAGE_3D.triggerUpgradeFx(plotIdOrX, isLv3);
+    }
     let wx = WORLD_W * 0.5, wy = WORLD_H * 0.55;
     if (typeof plotIdOrX === "string") {
       const p = (D.VILLAGE_PLOTS || []).find(x => x.id === plotIdOrX);
@@ -535,6 +542,9 @@ window.SHIN_VILLAGE = (function () {
   // ==================== 主渲染迴圈 ====================
   function render(canvas, state, timeSec, opts) {
     if (!canvas) return;
+    if (window.SHIN_VILLAGE_3D && window.SHIN_VILLAGE_3D.render(canvas, state, timeSec, opts)) {
+      return;
+    }
     opts = opts || {};
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const rect = canvas.getBoundingClientRect();
@@ -672,6 +682,9 @@ window.SHIN_VILLAGE = (function () {
   // ==================== 觸控／滑鼠拖曳平移、縮放與地基／建築／摸魚犬點選 ====================
   function bindInteractions(canvas, onTapWorld) {
     if (!canvas) return;
+    if (window.SHIN_VILLAGE_3D && window.SHIN_VILLAGE_3D.isActive() && window.SHIN_VILLAGE_3D.bindInteractions(canvas, onTapWorld)) {
+      return;
+    }
     let dragging = false, moved = false;
     let sx = 0, sy = 0, scx = 0, scy = 0;
     let pinchDist = 0, pinchZoom = 1;

@@ -65,29 +65,19 @@
   function createSoloBattleBoard(st) {
     const bd = makeBoard(st);
     const pros = CALC.computeVillageProsperity(save).tier;
-    if (pros.startGold) bd.gold += pros.startGold;
-    if (pros.gateHpAdd) { bd.hp += pros.gateHpAdd; bd.maxHp = bd.hp; }
+    const hallB = save.buildings.find(b => b.id === "hall");
+    const hallLv = hallB ? (hallB.lv || 1) : 1;
+    const brkB = save.buildings.find(b => b.id === "barracks");
+    const brkLv = brkB ? (brkB.lv || 1) : 1;
+    const hallGold = hallLv >= 3 ? 50 : (hallLv >= 2 ? 25 : 0);
+    const hallHp = hallLv >= 3 ? 6 : (hallLv >= 2 ? 3 : 0);
+    if (pros.startGold || hallGold) bd.gold += (pros.startGold || 0) + hallGold;
+    if (pros.gateHpAdd || hallHp) { bd.hp += (pros.gateHpAdd || 0) + hallHp; bd.maxHp = bd.hp; }
+    if (brkLv >= 3) bd.drumCharge = Math.min(100, (bd.drumCharge || 45) + 20);
     const msgs = [];
-    if (pros.startGold || pros.gateHpAdd || pros.critAdd) {
-      msgs.push(`🏙️${pros.name}加持`);
-    }
-    if (save.pendingEventBuff) {
-      const eb = save.pendingEventBuff;
-      if (eb.id === "kakashi") { bd.leakShield = 2; msgs.push("🪵替身擋2漏"); }
-      else if (eb.id === "grooming") { bd.groomSpdWaves = 5; msgs.push("🛁前5波攻速+12%"); }
-      else if (eb.id === "doorbell") { bd.gold += 45; msgs.push("📦軍餉+45💰"); }
-      save.pendingEventBuff = null;
-    }
-    if (save.barracksVow) {
-      bd.barracksVow = true;
-      save.barracksVow = false;
-      msgs.push("⛺兵營誓師生效");
-    }
-    if (save.teahouseReroll) {
-      bd.cardRerollLeft = 1;
-      save.teahouseReroll = false;
-      msgs.push("🍵錦囊免費重抽×1");
-    }
+    if (hallGold || hallHp) msgs.push(`🏯主公府Lv.${hallLv}(+${hallGold}💰/+${hallHp}❤️)`);
+    if (pros.startGold || pros.gateHpAdd || pros.critAdd) msgs.push(`🏙️${pros.name}加持`);
+    if (brkLv >= 3) msgs.push(`⛺軍營Lv.3(戰鼓+20%)`);
     bd.startBannerMsg = msgs.length ? `✨ 犬村增益生效：${msgs.join(" · ")}！` : "";
     bd.w1BonusCardPending = !!pros.w1BonusCard;
     return bd;
@@ -441,7 +431,8 @@
   function maxDeployCap() {
     const hall = save.buildings.find(b => b.id === "hall");
     const lv = hall ? (hall.lv || 1) : 1;
-    return lv >= 3 ? 15 : (lv >= 2 ? 13 : 12);
+    const tbl = D.DEPLOY_CAP_BY_HALL || [6, 7, 8];
+    return tbl[Math.min(tbl.length - 1, Math.max(0, lv - 1))] || 6;
   }
   function getActiveSquadIds() {
     const f = save.faction || "shu";
@@ -451,18 +442,10 @@
     return list.slice(0, pickCap);
   }
   function getLifeSkillInfo(key) {
-    const cfg = D.LIFE_SKILLS[key];
-    const xp = (save.lifeXp && save.lifeXp[key]) || 0;
-    const lv = Math.min(cfg.tiers.length, Math.floor(xp / 100) + 1);
-    return { key, name: cfg.name, lv, title: cfg.tiers[lv - 1], xp, nextXp: lv * 100, bonusText: cfg.bonusText };
+    const cfg = (D.LIFE_SKILLS && D.LIFE_SKILLS[key]) || { name: "軍政", tiers: ["初階"], bonusText: "" };
+    return { key, name: cfg.name, lv: 1, title: cfg.tiers[0] || "初階", xp: 0, nextXp: 100, bonusText: cfg.bonusText || "" };
   }
-  function addLifeXp(key, amt) {
-    if (!save.lifeXp) save.lifeXp = {};
-    const prev = getLifeSkillInfo(key).lv;
-    save.lifeXp[key] = (save.lifeXp[key] || 0) + amt;
-    const now = getLifeSkillInfo(key);
-    if (now.lv > prev) UI.toast(`✨ 生活技能晉升！【${now.name}】達到【${now.title}】！`);
-  }
+  function addLifeXp() { /* v1.0.0 大刀減法：移除生活技能經驗層 */ }
 
   // ==================== 裝備、天賦、羈絆與屬性計算（委派至 js/combat_calc.js） ====================
   const getEquipStats = (item) => CALC.getEquipStats(item);
@@ -620,7 +603,7 @@
           <div class="cardRow">
             <div>
               <b style="color:#96ffd0">⚔️ 繼續目前戰局：${curSt.name}</b><br>
-              <small style="color:#d6cbb5">勢力：${curFac.name}｜難度：${curDiff.ico}${curDiff.name}｜W${playerBoard.wave}/20・❤️${playerBoard.hp}</small>
+              <small style="color:#d6cbb5">勢力：${curFac.name}｜難度：${curDiff.ico}${curDiff.name}｜W${playerBoard.wave}/${D.TOTAL_WAVES || 12}・❤️${playerBoard.hp}</small>
             </div>
             <button id="btnResumeMarch" class="mBtn jade" type="button">繼續出征 ▶</button>
           </div>
@@ -935,37 +918,40 @@
   }
 
   function renderElemStrip(st) {
+    const totalW = D.TOTAL_WAVES || st.waves.length || 12;
     const curW = Math.max(1, playerBoard.wave || 1);
     const curDef = st.waves[Math.min(st.waves.length - 1, curW - 1)];
     const nxtDef = st.waves[Math.min(st.waves.length - 1, curW)];
-    const sig = `${curDef.elem}|${curDef.defTag}|${curDef.flying}|${curDef.shield}|${curDef.isBoss}|${nxtDef ? nxtDef.elem + "|" + nxtDef.flying + "|" + nxtDef.shield : ""}|${playerBoard.wave}|${playerBoard.running}|${playerBoard.activeBentoElem}|${save.bentoPendingPct}`;
+    const sig = `${curDef.elem}|${curDef.defTag}|${curDef.flying}|${curDef.shield}|${curDef.isBoss}|${nxtDef ? nxtDef.elem + "|" + nxtDef.flying + "|" + nxtDef.shield : ""}|${playerBoard.wave}|${playerBoard.running}`;
     if (sig === lastElemSig) return;
     lastElemSig = sig;
 
-    const ringHtml = D.ELEM_CYCLE.map((eid, idx) => {
+    // v1.0.0：純正面元素特性提示（無被剋減傷懲罰）
+    const ringHtml = D.ELEM_CYCLE.map((eid) => {
       const e = D.ELEMENTS[eid];
-      const isCounter = e.beats === curDef.elem;
-      return `<span class="ecNode el-${eid} ${isCounter ? "hl" : ""}">${e.ico}</span>${idx < D.ELEM_CYCLE.length - 1 ? `<span class="ecArr">▶</span>` : ""}`;
+      const inn = D.ELEM_INNATAS && D.ELEM_INNATAS[eid];
+      return `<span class="ecNode el-${eid}" title="${inn ? `${e.ico}${e.name}：${inn.desc}` : e.name}">${e.ico}</span>`;
     }).join("");
     const cycEl = document.getElementById("elemCycleWrap");
     if (cycEl) cycEl.innerHTML = ringHtml;
 
     const curThreats = makeWaveThreatBadges(curDef);
     const defHint = curThreats || (curDef.defTag ? `<span style="color:#ffd078;font-size:9.5px">${curDef.defTag}</span>` : "");
-    const bentoPill2 = (playerBoard.activeBentoElem && playerBoard.activeBentoPct > 0)
-      ? `<span style="color:#86ffbd;font-size:10px;font-weight:900">🍱剋${D.ELEMENTS[playerBoard.activeBentoElem].ico}+${Math.round(playerBoard.activeBentoPct * 100)}%</span>`
-      : (save.bentoPendingPct > 0 ? `<span style="color:#ffe078;font-size:10px;font-weight:900">🛵便當</span>` : "");
     const wb = document.getElementById("waveElemBadge");
-    if (wb) wb.innerHTML = `${bentoPill2}<span>本</span>${D.elemBadgeHtml(curDef.elem)}${defHint}${nxtDef && curW < 20 ? `<span style="opacity:0.68">下</span>${D.elemBadgeHtml(nxtDef.elem)}${nxtDef.flying ? "🦇" : (nxtDef.shield > 0 ? "💎" : (nxtDef.isBoss ? "👹" : ""))}` : ""}`;
+    if (wb) wb.innerHTML = `<span>本波</span>${defHint}${nxtDef && curW < totalW ? `<span style="opacity:0.72;margin-left:4px">下波</span>${nxtDef.flying ? "🦇" : ""}${nxtDef.shield > 0 ? "💎" : ""}${nxtDef.isBoss ? "👑王" : (nxtDef.isElite ? "👹菁" : `${nxtDef.count}敵`)}` : ""}`;
 
     const dRing = document.getElementById("deskElemRing");
-    if (dRing) dRing.innerHTML = buildSvgElemWheel(curDef.elem);
+    if (dRing) {
+      dRing.innerHTML = `<div style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;line-height:1.45">
+        ${D.ELEM_CYCLE.map(eid => {
+          const e = D.ELEMENTS[eid], inn = D.ELEM_INNATAS[eid];
+          return `<div style="display:flex;justify-content:space-between;align-items:center;padding:3px 6px;border-radius:7px;background:rgba(0,0,0,0.22)"><span><b>${e.ico}${e.name}</b></span><span style="color:#e6d9bf">${inn ? inn.short : ""}</span></div>`;
+        }).join("")}
+      </div>`;
+    }
     const dWave = document.getElementById("deskWaveInfo");
     if (dWave) {
-      dWave.innerHTML = `
-        ${makeEnemyPortraitCards(st, curW)}
-        ${bentoPill2 ? `<div style="margin-top:4px">${bentoPill2}</div>` : ""}
-      `;
+      dWave.innerHTML = makeEnemyPortraitCards(st, curW);
     }
   }
 
@@ -984,19 +970,11 @@
     if (uBar && !uBar.classList.contains("hidden")) refreshScope(uBar);
     const dRight = document.getElementById("deskRightBody");
     if (dRight && isDesktopSolo()) refreshScope(dRight);
-
-    const dr = document.getElementById("buildDrawer");
-    if (dr && !dr.classList.contains("hidden")) {
-      dr.querySelectorAll("[data-bw]").forEach(btn => {
-        const ok = save.res.wood >= Number(btn.dataset.bw) && save.res.meat >= Number(btn.dataset.bm);
-        btn.classList.toggle("poor", !ok);
-        btn.classList.toggle("canAfford", ok);
-      });
-    }
   }
 
   function renderHudAndDocks(force) {
     const st = activeStage();
+    const totalW = D.TOTAL_WAVES || st.waves.length || 12;
     const ph = VIL.getDayPhase(save.daySec);
     const distinctElems = new Set(playerBoard.units.filter(u => !u.isSupport && D.heroes.find(x => x.id === u.heroId).elem !== "light").map(u => D.heroes.find(x => x.id === u.heroId).elem)).size;
     const readyDemonCnt = playerBoard.units.filter(u => !u.isSupport && !u.demon && (u.rage || 0) >= 100).length;
@@ -1004,8 +982,8 @@
     const cardCnt = (playerBoard.runCards || []).length;
     const drumPct = Math.floor(Math.min(100, playerBoard.drumCharge || 0));
     const hudSig = screen === "march"
-      ? `M|${st.id}|${save.faction}|${battleMode}|${playerBoard.wave}|${partnerBoard.wave}|${playerBoard.units.length}|${playerBoard.hp}|${partnerBoard.hp}|${Math.floor(playerBoard.gold)}|${playerBoard.running}|${!!playerBoard.paused}|${playerBoard.enemies.length + playerBoard.spawnLeft}|${save.autoWave}|${playerBoard.activeBentoElem}|${save.bentoPendingPct}|${distinctElems}|${readyDemonCnt}|${fCdCeil}|${cardCnt}|${drumPct}`
-      : `V|${ph.label}|${Math.floor(save.res.wood)}|${Math.floor(save.res.meat)}|${Math.floor(save.res.iron)}|${Math.floor(save.res.fur || 0)}|${Math.floor(save.res.snacks || 0)}|${save.buildings.length}|${(save.villageDecors || []).length}|${Math.ceil(save.villageOnsenBoost || 0)}|${save.buildings.reduce((s, b) => s + Math.floor(b.pending || 0), 0)}`;
+      ? `M|${st.id}|${save.faction}|${battleMode}|${playerBoard.wave}|${partnerBoard.wave}|${playerBoard.units.length}|${playerBoard.hp}|${partnerBoard.hp}|${Math.floor(playerBoard.gold)}|${playerBoard.running}|${!!playerBoard.paused}|${playerBoard.enemies.length + playerBoard.spawnLeft}|${save.autoWave}|${distinctElems}|${readyDemonCnt}|${fCdCeil}|${cardCnt}|${drumPct}`
+      : `V|${ph.label}|${Math.floor(save.res.wood)}|${Math.floor(save.res.meat)}|${Math.floor(save.res.iron)}|${save.buildings.map(b => b.lv).join(",")}|${save.buildings.reduce((s, b) => s + Math.floor(b.pending || 0), 0)}`;
 
     if (force || hudSig !== lastHudSig) {
       lastHudSig = hudSig;
@@ -1023,7 +1001,7 @@
       if (screen === "march") {
         topInfo.innerHTML = `
           <span class="battleStageTag">${st.shortName || st.name}</span>
-          <span class="statPill wave">W${playerBoard.wave}/20</span>
+          <span class="statPill wave">W${playerBoard.wave}/${totalW}</span>
           <span class="statPill">👥${playerBoard.units.length}/${maxDeployCap()}</span>
           <span class="statPill hp">❤️${playerBoard.hp}</span>
           <span class="statPill gold">💰${Math.floor(playerBoard.gold)}</span>
@@ -1036,15 +1014,14 @@
         const wBtn = document.getElementById("btnWaveStart");
         wBtn.classList.toggle("busy", playerBoard.running);
         wBtn.classList.toggle("canPulse", !playerBoard.running && playerBoard.units.length > 0);
-        document.getElementById("dwTopTxt").textContent = playerBoard.running ? `⚔️ 激戰 W${playerBoard.wave}` : `⚔️ 第 ${Math.min(20, playerBoard.wave + 1)} 波`;
+        document.getElementById("dwTopTxt").textContent = playerBoard.running ? `⚔️ 激戰 W${playerBoard.wave}` : `⚔️ 第 ${Math.min(totalW, playerBoard.wave + 1)} 波`;
         document.getElementById("dwSubTxt").textContent = playerBoard.running ? `剩 ${playerBoard.enemies.length + playerBoard.spawnLeft} 敵` : (playerBoard.units.length ? "開戰出怪" : "點高台招將");
         const hpCapTxt = (battleMode === "coop" && NET && NET.isOnline()) ? `${playerBoard.hp}/30` : `${playerBoard.hp}`;
         document.getElementById("playerBadgeStat").textContent = `W${playerBoard.wave} · ❤️${hpCapTxt} · ${playerBoard.units.length}將`;
         document.getElementById("partnerBadgeStat").textContent = `W${partnerBoard.wave} · ❤️${partnerBoard.hp} · ${partnerBoard.units.length}將`;
 
-        // v0.7.0：三國勢力主公技、王牌戰鼓擊鼓震陣、一鍵全軍魔化、軍師錦囊檢視
         const facId = save.faction || "shu";
-        const fSkill = (D.FACTION_SKILLS && D.FACTION_SKILLS[facId]) || { id: "shu", ico: "🍑", name: "桃園結義", cost: 35, cd: 45 };
+        const fSkill = (D.FACTION_SKILLS && D.FACTION_SKILLS[facId]) || { id: "shu", ico: "🍑", name: "桃園結義", cost: 30, cd: 40 };
         const cMods = CALC.getRunCardMods(playerBoard.runCards);
         const skCost = Math.max(10, fSkill.cost - (cMods.skillCostDisc || 0));
         const skTxt = fCdCeil > 0 ? `${fSkill.ico} ${fSkill.name} (${fCdCeil}s)` : `${fSkill.ico} ${fSkill.name} 💰${skCost}`;
@@ -1085,29 +1062,26 @@
         topInfo.innerHTML = `
           <button id="btnProsPlaque" class="vilPlaqueBtn" type="button" title="點擊查看繁榮度與戰鬥加成">
             <span class="vilPlaqueTitle">${pros.tier.name}</span>
-            <span class="vilPlaquePros">🏯 繁榮度 ${pros.score.toLocaleString()}</span>
+            <span class="vilPlaquePros">🏯 繁榮 ${pros.score} · ${maxDeployCap()}席</span>
           </button>
         `;
         if (vResRow) {
           vResRow.classList.remove("hidden");
           vResRow.innerHTML = `
             <div class="vResCard"><span class="vResIco">🪵</span><span class="vResTxt"><small>木材</small><b>${fmtK(save.res.wood)}</b></span></div>
-            <div class="vResCard"><span class="vResIco">🍖</span><span class="vResTxt"><small>生肉</small><b>${fmtK(save.res.meat)}</b></span></div>
-            <div class="vResCard"><span class="vResIco">🔩</span><span class="vResTxt"><small>鐵礦</small><b>${fmtK(save.res.iron)}</b></span></div>
-            <div class="vResCard"><span class="vResIco">🐾</span><span class="vResTxt"><small>獸皮</small><b>${fmtK(save.res.fur || 0)}</b></span></div>
-            <button id="btnSnackHelpPill" class="vResCard clickable" type="button" title="點擊查看骨頭取得管道"><span class="vResIco">🦴</span><span class="vResTxt"><small>骨頭</small><b>${fmtK(save.res.snacks || 0)}</b></span></button>
+            <div class="vResCard"><span class="vResIco">🍖</span><span class="vResTxt"><small>軍糧</small><b>${fmtK(save.res.meat)}</b></span></div>
+            <div class="vResCard"><span class="vResIco">🔩</span><span class="vResTxt"><small>精鐵</small><b>${fmtK(save.res.iron)}</b></span></div>
           `;
         }
         const phPill = document.getElementById("vilPhasePill");
         if (phPill) {
-          const ob = Math.ceil(save.villageOnsenBoost || 0);
-          phPill.classList.toggle("boost", ob > 0);
-          phPill.textContent = ob > 0 ? `♨️ 溫泉祭 1.5× (${ob}s)` : ph.label;
+          phPill.classList.remove("boost");
+          phPill.textContent = ph.label;
         }
         const claimBtn = document.getElementById("btnClaimAll");
         if (claimBtn) {
           const pendTot = save.buildings.reduce((s, b) => s + Math.floor(b.pending || 0), 0);
-          claimBtn.textContent = pendTot > 0 ? `🧺 收菜 (+${pendTot})` : "🧺 收菜";
+          claimBtn.textContent = pendTot > 0 ? `🧺 收成 (+${pendTot})` : "🧺 收成";
           claimBtn.classList.toggle("amber", pendTot > 0);
         }
       }
@@ -1131,7 +1105,7 @@
           const cd = (D.TACTICAL_CARDS || []).find(x => x.id === cid);
           return cd ? `<span class="bondChip tiger" title="${cd.desc}">${cd.ico}${cd.name}</span>` : "";
         }).filter(Boolean);
-        dBond.innerHTML = [...chips, ...cardChips].join("") || `<span class="bondHint">湊三國群體羈絆、搶佔【🥁戰鼓祭壇】，W5/W10/W15 抽錦囊！</span>`;
+        dBond.innerHTML = [...chips, ...cardChips].join("") || `<span class="bondHint">湊三國群體羈絆、搶佔【🥁戰鼓祭壇】，W4/W8 抽錦囊！</span>`;
       }
     }
 
@@ -1316,7 +1290,7 @@
     const cards = (playerBoard.runCards || []).map(cid => (D.TACTICAL_CARDS || []).find(x => x.id === cid)).filter(Boolean);
     const html = cards.length
       ? `<div class="tactCardGrid">${cards.map(c => `<div class="tactCardBtn rar-${c.rar || "common"}"><div class="tactCardHead"><span>${c.ico}</span><span>${c.name}</span></div><div class="tactCardDesc">${c.desc}</div></div>`).join("")}</div>`
-      : `<div class="cardPanel">本局尚未抽取軍師錦囊（通關第 5、10、15 波可三選一）。</div>`;
+      : `<div class="cardPanel">本局尚未抽取軍師錦囊（通關第 4、8 波可三選一）。</div>`;
     UI.openModal(`📜 本局已啟用軍師錦囊 (${cards.length})`, html);
   }
 
@@ -1689,7 +1663,8 @@
       renderHudAndDocks(true);
       return;
     }
-    if (playerBoard.running || playerBoard.wave >= 20) return;
+    const totalW = D.TOTAL_WAVES || st.waves.length || 12;
+    if (playerBoard.running || playerBoard.wave >= totalW) return;
     playerBoard.wave++;
     const wDef = st.waves[playerBoard.wave - 1];
     playerBoard.curWaveDef = wDef;
@@ -1699,32 +1674,17 @@
     playerBoard.running = true;
     playerBoard.autoNextTimer = 0;
 
-    // v0.7.0~v0.8.0：開波戰鼓聲 ＋ W15/W20 無縫淡接魔王決戰配樂 ＋ W20 魔王駕臨緋紅捲軸！
-    if (playerBoard.wave === 20 || wDef.isBoss) {
+    // 開波戰鼓聲 ＋ W8/W12 無縫淡接魔王決戰配樂 ＋ W12 魔王駕臨緋紅捲軸！
+    if (playerBoard.wave >= totalW || wDef.isBoss) {
       AUD.playBgm("boss");
       AUD.playSfx("boss_gong");
       triggerShake(playerBoard, 8, 0.45);
       showCutinBanner(`👹 魔王駕臨・${st.bossName || "章節大王"}`, st.bossSkill ? `⚠️ 提防絕技【${st.bossSkill.ico}${st.bossSkill.name}】` : "最終決戰波！全力守住犬村！", st.bossImg || "assets/enemies/enemy_boss_bull.png", "boss");
-    } else if (playerBoard.wave === 15) {
+    } else if (playerBoard.wave === 8) {
       AUD.playBgm("boss");
       AUD.playSfx("wave_drum");
     } else {
       AUD.playSfx("wave_drum");
-    }
-
-    // 若玩家在烤坊預訂了動態剋屬便當，第 5 波起或一旦漏怪自動由 🛵柴犬外送員飆車送達！
-    if (save.bentoPendingPct > 0 && !playerBoard.bentoDelivered && (playerBoard.wave >= 4 || playerBoard.hp < 20)) {
-      playerBoard.bentoDelivered = true;
-      const weakEl = detectWeakestElement(playerBoard);
-      const pct = save.bentoPendingPct;
-      dispatchDeliveryShiba(playerBoard, st, `🍱剋${D.ELEMENTS[weakEl].ico}`, () => {
-        playerBoard.activeBentoElem = weakEl;
-        playerBoard.activeBentoPct = pct;
-        save.bentoPendingPct = 0; persist();
-        AUD.playSfx("coin");
-        UI.toast(`🛵 柴犬外送抵達！偵測你最怕【${D.ELEMENTS[weakEl].ico}${D.ELEMENTS[weakEl].name}】，送上剋制便當 +${Math.round(pct * 100)}% 傷！`);
-        renderHudAndDocks(true);
-      });
     }
 
     if (battleMode !== "solo") {
@@ -1741,19 +1701,18 @@
         aiExpandPartnerBoard(st);
       }
     }
-    // 關鍵修正：不再呼叫 closePopover()，讓玩家開著招將面板等收錢時絕不會被下一波關掉！
     renderHudAndDocks(true);
   }
 
   function aiExpandPartnerBoard(st) {
     const pathSet = new Set(st.path.map(([c, r]) => `${c},${r}`));
     const pool = ["guanyu", "zhaoyun", "zhouyu", "machao", "zhuge", "huangzhong", "liubei"];
-    while (partnerBoard.gold >= 60 && partnerBoard.units.length < 10) {
+    while (partnerBoard.gold >= 60 && partnerBoard.units.length < 6) {
       const hid = pool[partnerBoard.units.length % pool.length];
       const h = D.heroes.find(x => x.id === hid);
       if (!h || partnerBoard.gold < h.cost) break;
       let chosen = null;
-      for (let r = 1; r < st.rows - 1 && !chosen; r++) for (let c = 1; c < st.cols - 1 && !chosen; c++) {
+      for (let r = 1; r < st.rows - 1 && !chosen; r++) for (let c = 0; c < st.cols && !chosen; c++) {
         if (!pathSet.has(`${c},${r}`) && !isDrumTile(partnerBoard, c, r) && !partnerBoard.units.some(u => u.c === c && u.r === r)) chosen = { c, r };
       }
       if (!chosen) break;
@@ -1768,8 +1727,8 @@
     const h = D.heroes.find(x => x.id === u.heroId);
     const st = getHeroFullStats(u.heroId, u.lv);
     const rMods = CALC.getRunCardMods(board.runCards);
-    const drillBonus = (getLifeSkillInfo("drill").lv - 1) * 2;
-    // v0.8.0 修復犬兵出兵位置：所有犬兵（後勤與戰鬥犬兵）皆從犬村大門／武將身旁出發，逆向迎擊往敵門推進！
+    const brkB = save.buildings.find(b => b.id === "barracks");
+    const brkBonus = brkB ? ((brkB.lv || 1) - 1) * 3 : 0;
     let startIdx = stage.path.length - 1;
     if (!u.isSupport) {
       let bestI = stage.path.length - 2, bestD = 999;
@@ -1782,7 +1741,7 @@
     }
     u.soldier = {
       active: true, kind: h.soldier, pathIdx: startIdx,
-      life: u.isSupport ? 999 : (14 + st.solLife + drillBonus + (rMods.solLifeAdd || 0)),
+      life: u.isSupport ? 999 : (14 + st.solLife + brkBonus + (rMods.solLifeAdd || 0)),
       returning: false, blockId: null, blockIds: [], actCd: 0.35, actAnim: 0
     };
   }
@@ -1800,12 +1759,13 @@
     const rModsEarly = isPlayer ? CALC.getRunCardMods(board.runCards) : CALC.getRunCardMods([]);
     if (isPlayer && board.running && (board.drumTiles || []).length && (board.drumCharge || 0) < 100) {
       const hasDrummer = board.units.some(u => isDrumTile(board, u.c, u.r));
-      const rate = 6.2 * (hasDrummer ? 1.25 : 1.0) * (1 + (rModsEarly.drumChargeMul || 0));
+      const rate = 6.8 * (hasDrummer ? 1.25 : 1.0) * (1 + (rModsEarly.drumChargeMul || 0));
       board.drumCharge = Math.min(100, (board.drumCharge || 0) + rate * dt);
     }
 
+    const totalW = D.TOTAL_WAVES || (stage && stage.waves ? stage.waves.length : 12);
     const isCoopGuest = battleMode === "coop" && NET && NET.isOnline() && !NET.getState().isHost;
-    if (isPlayer && !isCoopGuest && !board.running && !board.pendingCardPick && save.autoWave && board.wave > 0 && board.wave < 20 && board.hp > 0) {
+    if (isPlayer && !isCoopGuest && !board.running && !board.pendingCardPick && save.autoWave && board.wave > 0 && board.wave < totalW && board.hp > 0) {
       board.autoNextTimer += dt;
       if (board.autoNextTimer >= 1.8) { launchNextWave(false); return; }
     }
@@ -2152,21 +2112,24 @@
             // 對空職業【鷹眼標記】：普攻標記目標 3.5 秒 +20% 易傷
             if (h.role === "對空") e.hawkVulnT = Math.max(e.hawkVulnT || 0, 3.5);
 
-            // 🪨 岩元素固有【震甲破防】：3s 削弱 12%(+天賦) 雙防（法師強化 +50%）
+            // v1.0.0 純正面五大元素固有強化（搭配五行真訣錦囊 elemInnMul 增幅！）
+            const elemInnMul = 1 + (rMods.elemStrongAdd || 0) + (st.elemBonus || 0) * 0.45;
+
+            // 🪨 岩元素固有【震甲碎盾】：3s 削弱 16%(+天賦) 雙防（全隊共享），打藍盾再 +25%！
             if (h.elem === "earth") {
               e.rockShredT = Math.max(e.rockShredT || 0, 3.0 * mageBoost);
-              e.rockShredVal = Math.max(e.rockShredVal || 0, Math.min(0.45, (0.12 + (st.rockShredAdd || 0)) * (mageBoost > 1 ? 1.50 : 1.0)));
+              e.rockShredVal = Math.max(e.rockShredVal || 0, Math.min(0.48, (0.16 + (st.rockShredAdd || 0)) * (mageBoost > 1 ? 1.50 : 1.0)));
             }
-            // ❄️ 冰元素固有【寒霜碎冰】：2.5s -18% 緩速，疊滿 4 層（天賦降為 3 層）觸發【碎冰爆裂】真傷！
+            // ❄️ 冰元素固有【寒霜碎冰】：2.5s -22% 緩速，疊滿 4 層（天賦降為 3 層）觸發【碎冰爆裂】真傷！
             if (h.elem === "ice") {
               e.slowT = Math.max(e.slowT || 0, 2.5 * mageBoost);
-              e.slowVal = Math.max(e.slowVal || 0, Math.min(0.36, 0.18 * (mageBoost > 1 ? 1.30 : 1.0)));
+              e.slowVal = Math.max(e.slowVal || 0, Math.min(0.40, 0.22 * (mageBoost > 1 ? 1.30 : 1.0)));
               e.frostT = 4.2 * mageBoost;
               e.frostStacks = (e.frostStacks || 0) + 1;
               const frostNeed = (st.frostNeed3 > 0) ? 3 : 4;
               if (e.frostStacks >= frostNeed) {
                 e.frostStacks = 0;
-                const shBurst = Math.max(20, Math.round(raw * 1.18 * (mageBoost > 1 ? 1.30 : 1.0)));
+                const shBurst = Math.max(20, Math.round(raw * 1.24 * (mageBoost > 1 ? 1.30 : 1.0) * elemInnMul));
                 e.hp -= shBurst; e.hitFlash = 0.18; e.lastHitHeroId = u.heroId;
                 if (st.frostFreeze > 0) {
                   e.stun = Math.max(e.stun || 0, 1.1);
@@ -2179,25 +2142,25 @@
                 board.fxTexts.push({ cx: ec, cy: er, ox: 0, oy: -26, text: `❄️${st.frostFreeze ? "冰封" : "碎冰"}-${shBurst}!`, color: "#7cf4ff", big: true, isCrit: false, life: 1.15 });
               }
             }
-            // 🔥 火元素固有【灼燒餘燼】：3s 可疊 3(+天賦) 層灼燒 DoT；天賦解鎖敵亡火爆！
+            // 🔥 火元素固有【灼燒餘燼】：3.2s 可疊 3(+天賦) 層灼燒 DoT；天賦解鎖敵亡火爆！
             if (h.elem === "fire") {
               const burnCap = 3 + (st.burnCapAdd || 0);
               e.burnStacks = Math.min(burnCap, (e.burnStacks || 0) + 1);
               e.burnT = Math.max(e.burnT || 0, 3.2 * mageBoost);
-              const burnPerSec = Math.max(15, raw * 0.11 * e.burnStacks * (mageBoost > 1 ? 1.45 : 1.0));
+              const burnPerSec = Math.max(18, raw * 0.13 * e.burnStacks * (mageBoost > 1 ? 1.45 : 1.0) * elemInnMul);
               e.burnDps = Math.max(e.burnDps || 0, burnPerSec);
               e.burnSrc = u.heroId;
               if (st.burnExplode > 0) e.burnExplode = true;
             }
-            // ⚡ 雷元素固有【連鎖感電】：28% 機率彈跳電擊周圍 1(+天賦) 敵 ＋ 回 +2 魔氣
-            if (h.elem === "thunder" && Math.random() < (mageBoost > 1 ? 0.42 : 0.28)) {
+            // ⚡ 雷元素固有【連鎖感電】：30% 機率彈跳電擊周圍 1(+天賦) 敵（50% 傷）＋ 回 +2 魔氣
+            if (h.elem === "thunder" && Math.random() < (mageBoost > 1 ? 0.44 : 0.30)) {
               if (!u.demon) u.rage = Math.min(100, (u.rage || 0) + 2);
               const chainMax = 1 + (st.chainAdd || 0);
               const chainTgts = board.enemies.filter(oe => oe !== e && oe.hp > 0 && Math.abs(oe.pathIdx - e.pathIdx) <= 2.6).slice(0, chainMax);
               let prevC = ec, prevR = er;
               for (const chainTgt of chainTgts) {
                 const [cc2, cr2] = stage.path[Math.min(stage.path.length - 1, Math.floor(chainTgt.pathIdx))];
-                const chainDmg = Math.max(1, Math.round(raw * (mageBoost > 1 ? 0.65 : 0.48)));
+                const chainDmg = Math.max(1, Math.round(raw * (mageBoost > 1 ? 0.68 : 0.50) * elemInnMul));
                 if (chainTgt.shield > 0) {
                   const chShMul = h.role === "碎盾" ? 1.8 : 0.20;
                   chainTgt.shield = Math.max(0, chainTgt.shield - Math.max(1, Math.round(chainDmg * chShMul)));
@@ -2230,8 +2193,9 @@
             }
 
             if (e.shield > 0) {
-              // v0.8.0 鮮明碎盾分化：碎盾角色 3.8×，鬼神客卿 0.45×，其餘非碎盾角色僅 0.15×（明顯刮痧提示 🛡️需碎盾！）
-              const sMul = (h.role === "碎盾" ? 3.80 : (h.isBossHero ? 0.45 : 0.15)) * (1 + st.shieldBonus + (rMods.shieldMulAdd || 0));
+              // 鮮明碎盾分化：碎盾角色 3.8×，鬼神客卿 0.45×，其餘非碎盾角色 0.15×（岩元素額外 +25% 破盾！）
+              const earthShMul = h.elem === "earth" ? 1.25 : 1.0;
+              const sMul = (h.role === "碎盾" ? 3.80 : (h.isBossHero ? 0.45 : 0.15)) * earthShMul * (1 + st.shieldBonus + (rMods.shieldMulAdd || 0));
               const sDmg = Math.max(1, Math.round(raw * sMul));
               e.shield = Math.max(0, e.shield - sDmg);
               e.shieldHit = 1.0;
@@ -2532,9 +2496,10 @@
       if (!blocked) e.pathIdx += e.speed * spdMul * dt;
       if (e.hp <= 0) {
         const bondGoldBonus = (board.activeBonds || []).reduce((acc, b) => Math.max(acc, b.goldBonus || 0), 0);
-        const teaGoldBonus = isPlayer ? Math.min(0.12, save.buildings.filter(b => b.id === "teahouse").length * 0.04) : 0;
+        const mktB = isPlayer ? save.buildings.find(b => b.id === "market") : null;
+        const mktGoldBonus = mktB ? ((mktB.lv || 1) >= 3 ? 0.12 : ((mktB.lv || 1) >= 2 ? 0.06 : 0)) : 0;
         const diffGoldMul = isPlayer ? (activeDifficulty().goldMul || 1.0) : 1.0;
-        const jgBonus = (1 + bondGoldBonus + teaGoldBonus + (rMods.goldKillMul || 0)) * diffGoldMul;
+        const jgBonus = (1 + bondGoldBonus + mktGoldBonus + (rMods.goldKillMul || 0)) * diffGoldMul;
         let killGold = Math.round((e.goldVal || 3) * jgBonus);
         const [kc, kr] = stage.path[Math.min(stage.path.length - 1, Math.floor(e.pathIdx))];
         // 🔥 灼燒屍爆天賦（龐統/周瑜/陸遜/夏侯惇/魏延/呂布）：敵亡引爆 20% 血量真傷！
@@ -2611,31 +2576,29 @@
     for (let i = board.vfx.length - 1; i >= 0; i--) { board.vfx[i].life -= dt; if (board.vfx[i].life <= 0) board.vfx.splice(i, 1); }
     for (let i = board.fxTexts.length - 1; i >= 0; i--) { board.fxTexts[i].oy -= 14 * dt; board.fxTexts[i].life -= dt; if (board.fxTexts[i].life <= 0) board.fxTexts.splice(i, 1); }
 
-    // 戰敗結算（v0.5.1 修正 W19 自殺刷軍功漏洞：戰敗軍功封頂 10 枚且不吃難度倍率，通關永大於戰敗！）
+    // 戰敗結算（保留已通關里程碑的木／軍糧／精鐵戰利品！）
     if (isPlayer && board.running && board.hp <= 0) {
       board.running = false;
       AUD.playSfx("defeat");
       AUD.playBgm("battle");
-      const medalsGot = board.wave >= 3 ? Math.min(10, Math.floor(board.wave * 0.45)) : 0;
-      if (medalsGot > 0) save.res.medals += medalsGot;
       persist();
       const leakElemId = board.lastLeakElem || (board.curWaveDef && board.curWaveDef.elem) || "earth";
       if (NET && NET.isOnline()) NET.send({ type: (battleMode === "coop" ? "coop_defeat" : "defeat") });
-      openDefeatResultModal(stage, board.wave, medalsGot, leakElemId, board.runLoot, buildMvpRankingHtml(board));
+      openDefeatResultModal(stage, board.wave, 0, leakElemId, board.runLoot, buildMvpRankingHtml(board));
       renderHudAndDocks(true);
       return;
     }
 
-    // 波次守住 ＋ 里程碑掉落「神兵製作圖」＋ W5/W10/W15 軍師三選一錦囊 ＋ 第 20 波凱旋結算！
+    // 波次守住 ＋ W4/W8/W12 三大資源里程碑 ＋ W4/W8 軍師三選一錦囊 ＋ 第 12 波凱旋結算！
     if (board.running && board.spawnLeft === 0 && board.enemies.length === 0) {
       board.running = false;
       if (isPlayer) {
         const diffNow = activeDifficulty();
         const diffResMul = diffNow.resMul || 1.0;
         const diffGoldMul = diffNow.goldMul || 1.0;
-        const prosTier = computeVillageProsperity().tier;
-        if (board.wave < 20) {
-          board.gold += Math.round((18 + board.wave * 1.5) * diffGoldMul);
+        if (board.wave < totalW) {
+          // v1.0.0 12 波精算波次軍餉：W1(+41) → W11(+91)，搭配殺敵與開局 240g 總金流約 1,720💰
+          board.gold += Math.round((36 + board.wave * 5) * diffGoldMul);
           if (rMods.waveInterest > 0) {
             const interest = Math.min(35, Math.floor(board.gold * rMods.waveInterest));
             if (interest > 0) {
@@ -2643,7 +2606,7 @@
               UI.toast(`💰 富國強兵利息 +${interest} 銅錢！`, 2000);
             }
           }
-          if (rMods.regenEvery5 > 0 && board.wave % 5 === 0) {
+          if (rMods.regenEvery5 > 0 && board.wave % 4 === 0) {
             const maxHpNow = (battleMode === "coop" && NET && NET.isOnline()) ? 30 : (board.maxHp || 20);
             if (board.hp < maxHpNow) {
               board.hp = Math.min(maxHpNow, board.hp + rMods.regenEvery5);
@@ -2655,70 +2618,35 @@
         if (stage.rewards && stage.rewards[msKey] && !board.claimedMilestones[msKey]) {
           board.claimedMilestones[msKey] = true;
           const rw = stage.rewards[msKey];
-          const gotW = Math.round(rw.wood * diffResMul);
-          const gotM = Math.round(rw.meat * diffResMul);
-          const gotI = Math.round(rw.iron * diffResMul);
+          const gotW = Math.round((rw.wood || 0) * diffResMul);
+          const gotM = Math.round((rw.meat || 0) * diffResMul);
+          const gotI = Math.round((rw.iron || 0) * diffResMul);
           save.res.wood += gotW; save.res.meat += gotM; save.res.iron += gotI;
-          save.res.snacks = (save.res.snacks || 0) + (board.wave >= 15 ? 2 : 1);
           board.runLoot.wood += gotW; board.runLoot.meat += gotM; board.runLoot.iron += gotI;
-
-          const pool = (rw.bpPool || []).filter(id => !save.blueprints.includes(id));
-          let bpMsg = "";
-          if (pool.length) {
-            const baseChance = board.wave >= 20 ? 0.45 : (board.wave >= 15 ? 0.30 : 0.22);
-            const chance = Math.min(0.88, baseChance * (1 / Math.max(0.40, diffNow.dropMul || 1)) + (prosTier.bpBonus || 0));
-            const hitPity = (save.bpPity || 0) >= 4;
-            if (hitPity || Math.random() < chance) {
-              save.bpPity = 0;
-              const droppedId = pool[Math.floor(Math.random() * pool.length)];
-              save.blueprints.push(droppedId);
-              const tpl = D.EQUIP_TEMPLATES.find(t => t.id === droppedId);
-              if (tpl) {
-                board.runLoot.blueprints.push(`${tpl.ico}${tpl.name}`);
-                bpMsg = ` ＋ 📜${hitPity ? "保底" : ""}解鎖製作圖【${tpl.ico}${tpl.name}】`;
-              }
-            } else {
-              save.bpPity = (save.bpPity || 0) + 1;
-            }
-          }
           persist();
-          if (board.wave < 20) {
-            dispatchDeliveryShiba(board, stage, bpMsg ? "📜送製作圖!" : "🎁送戰利品!", () => {
-              UI.toast(`🛵 第 ${board.wave} 波補給送達！🪵+${gotW} 🍖+${gotM} 🔩+${gotI}${bpMsg}`);
+          if (board.wave < totalW) {
+            dispatchDeliveryShiba(board, stage, "🎁送軍資!", () => {
+              UI.toast(`🛵 第 ${board.wave} 波補給送達！🪵+${gotW} 🍖+${gotM} 🔩+${gotI}`);
             });
           }
-          pushLog(`🎁 出征【${stage.name}】W${board.wave}：🪵${gotW} 🍖${gotM} 🔩${gotI}${bpMsg}`);
+          pushLog(`🎁 出征【${stage.name}】W${board.wave}：🪵+${gotW} 🍖+${gotM} 🔩+${gotI}`);
         }
-        // 單人模式第 5 / 10 / 15 波通關彈出「軍師錦囊三選一」
+        // 單人模式第 4 / 8 波通關彈出「軍師錦囊三選一」
         board.claimedCards = board.claimedCards || {};
-        if (battleMode === "solo" && (board.wave === 5 || board.wave === 10 || board.wave === 15) && !board.claimedCards[msKey]) {
+        if (battleMode === "solo" && (board.wave === 4 || board.wave === 8) && !board.claimedCards[msKey]) {
           board.claimedCards[msKey] = true;
           openTacticalCardModal(board.wave);
         }
-        if (board.wave >= 20) {
+        if (board.wave >= totalW) {
           save.clearedStages[stage.id] = true;
-          // v0.5.1：通關正式發放高額凱旋軍功章（14 × 難度倍率），並推進無盡裂隙層數！
-          const vicMedals = Math.round(14 * diffResMul) + (stage.isRift ? Math.min(20, (stage.riftTier || 1) * 2) : 0);
-          save.res.medals = (save.res.medals || 0) + vicMedals;
-          board.runLoot.medals = (board.runLoot.medals || 0) + vicMedals;
-
-          let gotCores = diffNow.mythicCore || 0;
-          if (stage.isRift) {
-            if ((stage.riftTier || 1) >= (save.riftTier || 1)) {
-              save.riftTier = Math.min(99, (stage.riftTier || 1) + 1);
-              riftPickTier = save.riftTier;
-            }
-            if ((stage.riftTier || 1) % 3 === 0) gotCores += 1;
-          }
-          if (gotCores > 0) {
-            save.res.mythicCores = (save.res.mythicCores || 0) + gotCores;
-            board.runLoot.mythicCores = (board.runLoot.mythicCores || 0) + gotCores;
+          if (stage.isRift && (stage.riftTier || 1) >= (save.riftTier || 1)) {
+            save.riftTier = Math.min(99, (stage.riftTier || 1) + 1);
+            riftPickTier = save.riftTier;
           }
           if (battleMode !== "solo" && NET && NET.isOnline()) {
             const totD = board.units.reduce((s, x) => s + (x.dmgDealt || 0), 0);
             NET.send({ type: "victory", hpLeft: board.hp, totalDmg: Math.round(totD) });
           }
-          addLifeXp("drill", 40); addLifeXp("govern", 35);
           for (const u of board.units) if (u.demon) { const dog = save.dogsVillage.find(d => d.heroId === u.heroId); if (dog) dog.demonAfterglow = 45; }
           AUD.playSfx("victory");
           AUD.playBgm("battle");
@@ -2729,7 +2657,7 @@
           const totDmg = Math.max(1, board.units.reduce((s, x) => s + (x.dmgDealt || 0), 0));
           const mvpInfo = mvpHero ? { name: mvpHero.fullName, img: mvpHero.imgBattle, pct: Math.round(((mvpU && mvpU.dmgDealt) || 0) * 100 / totDmg) } : null;
           const mvpChartHtml = buildMvpRankingHtml(board);
-          const snapLoot = { wood: board.runLoot.wood, meat: board.runLoot.meat, iron: board.runLoot.iron, medals: board.runLoot.medals || 0, mythicCores: board.runLoot.mythicCores || 0, maxHp: snapMaxHp, blueprints: [...board.runLoot.blueprints], mvp: mvpInfo, mvpChartHtml };
+          const snapLoot = { wood: board.runLoot.wood, meat: board.runLoot.meat, iron: board.runLoot.iron, maxHp: snapMaxHp, mvp: mvpInfo, mvpChartHtml };
           playerBoard = createSoloBattleBoard(activeStage()); clearSelection(); persist();
           openVictoryResultModal(stage, snapHp, snapLoot);
         }
@@ -2739,7 +2667,7 @@
   }
 
 
-  // ==================== 🏆 勝利／戰敗 16:9 圖片結算畫面（免戰後劇情） ====================
+  // ==================== 🏆 勝利／戰敗 16:9 圖片結算畫面 ====================
   function openVictoryResultModal(stage, hpLeft, loot) {
     const maxHp = (battleMode === "coop" && NET && NET.isOnline()) ? 30 : ((loot && loot.maxHp) || 20);
     const hpRatio = hpLeft / maxHp;
@@ -2747,11 +2675,6 @@
     const grade = hpRatio >= 0.90 ? "甲" : (hpRatio >= 0.60 ? "乙" : "丙");
     const mvp = (loot && loot.mvp) || { name: "灰貴賓・關羽", img: "assets/heroes/battle/shu/guanyu.png", pct: 42 };
     const curDiff = activeDifficulty();
-    const medalChip = (loot && loot.medals > 0) ? `<span class="lootChip bp" style="border-color:#ffe084;color:#ffe699">🎖️ 軍功章 +${loot.medals}</span>` : "";
-    const coreChip = (loot && loot.mythicCores > 0) ? `<span class="lootChip bp" style="border-color:#ff9d3b;color:#ffd066">🔥 神話火種 +${loot.mythicCores}</span>` : "";
-    const bpChips = (loot && loot.blueprints && loot.blueprints.length)
-      ? loot.blueprints.map(name => `<span class="lootChip bp">📜 ${name}</span>`).join("")
-      : `<span class="lootChip">📜 保底累積 ${save.bpPity || 0}/5</span>`;
     UI.openModal("🏆 出征凱旋・大字戰報", `
       <div class="resultBannerBox">
         <img src="assets/story/result_victory.jpg" alt="凱旋結算" onerror="this.style.display='none'">
@@ -2774,9 +2697,8 @@
         <div class="resultLootBig">
           <div style="font-size:13px;color:#cfc2aa;font-weight:800">犬村防禦剩餘 ❤️ ${hpLeft}/${maxHp}</div>
           <div class="lootBigLine">🪵 木材 +${(loot && loot.wood) || 0}</div>
-          <div class="lootBigLine">🍖 生肉 +${(loot && loot.meat) || 0}</div>
-          <div class="lootBigLine">🔩 鐵礦 +${(loot && loot.iron) || 0}</div>
-          <div class="resultLootRow" style="margin-top:2px">${medalChip}${coreChip}${bpChips}</div>
+          <div class="lootBigLine">🍖 軍糧 +${(loot && loot.meat) || 0}</div>
+          <div class="lootBigLine">🔩 精鐵 +${(loot && loot.iron) || 0}</div>
         </div>
       </div>
       ${(loot && loot.mvpChartHtml) ? `<div class="cardPanel"><b>📊 本場武將貢獻排行 (Top MVP)</b><div style="margin-top:6px">${loot.mvpChartHtml}</div></div>` : ""}
@@ -2784,7 +2706,7 @@
         ${stage.isRift
           ? `<button id="btnVicNextRift" class="mBtn purple" style="flex:1.2" type="button">🌀 挑戰下一層 T${save.riftTier}</button>`
           : (save.stageIdx + 1 < D.stages.length ? `<button id="btnVicNext" class="mBtn jade" style="flex:1.2" type="button">➡️ 進軍下一關</button>` : "")}
-        <button id="btnVicVillage" class="mBtn amber" style="flex:1" type="button">🏡 回犬村</button>
+        <button id="btnVicVillage" class="mBtn amber" style="flex:1" type="button">🏡 回犬村強化</button>
         <button id="btnVicReplay" class="mBtn" style="flex:0.9" type="button">🔄 再戰</button>
       </div>
     `, (b) => {
@@ -2799,39 +2721,33 @@
         save.stageIdx = Math.min(D.stages.length - 1, save.stageIdx + 1);
         playerBoard = createSoloBattleBoard(activeStage()); clearSelection(); persist(); UI.closeModal(); enterView("march", "solo", true);
       });
-      UI.onTap(b.querySelector("#btnVicVillage"), () => { UI.closeModal(); enterView("village"); EVT.maybeTriggerPostBattleEvent(eventCtx(), 20); });
+      UI.onTap(b.querySelector("#btnVicVillage"), () => { UI.closeModal(); enterView("village"); });
       UI.onTap(b.querySelector("#btnVicReplay"), () => { playerBoard = createSoloBattleBoard(activeStage()); clearSelection(); UI.closeModal(); renderHudAndDocks(true); });
     });
   }
 
-  function openDefeatResultModal(stage, waveReached, medalsGot, leakElemId, loot, mvpChartHtml) {
-    const leakEl = D.ELEMENTS[leakElemId] || D.ELEMENTS.earth;
-    const counterEl = Object.values(D.ELEMENTS).find(x => x.beats === leakEl.id) || D.ELEMENTS.fire;
-    const bpChips = (loot && loot.blueprints && loot.blueprints.length)
-      ? loot.blueprints.map(name => `<span class="lootChip bp">📜 ${name}</span>`).join("")
-      : "";
+  function openDefeatResultModal(stage, waveReached, _unused, _leakElemId, loot, mvpChartHtml) {
+    const totalW = D.TOTAL_WAVES || (stage && stage.waves ? stage.waves.length : 12);
     UI.openModal("😭 犬村遭攻破・結算與戰術診斷", `
       <div class="resultBannerBox defeat">
         <img src="assets/story/result_defeat.jpg" alt="戰敗結算" onerror="this.style.display='none'">
         <div class="resultBannerGrad"></div>
         <div class="resultBannerOverlay">
-          <div class="resultBannerTitle">😭 犬村失守・止步第 ${waveReached}/20 波</div>
-          <div class="resultStars" style="font-size:13px;color:#ffe084">🛵 柴犬外送慰問</div>
+          <div class="resultBannerTitle">😭 犬村失守・止步第 ${waveReached}/${totalW} 波</div>
+          <div class="resultStars" style="font-size:13px;color:#ffe084">🛵 軍資已安全帶回犬村</div>
         </div>
       </div>
       <div class="cardPanel">
-        <b>🎁 已安全帶回的里程碑物資與軍功</b>
+        <b>🎁 本場帶回資源</b>
         <div class="resultLootRow">
-          <span class="lootChip">🎖️ 軍功章 +${medalsGot}</span>
-          <span class="lootChip">🪵 +${(loot && loot.wood) || 0}</span>
-          <span class="lootChip">🍖 +${(loot && loot.meat) || 0}</span>
-          <span class="lootChip">🔩 +${(loot && loot.iron) || 0}</span>
-          ${bpChips}
+          <span class="lootChip">🪵 木材 +${(loot && loot.wood) || 0}</span>
+          <span class="lootChip">🍖 軍糧 +${(loot && loot.meat) || 0}</span>
+          <span class="lootChip">🔩 精鐵 +${(loot && loot.iron) || 0}</span>
         </div>
       </div>
       <div class="cardPanel" style="border-color:#7be8ff">
         <b>🧠 戰術診斷：</b><br>
-        本場主要被 <b>${leakEl.ico}${leakEl.name}屬性</b> 敵軍突破！建議將王牌主將站上 <b>🥁戰鼓祭壇</b>（+35%攻/+45%速/+50%魔氣）、多派 <b>${counterEl.ico}${counterEl.name}屬性</b> 剋制，關鍵時刻敲響 <b>🥁擊鼓震陣</b>，或去犬王烤肉坊預訂「🛵動態剋屬便當」！
+        建議把主力輸出站上 <b>🥁3D 戰鼓祭壇</b>（+35%攻/+45%速/+50%魔氣），遇藍盾配<b>💎碎盾手</b>、遇飛鴉配<b>🦅對空射手</b>，並優先升等主力到 Lv.3～5、回犬村【演武炊場／神兵閣】強化專屬神兵！
       </div>
       ${mvpChartHtml ? `<div class="cardPanel"><b>📊 本場武將輸出統計</b><div style="margin-top:6px">${mvpChartHtml}</div></div>` : ""}
       <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -2840,7 +2756,7 @@
       </div>
     `, (b) => {
       UI.onTap(b.querySelector("#btnDefRetry"), () => { playerBoard = createSoloBattleBoard(activeStage()); clearSelection(); UI.closeModal(); renderHudAndDocks(true); });
-      UI.onTap(b.querySelector("#btnDefVillage"), () => { playerBoard = createSoloBattleBoard(activeStage()); clearSelection(); UI.closeModal(); enterView("village"); EVT.maybeTriggerPostBattleEvent(eventCtx(), waveReached); });
+      UI.onTap(b.querySelector("#btnDefVillage"), () => { playerBoard = createSoloBattleBoard(activeStage()); clearSelection(); UI.closeModal(); enterView("village"); });
     });
   }
 
@@ -2854,88 +2770,63 @@
 
   function openBuildingModalByObj(b) {
     if (!b) return;
-    if (b.id === "forge") openForgeModal(b, "bag");
+    if (b.id === "forge") openForgeModal(b);
     else if (b.id === "academy") openHeroCultivateModal(b);
     else if (b.id === "hall") openHallModal(b);
-    else if (b.id === "bbq") openBbqModal(b);
     else if (b.id === "barracks") openBarracksModal(b);
-    else if (b.id === "kennel") openKennelModal(b);
     else openCivicBuildingModal(b);
   }
 
   function openBuildingDirectoryModal() {
-    const builtById = {};
-    for (const b of save.buildings) {
-      if (!builtById[b.id]) builtById[b.id] = [];
-      builtById[b.id].push(b);
-    }
-    const builtCoreCnt = D.buildings.filter(d => d.cat === "core" && builtById[d.id]).length;
+    const maxBLv = D.MAX_BUILDING_LV || 3;
     const html = `
       <div class="cardPanel">
-        <b>🗺️ 犬村建築總覽（已興建 ${save.buildings.length} 棟｜核心建築 ${builtCoreCnt}/6）</b><br>
-        <small class="txtMuted">每棟建築皆解鎖獨立功能！點「開啟」立即進入並將視角對準該建築；未蓋的建築可直接點擊興建！</small>
+        <b>🗺️ 3D 犬山寨・5 大核心據點總覽（全數開局就位｜上限 Lv.${maxBLv}）</b><br>
+        <small class="txtMuted">免拓荒免擺地基！直接點擊任一據點即可對焦 3D 建築並開啟對應強化功能。</small>
       </div>
       <div class="bldgDirGrid">
         ${D.buildings.map(def => {
-          const list = builtById[def.id] || [];
-          const built = list.length > 0;
-          const firstB = list[0];
-          const cw = def.wood, cm = def.meat;
-          const ok = save.res.wood >= cw && save.res.meat >= cm;
-          const statusTag = built
-            ? `<span class="equippedTag">${def.multi ? `已蓋 ${list.length} 棟` : `Lv.${firstB.lv}`}</span>`
-            : `<span class="recBadge">🔒 尚未興建</span>`;
-          return `<div class="bldgDirCard ${built ? "built" : "locked"}">
+          const b = save.buildings.find(x => x.id === def.id);
+          const lv = b ? (b.lv || 1) : 1;
+          const resMeta = D.RESOURCE_META[def.resKey] || { ico: "🪵", name: "木材" };
+          return `<div class="bldgDirCard built">
             <div class="bldgDirTop">
               <div class="bldgDirName"><span>${def.ico}</span><span>${def.name}</span></div>
-              ${statusTag}
+              <span class="equippedTag">${lv >= maxBLv ? `👑 Lv.${lv} 滿級` : `Lv.${lv}/${maxBLv}`}</span>
             </div>
             <div class="bldgDirDesc">${def.desc}</div>
             <div class="bldgDirFoot">
-              <small class="txtGold">🏙️繁榮+${def.prosperity}${built ? "" : ` · 🪵${cw} 🍖${cm}`}</small>
-              <div style="display:flex;gap:5px">
-                ${built ? `<button class="mBtn jade" data-dir-open="${firstB.uid}" type="button">📍 開啟</button>` : ""}
-                ${(!built || def.multi) ? `<button class="mBtn amber ${ok ? "" : "poor"}" data-dir-build="${def.id}" type="button">🏗️ ${built ? "再蓋" : "興建"}</button>` : ""}
-              </div>
+              <small class="txtGold">${resMeta.ico} 產出 ${resMeta.name} · 🏙️繁榮+${Math.round(def.prosperity * (1 + (lv - 1) * 0.45))}</small>
+              <button class="mBtn jade" data-dir-open="${b ? b.uid : ("b_" + def.id)}" type="button">📍 開啟</button>
             </div>
           </div>`;
         }).join("")}
       </div>
     `;
-    UI.openModal("🗺️ 犬村建築總覽與功能解鎖", html, (body) => {
+    UI.openModal("🗺️ 犬山寨・5 大核心據點", html, (body) => {
       body.querySelectorAll("[data-dir-open]").forEach(btn => UI.onTap(btn, () => {
         const b = save.buildings.find(x => x.uid === btn.dataset.dirOpen);
         if (!b) return;
         if (VIL.focusOnPlot && b.plotId) VIL.focusOnPlot(b.plotId);
         openBuildingModalByObj(b);
       }));
-      body.querySelectorAll("[data-dir-build]").forEach(btn => UI.onTap(btn, () => {
-        const def = D.buildings.find(x => x.id === btn.dataset.dirBuild);
-        if (!def) return;
-        if (save.res.wood < def.wood || save.res.meat < def.meat) {
-          UI.toast(`需要 🪵${def.wood} 木材 ＋ 🍖${def.meat} 生肉！`);
-          return;
-        }
-        UI.closeModal();
-        startPlaceBuilding(def.id, null, def.wood, def.meat);
-      }));
     });
   }
 
   function openVillageInfoModal() {
     const pros = computeVillageProsperity();
-    const dormCnt = save.buildings.filter(b => b.id === "dorm").length;
-    const teaCnt = save.buildings.filter(b => b.id === "teahouse").length;
-    const boostedHeroes = Object.keys(save.heroStartRage || {}).map(id => (D.heroes.find(h => h.id === id) || {}).name).filter(Boolean);
-    const activeBuffLines = [];
-    if (dormCnt > 0) activeBuffLines.push(`🛏️ 武將宿舍 ×${dormCnt}：全軍開局初始魔氣 +${Math.min(30, dormCnt * 10)}%`);
-    if (teaCnt > 0) activeBuffLines.push(`🍵 觀景茶亭 ×${teaCnt}：戰場擊殺銅錢 +${Math.min(12, teaCnt * 4)}% · 史詩錦囊機率提升`);
-    if (save.bentoPendingPct > 0) activeBuffLines.push(`🍱 和牛便當已預訂：下場剋屬傷害 +${Math.round(save.bentoPendingPct * 100)}%`);
-    if (save.barracksVow) activeBuffLines.push(`⛺ 兵營出征誓師：下場犬兵速出＋2×傷害＋額外擋怪`);
-    if (save.teahouseReroll) activeBuffLines.push(`🍵 茶亭悟道：下場軍師錦囊免費重抽 1 次`);
-    if (save.pendingEventBuff) activeBuffLines.push(`${save.pendingEventBuff.ico} 奇遇【${save.pendingEventBuff.name}】：${save.pendingEventBuff.desc}`);
-    if (boostedHeroes.length) activeBuffLines.push(`🔥 骨頭爆幹勁（+50%開局魔氣）：${boostedHeroes.join("、")}`);
-    if ((save.villageOnsenBoost || 0) > 0) activeBuffLines.push(`♨️ 全村溫泉祭 1.5× 產出中（剩 ${Math.ceil(save.villageOnsenBoost)}s）`);
+    const hallLv = (save.buildings.find(b => b.id === "hall") || { lv: 1 }).lv;
+    const acadLv = (save.buildings.find(b => b.id === "academy") || { lv: 1 }).lv;
+    const forgeLv = (save.buildings.find(b => b.id === "forge") || { lv: 1 }).lv;
+    const brkLv = (save.buildings.find(b => b.id === "barracks") || { lv: 1 }).lv;
+    const mktLv = (save.buildings.find(b => b.id === "market") || { lv: 1 }).lv;
+    const activeBuffLines = [
+      `🏯 主公府 Lv.${hallLv}：上陣上限 <b>${maxDeployCap()} 席</b>${hallLv >= 2 ? ` · 開局💰+${hallLv >= 3 ? 50 : 25} · 城門❤️+${hallLv >= 3 ? 6 : 3}` : ""}`,
+      `🍖 演武炊場 Lv.${acadLv}：${acadLv >= 3 ? "軍糧消耗 -22% · 全軍攻速 +6%" : (acadLv >= 2 ? "軍糧消耗 -12%" : "開啟武將 5 階突破與雙流派天賦")}`,
+      `⚒️ 神兵閣 Lv.${forgeLv}：${forgeLv >= 3 ? "開放 Lv.5 🔥神話覺醒 · 精鐵消耗 -15%" : (forgeLv >= 2 ? "開放專屬神兵 Lv.4 絕世鍛造" : "開放專屬神兵強化至 Lv.3")}`,
+      `⛺ 犬兵軍營 Lv.${brkLv}：${brkLv >= 3 ? "重盾犬擋 2 敵 · 開局戰鼓 +20%" : (brkLv >= 2 ? "犬兵冷卻 -15% · 傷害 +25%" : "戰場自動派出路面迎擊犬兵")}`,
+      `🏪 軍需市集 Lv.${mktLv}：資源互換 40→${mktLv >= 3 ? 32 : (mktLv >= 2 ? 28 : 24)}${mktLv >= 2 ? ` · 擊殺銅錢 +${mktLv >= 3 ? 12 : 6}%` : ""}`
+    ];
 
     const html = `
       <div class="cardPanel" style="border-color:#c89844">
@@ -2951,9 +2842,9 @@
         </div>
       </div>
       <div class="cardPanel">
-        <b>⚔️ 目前生效中的出征／犬村增益</b>
-        <div style="font-size:12px;line-height:1.65;margin-top:4px">
-          ${activeBuffLines.length ? activeBuffLines.map(x => `<div>• ${x}</div>`).join("") : "<small class='mutedNote'>目前無額外臨時增益；去烤肉坊訂便當、兵營誓師、茶亭品茗或餵骨頭皆可累積強力戰前加成！</small>"}
+        <b>⚔️ 5 大核心據點永久戰力聯動</b>
+        <div style="font-size:12px;line-height:1.7;margin-top:4px">
+          ${activeBuffLines.map(x => `<div>• ${x}</div>`).join("")}
         </div>
       </div>
       <div class="cardPanel">
@@ -2966,38 +2857,32 @@
 
   function claimOfflineIncomeIfEligible() {
     const pros = computeVillageProsperity();
-    const maxHrs = pros.tier.offlineHrs || 0;
-    if (maxHrs <= 0) return;
+    const maxHrs = pros.tier.offlineHrs || 4;
     const now = Date.now();
     const elapsedSec = Math.max(0, Math.floor((now - (save.lastSeenTs || now)) / 1000));
     if (elapsedSec < 300) return;
     const capSec = Math.min(elapsedSec, maxHrs * 3600);
-    const govMul = 1 + (getLifeSkillInfo("govern").lv - 1) * 0.10;
-    const cookMul = 1 + (getLifeSkillInfo("cook").lv - 1) * 0.15;
     const prosMul = 1 + pros.tier.bonus * 0.5;
-    const caps = D.OFFLINE_CAPS || { wood: 90, meat: 75, iron: 45, fur: 8 };
-    const gained = { wood: 0, meat: 0, iron: 0, fur: 0 };
+    const caps = D.OFFLINE_CAPS || { wood: 110, meat: 95, iron: 65 };
+    const gained = { wood: 0, meat: 0, iron: 0 };
     for (const b of save.buildings) {
       const def = D.buildings.find(x => x.id === b.id);
       if (!def || !def.rate) continue;
-      const wh = b.workerId ? D.heroes.find(x => x.id === b.workerId) : null;
-      const favMul = (wh && wh.favBuilding === b.id) ? 1.25 : 1.0;
       const lvScale = 1 + (Math.min(D.MAX_BUILDING_LV || 3, b.lv || 1) - 1) * 0.45;
-      const amt = Math.floor((def.rate * lvScale * (b.id === "bbq" ? cookMul : 1) * govMul * prosMul * favMul / 60) * capSec * 0.35);
+      const amt = Math.floor((def.rate * lvScale * prosMul / 60) * capSec * 0.35);
       if (amt > 0 && gained[def.resKey] != null) gained[def.resKey] += amt;
     }
     gained.wood = Math.min(caps.wood, gained.wood);
     gained.meat = Math.min(caps.meat, gained.meat);
     gained.iron = Math.min(caps.iron, gained.iron);
-    gained.fur  = Math.min(caps.fur,  gained.fur);
-    const tot = gained.wood + gained.meat + gained.iron + gained.fur;
+    const tot = gained.wood + gained.meat + gained.iron;
     if (tot <= 0) return;
-    save.res.wood += gained.wood; save.res.meat += gained.meat; save.res.iron += gained.iron; save.res.fur += gained.fur;
+    save.res.wood += gained.wood; save.res.meat += gained.meat; save.res.iron += gained.iron;
     save.lastSeenTs = now;
     persist(); renderHudAndDocks(true);
     const hrsTxt = (capSec / 3600 >= 1) ? `${(capSec / 3600).toFixed(1)} 小時` : `${Math.floor(capSec / 60)} 分鐘`;
-    pushLog(`🌙 【${pros.tier.name}】離線掛機 ${hrsTxt} 補助收穫：🪵+${gained.wood} 🍖+${gained.meat} 🔩+${gained.iron} 🐾+${gained.fur}`);
-    UI.toast(`🌙 歡迎回來！離線 ${hrsTxt} 補助收穫 🪵+${gained.wood} 🍖+${gained.meat} 🔩+${gained.iron}${gained.fur ? ` 🐾+${gained.fur}` : ""}（上限節制）`, 5200);
+    pushLog(`🌙 【${pros.tier.name}】離線 ${hrsTxt} 收穫：🪵+${gained.wood} 🍖+${gained.meat} 🔩+${gained.iron}`);
+    UI.toast(`🌙 歡迎回來！離線 ${hrsTxt} 收穫 🪵+${gained.wood} 🍖+${gained.meat} 🔩+${gained.iron}`, 5000);
   }
 
   function openSnackGuideModal() {
@@ -3187,48 +3072,19 @@
   function stepVillage(dt) {
     if (!save.playerName || !save.cbtAck) return;
     save.daySec += dt;
-    if ((save.villageOnsenBoost || 0) > 0) save.villageOnsenBoost = Math.max(0, save.villageOnsenBoost - dt);
-    EVT.tickVillageEvent(eventCtx(), dt, screen === "village" && !placeMode && !brushMode);
-    const cookMul = 1 + (getLifeSkillInfo("cook").lv - 1) * 0.22;
-    const govMul = 1 + (getLifeSkillInfo("govern").lv - 1) * 0.12;
     const prosMul = 1 + computeVillageProsperity().tier.bonus;
-    const onsenMul = (save.villageOnsenBoost || 0) > 0 ? 1.50 : 1.0;
-    const dormCnt = save.buildings.filter(b => b.id === "dorm").length;
-    const slackRate = Math.max(0.0018, 0.0055 - dormCnt * 0.0012);
 
     for (const b of save.buildings) {
       const def = D.buildings.find(x => x.id === b.id);
-      if (!def) continue;
-      if (b.slackGrace > 0) b.slackGrace = Math.max(0, b.slackGrace - dt);
-      if (b.boostTimer > 0) b.boostTimer = Math.max(0, b.boostTimer - dt);
-      if (b.handoverCd > 0) b.handoverCd = Math.max(0, b.handoverCd - dt);
-      const hasStaff = !def.canGarrison || !!b.workerId;
-      if (hasStaff) {
-        const wh = b.workerId ? D.heroes.find(x => x.id === b.workerId) : null;
-        const favMul = (wh && wh.favBuilding === b.id) ? 1.30 : 1.0;
-        const stateMul = b.workerState === "slacking" ? 0.50 : ((b.handoverCd || 0) > 0 ? 0.50 : ((b.boostTimer || 0) > 0 ? 2.0 : 1.0));
-        const lvScale = 1 + (Math.min(D.MAX_BUILDING_LV || 3, b.lv || 1) - 1) * 0.45;
-        const maxPending = Math.max(12, Math.round(def.rate * lvScale * 24));
-        if (b.pending < maxPending) {
-          b.pending = Math.min(maxPending, b.pending + (def.rate * lvScale * (b.id === "bbq" ? cookMul : 1) * govMul * prosMul * favMul * stateMul * onsenMul / 60) * dt);
-        }
-      }
-      if (screen === "village" && def.canGarrison && b.id !== "hall" && b.id !== "market" && b.workerId && b.workerState === "working" && (b.slackGrace || 0) <= 0 && (b.boostTimer || 0) <= 0) {
-        const curSlacking = save.buildings.filter(x => x.workerState === "slacking").length;
-        if (curSlacking < 2 && Math.random() < dt * slackRate) {
-          b.workerState = "slacking";
-          b.slackReason = SLACK_REASONS[Math.floor(Math.random() * SLACK_REASONS.length)];
-          ensureDogInVillage(b.workerId, b.plotId);
-          const wh = D.heroes.find(x => x.id === b.workerId);
-          const msg = `🐟 【${wh ? wh.name : "武將"}】從【${def.name}】${b.slackReason}去了！餵🦴骨頭召回觸發 2.0× 爆幹勁＋50% 開局魔氣！`;
-          pushLog(msg);
-          UI.toast(msg, 4800);
-        }
+      if (!def || !def.rate) continue;
+      const lvScale = 1 + (Math.min(D.MAX_BUILDING_LV || 3, b.lv || 1) - 1) * 0.45;
+      const maxPending = Math.max(15, Math.round(def.rate * lvScale * 24));
+      if (b.pending < maxPending) {
+        b.pending = Math.min(maxPending, b.pending + (def.rate * lvScale * prosMul / 60) * dt);
       }
     }
 
-    // 沿著全景山水黃土主幹道與木橋優雅漫步（嚴格沿路走，絕不踩水飛山！）
-    const nodes = D.VILLAGE_PATH_NODES || [{ id: "n4", nx: 0.45, ny: 0.64, label: "🚶散步", links: [] }];
+    const nodes = D.VILLAGE_PATH_NODES || [{ id: "n0", nx: 0.50, ny: 0.54, label: "⚔️廣場練武", links: [] }];
     const nodeById = Object.fromEntries(nodes.map(n => [n.id, n]));
     const phaseNow = VIL.getDayPhase(save.daySec);
 
@@ -3240,9 +3096,6 @@
       const target = nodeById[chosenId] || cur;
       let lbl = target.label || "🚶巡村";
       if (phaseNow.isNight && Math.random() < 0.45) lbl = "💤月下打盹";
-      else if (save.buildings.some(b => b.id === "bbq") && chosenId === "n5") lbl = "🍖聞烤肉香";
-      else if (save.buildings.some(b => b.id === "teahouse") && chosenId === "n12") lbl = "🍵茶亭乘涼";
-      else if (save.buildings.some(b => b.id === "onsen") && chosenId === "n9") lbl = "♨️想去泡湯";
       return { node: target, label: lbl };
     }
 
@@ -3295,8 +3148,8 @@
         const b = save.dogsVillage[j];
         const ha = D.heroes.find(x => x.id === a.heroId), hb = D.heroes.find(x => x.id === b.heroId);
         if (ha && hb && (ha.rival === hb.id || hb.rival === ha.id || a.demonAfterglow > 0) && Math.hypot(a.x - b.x, a.y - b.y) < 0.045 && Math.random() < dt * 0.08) {
-          a.fightTimer = b.fightTimer = 4.2; save.res.fur += 2;
-          pushLog(`💥 ${ha.name} 與 ${hb.name} 狹路開打，掉出 🐾+2 獸皮！`);
+          a.fightTimer = b.fightTimer = 4.2;
+          pushLog(`💥 ${ha.name} 與 ${hb.name} 在島上切磋武藝，引來滿堂喝采！`);
         }
       }
     }
@@ -3500,15 +3353,10 @@
   function renderBuildDrawer() { openBuildBlueprintModal(false); }
 
   function buildingUpgradeCost(bObj) {
-    const def = D.buildings.find(x => x.id === bObj.id);
+    const def = D.buildings.find(x => x.id === bObj.id) || D.buildings[0];
     const lv = bObj.lv || 1;
-    // v0.9.0 節制曲線：Lv.1→2 需 2.4× 木肉＋鐵礦；Lv.2→3 需 5.0× 木肉＋鐵礦＋獸皮（日後開放 Lv.4+ 沿用平滑倍率）
-    const mul = lv === 1 ? 2.4 : (lv === 2 ? 5.0 : 5.0 + (lv - 2) * 3.0);
-    const w = Math.round(def.wood * mul);
-    const m = Math.round(def.meat * mul);
-    const iron = Math.max(12, Math.round(def.wood * (lv === 1 ? 0.35 : 0.80)));
-    const fur = lv >= 2 ? 3 : 0;
-    return { def, w, m, iron, fur };
+    const spec = (def.upgradeCosts && def.upgradeCosts[lv]) || { wood: 90 * lv, meat: 35 * lv, iron: 25 * lv };
+    return { def, w: spec.wood || 0, m: spec.meat || 0, iron: spec.iron || 0 };
   }
   function makeBuildingUpgradeBtnHtml(bObj) {
     if (!bObj) return "";
@@ -3516,195 +3364,84 @@
     if ((bObj.lv || 1) >= maxBLv) {
       return `<button id="btnUpBldg" class="mBtn" type="button" disabled>👑 Lv.${maxBLv} 滿級（預留擴充）</button>`;
     }
-    const { def, w, m, iron, fur } = buildingUpgradeCost(bObj);
-    const ok = save.res.wood >= w && save.res.meat >= m && (save.res.iron || 0) >= iron && (save.res.fur || 0) >= fur;
-    const evolveHint = (!def.multi && bObj.lv === 2) ? "✨外觀進化" : "";
-    return `<button id="btnUpBldg" class="mBtn jade ${ok ? "" : "poor"}" type="button">⬆️ 升Lv.${bObj.lv + 1}${evolveHint} (🪵${w}${m ? ` 🍖${m}` : ""}${iron ? ` 🔩${iron}` : ""}${fur ? ` 🐾${fur}` : ""})</button>`;
+    const { def, w, m, iron } = buildingUpgradeCost(bObj);
+    const ok = save.res.wood >= w && save.res.meat >= m && (save.res.iron || 0) >= iron;
+    const evolveHint = bObj.lv === 2 ? "✨外觀進化" : "";
+    return `<button id="btnUpBldg" class="mBtn jade ${ok ? "" : "poor"}" type="button">⬆️ 升Lv.${bObj.lv + 1}${evolveHint} (🪵${w}${m ? ` 🍖${m}` : ""}${iron ? ` 🔩${iron}` : ""})</button>`;
   }
   function bindBuildingUpgradeBtn(body, bObj, onReopen) {
     const btn = body.querySelector("#btnUpBldg");
     if (!btn || !bObj) return;
     UI.onTap(btn, () => {
       const maxBLv = D.MAX_BUILDING_LV || 3;
-      if ((bObj.lv || 1) >= maxBLv) { UI.toast(`👑 已達目前版本建築上限 Lv.${maxBLv}（未來版本逐步開放）！`); return; }
-      const { def, w, m, iron, fur } = buildingUpgradeCost(bObj);
-      if (save.res.wood < w || save.res.meat < m || (save.res.iron || 0) < iron || (save.res.fur || 0) < fur) {
-        UI.toast(`需要 🪵${w} 木材${m ? ` ＋ 🍖${m} 生肉` : ""}${iron ? ` ＋ 🔩${iron} 鐵礦` : ""}${fur ? ` ＋ 🐾${fur} 獸皮` : ""}！`);
+      if ((bObj.lv || 1) >= maxBLv) { UI.toast(`👑 已達目前版本建築上限 Lv.${maxBLv}！`); return; }
+      const { def, w, m, iron } = buildingUpgradeCost(bObj);
+      if (save.res.wood < w || save.res.meat < m || (save.res.iron || 0) < iron) {
+        UI.toast(`需要 🪵${w} 木材${m ? ` ＋ 🍖${m} 軍糧` : ""}${iron ? ` ＋ 🔩${iron} 精鐵` : ""}！`);
         return;
       }
-      save.res.wood -= w; save.res.meat -= m; save.res.iron -= iron; save.res.fur -= fur;
+      save.res.wood -= w; save.res.meat -= m; save.res.iron -= iron;
       bObj.lv++; AUD.playSfx("coin");
-      const evolved = !def.multi && bObj.lv === 3;
+      const evolved = bObj.lv === 3;
       if (VIL.triggerUpgradeFx) VIL.triggerUpgradeFx(bObj.plotId, null, null, null, evolved);
       persist(); renderHudAndDocks(true);
-      UI.toast(evolved ? `✨ 【${def.name}】達滿級 Lv.3！解鎖終極豪華外觀與強化！` : `⬆️ 【${def.name}】升至 Lv.${bObj.lv}！`);
+      UI.toast(evolved ? `✨ 【${def.name}】達滿級 Lv.3！3D 外觀與戰力全面進化！` : `⬆️ 【${def.name}】升至 Lv.${bObj.lv}！`);
       if (typeof onReopen === "function") onReopen();
     });
   }
 
-  // v0.5.1~v0.8.0 民生建築專屬視窗（高對比宣紙配色！）
+  // v1.0.0：🏪 軍需市集（三大資源自由互換＋4 小時離線收成＋擊殺銅錢加成）
   function openCivicBuildingModal(bObj) {
-    const def = D.buildings.find(x => x.id === bObj.id);
+    const def = D.buildings.find(x => x.id === bObj.id) || D.buildings.find(x => x.id === "market");
     if (!def) return;
+    const lv = bObj ? (bObj.lv || 1) : 1;
     const pros = computeVillageProsperity();
-    const refundW = Math.round(def.wood * 0.6);
-    let extraActionHtml = "";
-    if (bObj.id === "market") {
-      extraActionHtml = `
-        <div class="cardPanel">
-          <b>🏮 犬村市集・骨頭補給與商貿交換</b>
-          <div class="txtMuted" style="font-size:12px;margin-top:3px">現有：🦴${Math.floor(save.res.snacks || 0)} 骨頭｜🪵${Math.floor(save.res.wood)} 木｜🍖${Math.floor(save.res.meat)} 肉｜🔩${Math.floor(save.res.iron)} 鐵</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
-            <button id="btnBuySnackMeat" class="mBtn amber" type="button">🦴 買 3 骨頭 (🍖15)</button>
-            <button id="btnBuySnackWood" class="mBtn jade" type="button">🦴 買 3 骨頭 (🪵18)</button>
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
-            <button id="btnTradeWoodMeat" class="mBtn" type="button">🔄 木換肉：🪵40 → 🍖20</button>
-            <button id="btnTradeWoodIron" class="mBtn" type="button">🔄 木換鐵：🪵40 → 🔩15</button>
-          </div>
-        </div>
-      `;
-    } else if (bObj.id === "onsen") {
-      const festRem = Math.ceil(save.villageOnsenBoost || 0);
-      const slackCnt = save.buildings.filter(x => x.workerState === "slacking").length;
-      extraActionHtml = `
-        <div class="cardPanel">
-          <b>♨️ 露天犬湯・溫泉祭與點心台</b>
-          <div class="txtGood" style="font-size:12px;margin-top:3px">
-            ${festRem > 0 ? `🔥 溫泉祭進行中：全村產量 1.5×（剩 ${festRem} 秒）` : "舉辦溫泉祭可立即讓全村建築產量 1.5×（180 秒），並喚醒全部摸魚武將進入爆幹勁！"}
-            ${slackCnt > 0 ? `（目前有 ${slackCnt} 位摸魚武將可一鍵喚醒！）` : ""}
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
-            <button id="btnOnsenFestival" class="mBtn amber" type="button">♨️ 全村溫泉祭 1.5× (🐾3)</button>
-            <button id="btnOnsenSnack" class="mBtn jade" type="button">🦴 泡湯領 3 骨頭 (🐾2)</button>
-          </div>
-        </div>
-      `;
-    } else if (bObj.id === "dorm") {
-      const dormCnt = save.buildings.filter(x => x.id === "dorm").length;
-      const ragePct = Math.min(30, dormCnt * 10);
-      extraActionHtml = `
-        <div class="cardPanel">
-          <b>🛏️ 武將宿舍加成：目前共 ${dormCnt} 棟宿舍</b><br>
-          <div class="txtGold" style="font-size:12.5px;margin-top:4px">
-            🔥 <b>戰場開局魔氣加成：全體輸出武將部署即自帶 +${ragePct}% 魔氣</b>（每棟 +10%，最高 +30%）！
-          </div>
-          <small class="txtMuted">並大幅降低全村武將摸魚機率，同時提供高額繁榮度！</small>
-        </div>
-      `;
-    } else if (bObj.id === "teahouse") {
-      const teaCnt = save.buildings.filter(x => x.id === "teahouse").length;
-      const goldPct = Math.min(12, teaCnt * 4);
-      extraActionHtml = `
-        <div class="cardPanel">
-          <b>🍵 桃花茶亭・軍師品茶與戰術增益（共 ${teaCnt} 棟）</b>
-          <div class="txtGood" style="font-size:12px;margin-top:4px">
-            • <b>被動加成</b>：出征殺敵銅錢 <b>+${goldPct}%</b>（每棟 +4%，最高 +12%）＋ 提高戰中錦囊出現史詩金卡機率！<br>
-            • <b>下場錦囊免費重抽</b>：${save.teahouseReroll ? `<span class="txtGold">✅ 已就緒（下場錦囊可免費重抽 1 次！）</span>` : "尚未品茶悟道"}
-          </div>
-          <div style="margin-top:8px">
-            <button id="btnTeaMeditate" class="mBtn jade" type="button">🍵 品茶悟道：免費錦囊重抽＋學問內政經驗 (🪵12)</button>
-          </div>
-        </div>
-      `;
-    }
-
+    const tradeOut = lv >= 3 ? 32 : (lv >= 2 ? 28 : 24);
+    const killBonus = lv >= 3 ? 12 : (lv >= 2 ? 6 : 0);
+    const pairs = [
+      { id: "wm", from: "wood", to: "meat", label: `🪵40 → 🍖${tradeOut}` },
+      { id: "wi", from: "wood", to: "iron", label: `🪵40 → 🔩${tradeOut}` },
+      { id: "mw", from: "meat", to: "wood", label: `🍖40 → 🪵${tradeOut}` },
+      { id: "mi", from: "meat", to: "iron", label: `🍖40 → 🔩${tradeOut}` },
+      { id: "iw", from: "iron", to: "wood", label: `🔩40 → 🪵${tradeOut}` },
+      { id: "im", from: "iron", to: "meat", label: `🔩40 → 🍖${tradeOut}` }
+    ];
     const html = `
-      ${makeGarrisonBarHtml(bObj)}
       <div class="cardPanel">
         <div class="cardRow">
-          <div><b>${def.ico} ${def.name} Lv.${bObj.lv}</b><br><small>目前城鎮：${pros.tier.name}（繁榮 ${pros.score} · 全村產量+${Math.round(pros.tier.bonus * 100)}%）</small></div>
-          <div style="display:flex;gap:5px;flex-wrap:wrap">
-            ${makeBuildingUpgradeBtnHtml(bObj)}
-            <button id="btnMoveB" class="mBtn" type="button">📦 搬家</button>
-            <button id="btnDemolishB" class="mBtn danger" type="button">🔨 拆除(+🪵${refundW})</button>
+          <div>
+            <b>${def.ico} ${def.name} Lv.${lv}/${D.MAX_BUILDING_LV || 3}</b><br>
+            <small class="txtMuted">${pros.tier.name}（繁榮 ${pros.score}）· 戰場擊殺銅錢 <b>+${killBonus}%</b></small>
           </div>
+          ${makeBuildingUpgradeBtnHtml(bObj)}
+        </div>
+        <div style="font-size:11.5px;margin-top:6px;line-height:1.5" class="txtMuted">
+          • Lv.2：${def.lv2Desc}<br>
+          • Lv.3：${def.lv3Desc}
         </div>
       </div>
-      ${extraActionHtml}
+      <div class="cardPanel">
+        <b>🔄 軍需商隊・三大資源自由調度（匯率 40 → ${tradeOut}）</b>
+        <div class="txtGold" style="font-size:12px;margin-top:4px">現有：🪵木材 ${Math.floor(save.res.wood)} ｜ 🍖軍糧 ${Math.floor(save.res.meat)} ｜ 🔩精鐵 ${Math.floor(save.res.iron)}</div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:9px">
+          ${pairs.map(p => {
+            const ok = (save.res[p.from] || 0) >= 40;
+            return `<button class="mBtn ${ok ? "amber" : "poor"}" data-trade-from="${p.from}" data-trade-to="${p.to}" type="button">🔄 ${p.label}</button>`;
+          }).join("")}
+        </div>
+      </div>
     `;
-    UI.openModal(`${def.ico} ${def.name}・模擬犬村建設`, html, (body) => {
-      bindGarrisonBar(body, bObj, () => openCivicBuildingModal(bObj));
+    UI.openModal(`${def.ico} ${def.name}・軍需調度`, html, (body) => {
       bindBuildingUpgradeBtn(body, bObj, () => openCivicBuildingModal(bObj));
-      UI.onTap(body.querySelector("#btnMoveB"), () => startPlaceBuilding(bObj.id, bObj.uid));
-      UI.onTap(body.querySelector("#btnDemolishB"), () => {
-        if (!confirm(`確定拆除【${def.name}】並回收 🪵+${refundW} 木材嗎？`)) return;
-        save.buildings = save.buildings.filter(x => x.uid !== bObj.uid);
-        save.res.wood += refundW;
-        AUD.playSfx("coin"); persist(); UI.closeModal(); renderHudAndDocks(true);
-        UI.toast(`🔨 已拆除【${def.name}】，回收 🪵+${refundW}`);
-      });
-      const bsm = body.querySelector("#btnBuySnackMeat");
-      if (bsm) UI.onTap(bsm, () => {
-        if (save.res.meat < 15) { UI.toast("生肉不足 🍖15"); return; }
-        save.res.meat -= 15; save.res.snacks = (save.res.snacks || 0) + 3; AUD.playSfx("coin");
-        persist(); renderHudAndDocks(true); UI.toast("🦴 購得 3 份叫工骨頭！"); openCivicBuildingModal(bObj);
-      });
-      const bsw = body.querySelector("#btnBuySnackWood");
-      if (bsw) UI.onTap(bsw, () => {
-        if (save.res.wood < 18) { UI.toast("木材不足 🪵18"); return; }
-        save.res.wood -= 18; save.res.snacks = (save.res.snacks || 0) + 3; AUD.playSfx("coin");
-        persist(); renderHudAndDocks(true); UI.toast("🦴 購得 3 份叫工骨頭！"); openCivicBuildingModal(bObj);
-      });
-      const twm = body.querySelector("#btnTradeWoodMeat");
-      if (twm) UI.onTap(twm, () => {
-        if (save.res.wood < 40) { UI.toast("木材不足 🪵40"); return; }
-        save.res.wood -= 40; save.res.meat += 20; AUD.playSfx("coin");
-        persist(); renderHudAndDocks(true); UI.toast("🔄 市集商貿成交：🪵40 → 🍖+20 生肉！"); openCivicBuildingModal(bObj);
-      });
-      const twi = body.querySelector("#btnTradeWoodIron");
-      if (twi) UI.onTap(twi, () => {
-        if (save.res.wood < 40) { UI.toast("木材不足 🪵40"); return; }
-        save.res.wood -= 40; save.res.iron += 15; AUD.playSfx("coin");
-        persist(); renderHudAndDocks(true); UI.toast("🔄 市集商貿成交：🪵40 → 🔩+15 鐵礦！"); openCivicBuildingModal(bObj);
-      });
-      const osn = body.querySelector("#btnOnsenSnack");
-      if (osn) UI.onTap(osn, () => {
-        if (isFacilityBlocked(bObj, "onsen")) return;
-        if (save.res.fur < 2) { UI.toast("獸皮不足 🐾2"); return; }
-        save.res.fur -= 2; save.res.snacks = (save.res.snacks || 0) + 3; AUD.playSfx("coin");
-        persist(); renderHudAndDocks(true); UI.toast("♨️ 泡湯舒暢！領取 🦴+3 骨頭！"); openCivicBuildingModal(bObj);
-      });
-      const ofest = body.querySelector("#btnOnsenFestival");
-      if (ofest) UI.onTap(ofest, () => {
-        if (isFacilityBlocked(bObj, "onsen")) return;
-        if (save.res.fur < 3) { UI.toast("獸皮不足 🐾3"); return; }
-        save.res.fur -= 3;
-        save.villageOnsenBoost = 180;
-        let woke = 0;
-        save.heroStartRage = save.heroStartRage || {};
-        for (const bd of save.buildings) {
-          if (bd.workerState === "slacking") {
-            bd.workerState = "working";
-            bd.slackGrace = 240;
-            bd.boostTimer = 180;
-            bd.handoverCd = 0;
-            bd.slackReason = "";
-            const wh = D.heroes.find(x => x.id === bd.workerId);
-            if (wh && !wh.isSupport) save.heroStartRage[wh.id] = 50;
-            woke++;
-          }
-        }
-        AUD.playSfx("coin");
-        if (VIL.triggerUpgradeFx) VIL.triggerUpgradeFx(bObj.plotId, null, null, null, true);
-        persist(); renderHudAndDocks(true);
-        const msg = `♨️ 全村溫泉祭開啟！180 秒全村產量 1.5×${woke ? `，並喚醒 ${woke} 位摸魚武將進入 2.0× 爆幹勁！` : "！"}`;
-        pushLog(msg); UI.toast(msg, 5000);
+      body.querySelectorAll("[data-trade-from]").forEach(btn => UI.onTap(btn, () => {
+        const fk = btn.dataset.tradeFrom, tk = btn.dataset.tradeTo;
+        if ((save.res[fk] || 0) < 40) { UI.toast(`${D.RESOURCE_META[fk].ico}${D.RESOURCE_META[fk].name}不足 40！`); return; }
+        save.res[fk] -= 40;
+        save.res[tk] = (save.res[tk] || 0) + tradeOut;
+        AUD.playSfx("coin"); persist(); renderHudAndDocks(true);
+        UI.toast(`🔄 商貿成交：${D.RESOURCE_META[fk].ico}40 → ${D.RESOURCE_META[tk].ico}+${tradeOut}！`);
         openCivicBuildingModal(bObj);
-      });
-      const teaBtn = body.querySelector("#btnTeaMeditate");
-      if (teaBtn) UI.onTap(teaBtn, () => {
-        if (isFacilityBlocked(bObj, "teahouse")) return;
-        if (save.res.wood < 12) { UI.toast("木材不足 🪵12"); return; }
-        save.res.wood -= 12;
-        save.teahouseReroll = true;
-        addLifeXp("scholar", 35);
-        addLifeXp("govern", 35);
-        AUD.playSfx("coin");
-        persist(); renderHudAndDocks(true);
-        UI.toast("🍵 品茶悟道完成！學問＆內政經驗 +35，下場戰中錦囊享免費重抽 1 次！", 4600);
-        openCivicBuildingModal(bObj);
-      });
+      }));
     });
   }
 
@@ -3823,223 +3560,128 @@
     return `<span class="eqIconThumb${isSmall ? " sm" : ""}">${img ? `<img src="${img}" alt="${(tpl && tpl.name) || ""}" onerror="this.parentNode.textContent='${ico}'">` : ico}</span>`;
   }
 
+  function getWeaponUpgradeCost(curLv, forgeLv) {
+    const costs = D.WEAPON_LV_COSTS || [0, 20, 45, 85, 145];
+    const base = costs[curLv] || 145;
+    const disc = (forgeLv || 1) >= 3 ? 0.85 : 1.0;
+    return Math.max(10, Math.round(base * disc));
+  }
+
   function openForgeModal(bObj, fTab) {
-    fTab = fTab || "bag";
-    const sk = getLifeSkillInfo("smith");
-    const unlockedCnt = save.blueprints.length;
-    const totalBp = D.EQUIP_TEMPLATES.length;
+    fTab = fTab || "squad";
+    const forgeB = bObj || save.buildings.find(x => x.id === "forge");
+    const forgeLv = forgeB ? (forgeB.lv || 1) : 1;
     const forgeDef = D.buildings.find(x => x.id === "forge");
+    const maxWpnLv = D.MAX_WEAPON_LV || 5;
+    const allowedMaxLv = forgeLv >= 3 ? maxWpnLv : (forgeLv >= 2 ? 4 : 3);
+    const sqIds = new Set(getActiveSquadIds());
 
-    let bodyHtml = "";
-    if (fTab === "bag") {
-      const sortedBag = [...save.bag].sort((a, b) => {
-        const ha = getItemHolder(a.uid) ? 1 : 0, hb = getItemHolder(b.uid) ? 1 : 0;
-        if (ha !== hb) return ha - hb;
-        const ord = { mythic: 0, legend: 1, epic: 2, rare: 3, common: 4 };
-        return (ord[a.rarity] ?? 9) - (ord[b.rarity] ?? 9);
-      });
-      bodyHtml = `
-        <div class="txtGold" style="margin:6px 0">🎒 神兵倉庫（${sortedBag.length} 件｜🔥神話火種：${Math.floor(save.res.mythicCores || 0)}｜★${D.MAX_EQUIP_STAR || 3} 絕世裝可於 Lv.3 鍛造坊昇華神話無雙！）</div>
-        ${sortedBag.map(it => {
-          const holder = getItemHolder(it.uid);
-          const slotCfg = D.EQUIP_SLOTS[it.slot] || { name: "裝備" };
-          const maxStar = D.MAX_EQUIP_STAR || 3;
-          const starCosts = D.EQUIP_STAR_COSTS || [0, 25, 60];
-          const nextStarCost = starCosts[it.star] || 60;
-          const canAscend = it.rarity === "legend" && it.star >= maxStar;
-          const isMythic = it.rarity === "mythic";
-          const rarTag = isMythic ? `<span class="equippedTag mythicTag">🔥神話無雙</span>` : "";
-          return `<div class="cardPanel rar-${it.rarity}" style="${holder ? "opacity:0.86" : ""}">
-            <div class="cardRow">
-              <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">
-                ${renderEquipThumbHtml(it, false)}
-                <div style="min-width:0">
-                  <b>${it.name} ★${it.star}</b> <small>[${slotCfg.name}]</small> ${rarTag} ${holder ? `<span class="equippedTag">已裝備：${holder.name}</span>` : ""}<br>
-                  <div style="font-size:11.5px;margin-top:2px;line-height:1.45">${renderAffixHtml(it)}</div>
-                </div>
-              </div>
-              <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">
-                ${canAscend
-                  ? `<button class="mBtn amber ${bObj ? "" : "poor"}" data-asc-eq="${it.uid}" type="button">🔥昇華神話 (🔥1 🔩30)</button>`
-                  : (isMythic
-                    ? `<button class="mBtn purple ${bObj ? "" : "poor"}" data-reforge-eq="${it.uid}" type="button">🔥重鑄第3詞條 (🔥1 🪵50)</button>`
-                    : (it.star < maxStar ? `<button class="mBtn ${bObj ? "" : "poor"}" data-up-eq="${it.uid}" type="button">升★${it.star + 1} (🔩${nextStarCost})</button>` : `<span class="equippedTag">★${maxStar}滿星</span>`))}
-                ${!holder ? `<button class="mBtn danger ${bObj ? "" : "poor"}" data-del-eq="${it.uid}" type="button">🔨拆</button>` : ""}
-              </div>
-            </div>
-          </div>`;
-        }).join("")}
-      `;
-    } else {
-      bodyHtml = `
-        <div class="txtGold" style="margin:6px 0">📜 神兵製作圖圖鑑（已解鎖 ${unlockedCnt}/${totalBp}｜解鎖後可花費 🪵30 🔩18 定向打造指定神兵！）</div>
-        ${D.EQUIP_TEMPLATES.map(tpl => {
-          const has = save.blueprints.includes(tpl.id);
-          return `<div class="cardPanel rar-${tpl.rarity} ${has ? "" : "bpLocked"}">
-            <div class="cardRow">
-              <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">
-                ${renderEquipThumbHtml(tpl, false)}
-                <div style="min-width:0">
-                  <b>${tpl.name}</b> <small>[${D.EQUIP_SLOTS[tpl.slot].name}]</small>
-                  ${has ? `<span class="equippedTag">✅已解鎖</span>` : `<span class="recBadge">🔒 掉落：${tpl.dropHint}</span>`}<br>
-                  <small class="txtMuted">${tpl.desc}</small>
-                </div>
-              </div>
-              ${has ? `<button class="mBtn jade ${bObj ? "" : "poor"}" data-craft-bp="${tpl.id}" type="button">🎯 定向打造 (🪵30 🔩18)</button>` : ""}
-            </div>
-          </div>`;
-        }).join("")}
-      `;
-    }
+    let list = D.heroes;
+    if (fTab === "squad") list = D.heroes.filter(h => sqIds.has(h.id));
+    else if (fTab === "faction") list = D.heroes.filter(h => h.faction === save.faction || h.faction === "neutral");
+    list = sortHeroesByRole(list);
 
-    const slotOptions = Object.values(D.EQUIP_SLOTS).map(sl =>
-      `<option value="${sl.id}" ${sl.id === forgeTicketSlot ? "selected" : ""}>${sl.ico}${sl.name}</option>`
-    ).join("");
-
+    const rarByLv = ["common", "rare", "epic", "legend", "mythic"];
     const html = `
-      ${bObj ? makeGarrisonBarHtml(bObj) : `
-        <div class="garrisonBar slacking">
-          <div class="cardRow">
-            <div>
-              <b>🔒 尚未興建【⚒️ 百煉鍛造坊】</b>
-              <div class="txtBad" style="font-size:12px;margin-top:2px">沒蓋鍛造坊僅可檢視倉庫與圖鑑；打鐵、升星、拆裝、昇華與定向打造皆須先蓋好建築！</div>
-            </div>
-            <button id="btnGoBuildForge" class="mBtn amber" type="button">🏗️ 興建鍛造坊 (🪵${forgeDef.wood} 🍖${forgeDef.meat})</button>
-          </div>
-        </div>`}
       <div class="cardPanel">
         <div class="cardRow">
           <div>
-            <b>⚒️ 工匠：【${sk.title} (Lv.${sk.lv})】</b>｜製作圖 <b>${unlockedCnt}/${totalBp}</b>｜🔥火種 <b>${Math.floor(save.res.mythicCores || 0)}</b><br>
-            <small class="txtMuted">裝備精簡為 ★3 滿星（每星質變 +30%~+65%）；Lv.3 鍛造坊可將 ★3 絕世裝昇華為神話無雙！</small>
+            <b>⚒️ ${forgeDef ? forgeDef.name : "神兵閣"} Lv.${forgeLv}/${D.MAX_BUILDING_LV || 3}</b>
+            <span class="equippedTag" style="margin-left:6px">🔩 精鐵 ${Math.floor(save.res.iron)}</span><br>
+            <small class="txtMuted">一將一專屬神兵！目前開放強化至 <b>Lv.${allowedMaxLv}（${(D.WEAPON_RANK_TITLES || [])[allowedMaxLv - 1] || ""}）</b>${forgeLv >= 3 ? " · 精鐵消耗 -15%" : ""}</small>
           </div>
-          <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
-            <button id="btnDoForge" class="mBtn amber ${bObj ? "" : "poor"}" type="button">🔥 隨機鍛造 (🔩12 🪵8)</button>
-            ${makeBuildingUpgradeBtnHtml(bObj)}${bObj ? `<button id="btnMoveBldg" class="mBtn" type="button">📦 搬家</button>` : ""}
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
+            <button id="btnForgeAllSquad" class="mBtn amber" type="button">⚡ 一鍵強化出征 8 將</button>
+            ${makeBuildingUpgradeBtnHtml(forgeB)}
           </div>
         </div>
-        ${save.res.forgeTickets > 0 ? `
-          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;padding-top:7px;border-top:1px solid rgba(150,106,60,0.28)">
-            <span class="txtPurple" style="font-size:12px">🎫 精良+保底部位：</span>
-            <select id="selForgeSlot" class="devSelectFull" style="width:auto;padding:5px 8px;font-size:12px">${slotOptions}</select>
-            <button id="btnTicketForge" class="mBtn purple ${bObj ? "" : "poor"}" type="button">🎫 指定部位精良+鍛造 (${save.res.forgeTickets})</button>
-          </div>` : ""}
+        ${forgeDef ? `<div style="font-size:11px;margin-top:5px;line-height:1.45" class="txtMuted">• Lv.2：${forgeDef.lv2Desc} ｜ • Lv.3：${forgeDef.lv3Desc}</div>` : ""}
       </div>
       <div class="subTabs">
-        <button class="subTabBtn ${fTab === "bag" ? "active" : ""}" data-ftab="bag" type="button">🎒 裝備倉庫 (${save.bag.length})</button>
-        <button class="subTabBtn ${fTab === "bp" ? "active" : ""}" data-ftab="bp" type="button">📜 製作圖冊・定向打造 (${unlockedCnt}/${totalBp})</button>
+        <button class="subTabBtn ${fTab === "squad" ? "active" : ""}" data-ftab="squad" type="button">⚔️ 出征 8 將</button>
+        <button class="subTabBtn ${fTab === "faction" ? "active" : ""}" data-ftab="faction" type="button">🚩 本國＋客卿</button>
+        <button class="subTabBtn ${fTab === "all" ? "active" : ""}" data-ftab="all" type="button">📜 全 34 將</button>
       </div>
-      ${bodyHtml}
+      ${list.map(h => {
+        const wMeta = D.getHeroWeaponMeta(h.id);
+        const wLv = Math.min(maxWpnLv, Math.max(1, (save.heroWeaponLv && save.heroWeaponLv[h.id]) || 1));
+        const rar = rarByLv[Math.min(4, wLv - 1)];
+        const rankName = (D.WEAPON_RANK_TITLES || [])[wLv - 1] || `Lv.${wLv}`;
+        const curLine = CALC.formatWeaponStatsLine(h, wLv);
+        const nextLine = wLv < maxWpnLv ? CALC.formatWeaponStatsLine(h, wLv + 1) : "";
+        const cost = getWeaponUpgradeCost(wLv, forgeLv);
+        const lockedByForge = wLv >= allowedMaxLv && wLv < maxWpnLv;
+        const canAfford = save.res.iron >= cost;
+        return `<div class="cardPanel rar-${rar}">
+          <div class="cardRow">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">
+              ${renderEquipThumbHtml(wMeta, false)}
+              <div style="min-width:0">
+                <b>${h.name}・${wMeta.name}</b>
+                <span class="equippedTag ${wLv >= maxWpnLv ? "mythicTag" : ""}">${wLv >= maxWpnLv ? "🔥神話滿階" : `Lv.${wLv} ${rankName}`}</span><br>
+                <div style="font-size:11.5px;margin-top:2px;color:#2c2218"><b>目前：</b>${curLine}</div>
+                ${nextLine ? `<div style="font-size:11px;margin-top:1px" class="txtGood">下一階：${nextLine}</div>` : ""}
+              </div>
+            </div>
+            <div>
+              ${wLv >= maxWpnLv
+                ? `<button class="mBtn" type="button" disabled>👑 已覺醒</button>`
+                : (lockedByForge
+                  ? `<button class="mBtn poor" type="button" disabled>🔒 需神兵閣Lv.${wLv === 3 ? 2 : 3}</button>`
+                  : `<button class="mBtn ${wLv === 4 ? "amber" : "jade"} ${canAfford ? "" : "poor"}" data-up-wpn="${h.id}" type="button">${wLv === 4 ? "🔥神話覺醒" : `⬆️ 升Lv.${wLv + 1}`} (🔩${cost})</button>`)}
+            </div>
+          </div>
+        </div>`;
+      }).join("")}
     `;
-    UI.openModal("⚒️ 百煉鍛造坊・製作圖煉神兵", html, (body) => {
-      body.querySelectorAll("[data-ftab]").forEach(b => UI.onTap(b, () => openForgeModal(bObj, b.dataset.ftab)));
-      bindGarrisonBar(body, bObj, () => openForgeModal(bObj, fTab));
-      const goBuild = body.querySelector("#btnGoBuildForge");
-      if (goBuild && forgeDef) UI.onTap(goBuild, () => {
-        if (save.res.wood < forgeDef.wood || save.res.meat < forgeDef.meat) {
-          UI.toast(`資源不足！興建鍛造坊需要 🪵${forgeDef.wood} ＋ 🍖${forgeDef.meat}`);
-          return;
+    UI.openModal("⚒️ 神兵閣・專屬本命神兵", html, (body) => {
+      body.querySelectorAll("[data-ftab]").forEach(b => UI.onTap(b, () => openForgeModal(forgeB, b.dataset.ftab)));
+      bindBuildingUpgradeBtn(body, forgeB, () => openForgeModal(forgeB, fTab));
+      UI.onTap(body.querySelector("#btnForgeAllSquad"), () => {
+        save.heroWeaponLv = save.heroWeaponLv || {};
+        let ups = 0, spent = 0;
+        const targets = [...sqIds];
+        let progress = true;
+        while (progress) {
+          progress = false;
+          targets.sort((a, b) => (save.heroWeaponLv[a] || 1) - (save.heroWeaponLv[b] || 1));
+          for (const hid of targets) {
+            const cur = save.heroWeaponLv[hid] || 1;
+            if (cur >= allowedMaxLv) continue;
+            const c = getWeaponUpgradeCost(cur, forgeLv);
+            if (save.res.iron >= c) {
+              save.res.iron -= c;
+              save.heroWeaponLv[hid] = cur + 1;
+              ups++; spent += c; progress = true;
+            }
+          }
         }
-        startPlaceBuilding("forge", null, forgeDef.wood, forgeDef.meat);
-      });
-      const slotSel = body.querySelector("#selForgeSlot");
-      if (slotSel) slotSel.onchange = () => { forgeTicketSlot = slotSel.value; };
-
-      const finishForge = (newItem, label) => {
-        const dup = save.bag.find(x => x.tplId === newItem.tplId);
-        if (dup) { persist(); renderHudAndDocks(true); openDupCompareModal(dup, newItem, () => openForgeModal(bObj, "bag")); }
-        else { save.bag.unshift(newItem); persist(); renderHudAndDocks(true); UI.toast(`${label}【${newItem.ico}${newItem.name}】！`); openForgeModal(bObj, "bag"); }
-      };
-
-      const doForge = (useTicket) => {
-        if (isFacilityBlocked(bObj, "forge")) return;
-        if (useTicket) {
-          if (save.res.forgeTickets <= 0) return;
-          save.res.forgeTickets--;
-          AUD.playSfx("forge"); addLifeXp("smith", 38);
-          finishForge(rollForgedEquipmentFromUnlocked({ minRarity: "rare", slot: forgeTicketSlot }), "🎫 指定部位精良+打造出");
+        if (ups > 0) {
+          AUD.playSfx("forge"); persist(); renderHudAndDocks(true);
+          UI.toast(`⚒️ 一鍵強化完成！共鍛造 ${ups} 次專屬神兵（耗 🔩${spent}）！`, 4000);
+          openForgeModal(forgeB, fTab);
         } else {
-          if (save.res.iron < 12 || save.res.wood < 8) { UI.toast("需要 🔩12 鐵礦 ＋ 🪵8 木材！"); return; }
-          save.res.iron -= 12; save.res.wood -= 8;
-          AUD.playSfx("forge"); addLifeXp("smith", 34);
-          finishForge(rollForgedEquipmentFromUnlocked(), "🔥 依製作圖打造出");
+          UI.toast(`🔩 精鐵不足或出征 8 將皆已達目前神兵閣上限 Lv.${allowedMaxLv}！`);
         }
-      };
-      UI.onTap(body.querySelector("#btnDoForge"), () => doForge(false));
-      const tf = body.querySelector("#btnTicketForge"); if (tf) UI.onTap(tf, () => doForge(true));
-      bindBuildingUpgradeBtn(body, bObj, () => openForgeModal(bObj, fTab));
-      const mv = body.querySelector("#btnMoveBldg"); if (mv && bObj) UI.onTap(mv, () => startPlaceBuilding(bObj.id, bObj.uid));
-
-      body.querySelectorAll("[data-craft-bp]").forEach(btn => UI.onTap(btn, () => {
-        if (isFacilityBlocked(bObj, "forge")) return;
-        const tplId = btn.dataset.craftBp;
-        if (!save.blueprints.includes(tplId)) { UI.toast("尚未解鎖此製作圖！"); return; }
-        if (save.res.wood < 30 || save.res.iron < 18) { UI.toast("定向打造需要 🪵30 木材 ＋ 🔩18 鐵礦！"); return; }
-        save.res.wood -= 30; save.res.iron -= 18;
-        AUD.playSfx("forge"); addLifeXp("smith", 42);
-        finishForge(rollForgedEquipmentFromUnlocked({ exactTplId: tplId }), "🎯 定向打造出");
-      }));
-
-      body.querySelectorAll("[data-up-eq]").forEach(btn => UI.onTap(btn, () => {
-        if (isFacilityBlocked(bObj, "forge")) return;
-        const maxStar = D.MAX_EQUIP_STAR || 3;
-        const starCosts = D.EQUIP_STAR_COSTS || [0, 25, 60];
-        const it = save.bag.find(x => x.uid === btn.dataset.upEq);
-        if (!it || it.star >= maxStar) { UI.toast(`已達滿星 ★${maxStar}！`); return; }
-        const cost = starCosts[it.star] || 60;
-        if (save.res.iron < cost) { UI.toast(`鐵礦不足 🔩${cost}`); return; }
-        save.res.iron -= cost; it.star++; addLifeXp("smith", 24); AUD.playSfx("forge");
-        persist(); renderHudAndDocks(true); UI.toast(`✨ 【${it.name}】躍升至 ★${it.star}/${maxStar}（主屬大幅強化）！`); openForgeModal(bObj, "bag");
-      }));
-      body.querySelectorAll("[data-asc-eq]").forEach(btn => UI.onTap(btn, () => {
-        if (isFacilityBlocked(bObj, "forge")) return;
-        const maxStar = D.MAX_EQUIP_STAR || 3;
-        if ((bObj.lv || 1) < 3) { UI.toast("🔒 需將【⚒️ 百煉鍛造坊】升至 Lv.3 才可進行神話昇華！"); return; }
-        const it = save.bag.find(x => x.uid === btn.dataset.ascEq);
-        if (!it || it.rarity !== "legend" || it.star < maxStar) return;
-        if ((save.res.mythicCores || 0) < 1) { UI.toast("🔥 神話火種不足！通關無盡裂隙每 3 層或於主公府軍功兌換！"); return; }
-        if (save.res.iron < 30) { UI.toast("🔩 鐵礦不足 30！"); return; }
-        save.res.mythicCores--; save.res.iron -= 30;
-        it.rarity = "mythic";
-        const usedKeys = new Set((it.random || []).map(r => r.key));
-        const pool = D.AFFIX_POOL.filter(a => !usedKeys.has(a.key));
-        if (pool.length) {
-          const pick = pool.find(a => a.key === "atkPct") || pool[Math.floor(Math.random() * pool.length)];
-          it.random = [...(it.random || []), { key: pick.key, val: pick.isInt ? pick.max : Number(pick.max.toFixed(2)) }];
-        }
-        addLifeXp("smith", 55); AUD.playSfx("ascend");
+      });
+      body.querySelectorAll("[data-up-wpn]").forEach(btn => UI.onTap(btn, () => {
+        const hid = btn.dataset.upWpn;
+        save.heroWeaponLv = save.heroWeaponLv || {};
+        const cur = save.heroWeaponLv[hid] || 1;
+        if (cur >= maxWpnLv) return;
+        if (cur >= allowedMaxLv) { UI.toast(`🔒 請先將【神兵閣】升級至 Lv.${cur === 3 ? 2 : 3}！`); return; }
+        const c = getWeaponUpgradeCost(cur, forgeLv);
+        if (save.res.iron < c) { UI.toast(`精鐵不足 🔩${c}`); return; }
+        save.res.iron -= c;
+        save.heroWeaponLv[hid] = cur + 1;
+        const h = D.heroes.find(x => x.id === hid);
+        const wm = D.getHeroWeaponMeta(hid);
+        AUD.playSfx(cur + 1 >= maxWpnLv ? "ascend" : "forge");
         persist(); renderHudAndDocks(true);
-        UI.toast(`🔥 神話降臨！【${it.name}】昇華為神話無雙金紅神兵（主屬1.3×＋第3頂配詞條）！`, 5200);
-        openForgeModal(bObj, "bag");
-      }));
-      body.querySelectorAll("[data-reforge-eq]").forEach(btn => UI.onTap(btn, () => {
-        if (isFacilityBlocked(bObj, "forge")) return;
-        const it = save.bag.find(x => x.uid === btn.dataset.reforgeEq);
-        if (!it || it.rarity !== "mythic") return;
-        if ((save.res.mythicCores || 0) < 1 || save.res.wood < 50) { UI.toast("重鑄神話第 3 詞條需要 🔥1 神話火種 ＋ 🪵50 木材！"); return; }
-        it.random = it.random || [];
-        const baseKeys = new Set(it.random.slice(0, 2).map(r => r.key));
-        const oldKey = it.random[2] ? it.random[2].key : "";
-        const cands = D.AFFIX_POOL.filter(a => !baseKeys.has(a.key) && a.key !== oldKey);
-        if (!cands.length) { UI.toast("已無其他可重鑄詞條"); return; }
-        save.res.mythicCores--; save.res.wood -= 50;
-        const pick = cands[Math.floor(Math.random() * cands.length)];
-        const valRaw = pick.min + (pick.max - pick.min) * (0.85 + Math.random() * 0.15);
-        const rolled = { key: pick.key, val: pick.isInt ? Math.max(pick.min, Math.round(valRaw)) : Number(valRaw.toFixed(2)) };
-        if (it.random.length >= 3) it.random[2] = rolled;
-        else it.random.push(rolled);
-        addLifeXp("smith", 40); AUD.playSfx("forge");
-        persist(); renderHudAndDocks(true);
-        UI.toast(`🔥 神話重鑄成功！【${it.name}】第 3 詞條 → ${pick.label} ${pick.fmt(rolled.val)}！`, 4800);
-        openForgeModal(bObj, "bag");
-      }));
-      body.querySelectorAll("[data-del-eq]").forEach(btn => UI.onTap(btn, () => {
-        if (isFacilityBlocked(bObj, "forge")) return;
-        const it = save.bag.find(x => x.uid === btn.dataset.delEq);
-        if (!it) return;
-        const got = it.rarity === "mythic" ? 32 : (it.rarity === "legend" ? 18 : (it.rarity === "epic" ? 12 : 7));
-        save.bag = save.bag.filter(x => x.uid !== it.uid); save.res.iron += got; AUD.playSfx("coin");
-        persist(); renderHudAndDocks(true); UI.toast(`🔨 拆除【${it.name}】獲得 🔩+${got}`); openForgeModal(bObj, "bag");
+        UI.toast(cur + 1 >= maxWpnLv
+          ? `🔥 神話覺醒！【${h.name}・${wm.name}】達 Lv.5 神話無雙！`
+          : `⚒️ 【${h.name}・${wm.name}】強化至 Lv.${cur + 1}！`, 3600);
+        openForgeModal(forgeB, fTab);
       }));
     });
   }
@@ -4071,20 +3713,16 @@
     const h = D.heroes.find(x => x.id === heroMgrId) || D.heroes[0];
     const st = getHeroFullStats(h.id, 1);
     const maxHeroLv = D.MAX_HERO_LV || 5;
-    const heroLvCosts = D.HERO_LV_COSTS || [0, 45, 95, 175, 280];
+    const heroLvCosts = D.HERO_LV_COSTS || [0, 38, 82, 145, 230];
     const isMaxLv = st.metaLv >= maxHeroLv;
-    const lvCost = Math.round((heroLvCosts[st.metaLv] || 280) * disc);
-    const eqRec = save.equipped[h.id] || {};
-    const lifeSk = D.LIFE_SKILLS[h.lifeSkill];
+    const lvCost = Math.round((heroLvCosts[st.metaLv] || 230) * disc);
+    const wMeta = D.getHeroWeaponMeta(h.id);
+    const forgeB = save.buildings.find(x => x.id === "forge");
+    const forgeLv = forgeB ? (forgeB.lv || 1) : 1;
+    const maxWpnLv = D.MAX_WEAPON_LV || 5;
+    const allowedWpnMax = forgeLv >= 3 ? maxWpnLv : (forgeLv >= 2 ? 4 : 3);
+    const wCost = getWeaponUpgradeCost(st.weaponLv, forgeLv);
 
-    const recItems = {};
-    for (const slot of Object.keys(D.EQUIP_SLOTS)) {
-      const cands = save.bag.filter(x => x.slot === slot && (!getItemHolder(x.uid) || getItemHolder(x.uid).id === h.id));
-      cands.sort((a, b) => scoreEquipForHero(b, h) - scoreEquipForHero(a, h));
-      recItems[slot] = cands[0] || null;
-    }
-
-    // 計算單將或全軍已點技能
     const learnBranchForHero = (heroObj, branchCode) => {
       const order = ["root", `${branchCode.toLowerCase()}1`, `${branchCode.toLowerCase()}2`, `${branchCode.toLowerCase()}3`];
       let learned = 0, spent = 0;
@@ -4107,6 +3745,8 @@
     if (heroMgrTab === "stats") {
       const showSrc = heroMgrSkin === "demon" ? h.imgDemon : (heroMgrSkin === "casual" ? h.imgCasual : h.imgBattle);
       const rb = D.ROLE_BADGES && D.ROLE_BADGES[h.role];
+      const rarByLv = ["common", "rare", "epic", "legend", "mythic"];
+      const wRar = rarByLv[Math.min(4, st.weaponLv - 1)];
       bodySection = `
         <div class="heroShowcaseWrap">
           <div class="heroShowcaseFrame ${heroMgrSkin === "demon" ? "isDemon" : ""}">
@@ -4114,8 +3754,8 @@
           </div>
           <div>
             <div class="txtGold" style="font-size:15.5px">${h.fullName} ${D.elemBadgeHtml(h.elem)} ${rb ? `<span class="equippedTag">${rb.ico}${h.role}</span>` : ""}</div>
-            <div style="font-size:12px;margin-top:3px"><b>${h.role}</b>・${rangeBadgeText(h)}｜階級 <b>【${st.metaRankTitle}】Lv.${st.metaLv}/${maxHeroLv}</b>｜${lifeSk.name}</div>
-            <div class="txtMuted" style="font-size:11px;margin-top:1px">精簡 5 階質變突破：每階攻+4 / 總攻+12% / 暴+2%（滿階共 +48% 總攻＋8% 暴擊！）</div>
+            <div style="font-size:12px;margin-top:3px"><b>${h.role}</b>・${rangeBadgeText(h)}｜階級 <b>【${st.metaRankTitle}】Lv.${st.metaLv}/${maxHeroLv}</b></div>
+            <div class="txtMuted" style="font-size:11px;margin-top:1px">5 階質變突破：每階攻+4 / 總攻+12% / 暴+2%（滿階 +48% 總攻＋8% 暴擊！）</div>
             <div class="skinPillRow">
               <button class="skinPillBtn ${heroMgrSkin === "battle" ? "active" : ""}" data-hskin="battle" type="button">⚔️ 戰甲</button>
               <button class="skinPillBtn demonBtn ${heroMgrSkin === "demon" ? "active" : ""}" data-hskin="demon" type="button">🩸 魔化形態</button>
@@ -4124,44 +3764,47 @@
             <div style="margin-top:7px">
               ${isMaxLv
                 ? `<button id="btnTrainLv" class="mBtn" type="button" disabled>👑 已達無雙滿階 Lv.${maxHeroLv}</button>`
-                : `<button id="btnTrainLv" class="mBtn jade ${(!bObj || save.res.meat < lvCost) ? "poor" : ""}" type="button">${bObj ? `🍖 突破至【${(D.HERO_RANK_TITLES || [])[st.metaLv] || "Lv." + (st.metaLv + 1)}】Lv.${st.metaLv + 1} (🍖${lvCost})` : `🔒 需先蓋演武院 (🍖${lvCost})`}</button>`}
+                : `<button id="btnTrainLv" class="mBtn jade ${save.res.meat < lvCost ? "poor" : ""}" type="button">🍖 突破至【${(D.HERO_RANK_TITLES || [])[st.metaLv] || "Lv." + (st.metaLv + 1)}】Lv.${st.metaLv + 1} (🍖${lvCost})</button>`}
             </div>
           </div>
         </div>
         <div class="cardPanel">
           <div class="statGrid">
             ${h.isSupport ? `
-              <div class="statCell"><small>全隊攻擊光環 (含培養/裝/天賦)</small><b>+${Math.round(st.supAura * 100)}%</b></div>
+              <div class="statCell"><small>全隊攻擊光環 (含神兵/天賦)</small><b>+${Math.round(st.supAura * 100)}%</b></div>
               <div class="statCell"><small>全隊暴擊光環</small><b>+${Math.round(st.supAuraCrit * 100)}%</b></div>
               <div class="statCell"><small>後勤出車冷卻 / 移速</small><b>${st.supSolCd}s / ${st.supSolSpd}x</b></div>
               <div class="statCell"><small>激勵持續時間</small><b>${st.supBuffDur} 秒</b></div>
               <div class="statCell"><small>後勤兵種</small><b>${h.soldier}</b></div>
               <div class="statCell"><small>覆蓋範圍</small><b>👑 全圖光環</b></div>
             ` : `
-              <div class="statCell"><small>總攻擊力 (基礎+裝+天賦)</small><b>${st.totalAtk} (${st.baseAtk}+${st.eqAtk}+${st.talAtk})</b></div>
+              <div class="statCell"><small>總攻擊力 (基礎+神兵+天賦)</small><b>${st.totalAtk} (${st.baseAtk}+${st.eqAtk}+${st.talAtk})</b></div>
               <div class="statCell"><small>攻擊間隔 / 攻速</small><b>${st.realCd.toFixed(2)}s (+${Math.round(st.spdPct * 100)}%)</b></div>
               <div class="statCell"><small>暴擊 / 暴傷</small><b>${Math.round(st.crit * 100)}% / ${Math.round(st.critDmg * 100)}%</b></div>
               <div class="statCell"><small>射程 / 目標數</small><b>${rangeBadgeText(h)} / ${st.targets}敵</b></div>
-              <div class="statCell"><small>剋屬傷 / 碎盾傷</small><b>+${Math.round(st.elemBonus * 100)}% / +${Math.round(st.shieldBonus * 100)}%</b></div>
-              <div class="statCell"><small>打王傷 / 帶兵</small><b>+${Math.round(st.bossBonus * 100)}% / ${h.soldier}</b></div>
+              <div class="statCell"><small>元素威力 / 碎盾傷</small><b>+${Math.round(st.elemBonus * 100)}% / +${Math.round(st.shieldBonus * 100)}%</b></div>
+              <div class="statCell"><small>斬王傷 / 帶兵</small><b>+${Math.round(st.bossBonus * 100)}% / ${h.soldier}</b></div>
             `}
           </div>
         </div>
-        <div class="cardRow" style="margin:6px 0">
-          <b class="txtGold">🛡️ 4 部位裝備欄（${bObj ? "點擊更換＋新舊對比" : "🔒 需先興建演武院才可換裝"}）</b>
-          <button id="btnAutoEquip" class="mBtn amber ${bObj ? "" : "poor"}" type="button">${bObj ? "✨ 本將適性配裝" : "🔒 需演武院換裝"}</button>
-        </div>
-        <div class="equipSlotGrid">
-          ${Object.values(D.EQUIP_SLOTS).map(sl => {
-            const cur = eqRec[sl.id] ? save.bag.find(x => x.uid === eqRec[sl.id]) : null;
-            const best = recItems[sl.id];
-            const hasBetter = best && (!cur || scoreEquipForHero(best, h) > scoreEquipForHero(cur, h));
-            return `<button class="equipSlotCard ${cur ? "rar-" + cur.rarity : ""}" data-pick-slot="${sl.id}" type="button">
-              <b>${sl.ico} ${sl.name}：${cur ? `${cur.ico}${cur.name} ★${cur.star}` : "（空槽）"}</b>
-              <small>${cur ? formatEquipStatsLine(cur) : (bObj ? "點擊挑選裝備" : "🔒 興建演武院後開放穿戴")}</small>
-              ${hasBetter ? `<span class="recBadge">💡建議換：${best.ico}${best.name}</span>` : ""}
-            </button>`;
-          }).join("")}
+        <div class="cardPanel rar-${wRar}" style="margin-top:6px">
+          <div class="cardRow">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">
+              ${renderEquipThumbHtml(wMeta, false)}
+              <div style="min-width:0">
+                <b>⚒️ 專屬神兵：${wMeta.name}</b>
+                <span class="equippedTag ${st.weaponMythic ? "mythicTag" : ""}">${st.weaponMythic ? "🔥神話無雙" : `Lv.${st.weaponLv} ${st.weaponRankTitle}`}</span><br>
+                <div style="font-size:11.5px;margin-top:2px">${CALC.formatWeaponStatsLine(h, st.weaponLv)}</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap">
+              ${st.weaponLv >= maxWpnLv
+                ? `<button class="mBtn" type="button" disabled>👑 滿階</button>`
+                : (st.weaponLv >= allowedWpnMax
+                  ? `<button id="btnGoForgeFromHero" class="mBtn amber" type="button">⚒️ 升神兵閣解鎖</button>`
+                  : `<button id="btnDirectUpWpn" class="mBtn ${st.weaponLv === 4 ? "amber" : "jade"} ${save.res.iron < wCost ? "poor" : ""}" type="button">⚒️ 強化 Lv.${st.weaponLv + 1} (🔩${wCost})</button>`)}
+            </div>
+          </div>
         </div>
       `;
     } else {
@@ -4333,35 +3976,34 @@
 
     const elemLbl = heroMgrElem === "全部" ? "全屬性" : (D.ELEMENTS[heroMgrElem].ico + D.ELEMENTS[heroMgrElem].name);
     const html = `
-      ${bObj ? makeGarrisonBarHtml(bObj) : `
-        <div class="garrisonBar slacking">
-          <div class="cardRow">
-            <div>
-              <b>🔒 尚未興建【🔭 觀星演武院】</b>
-              <div class="txtBad" style="font-size:12px;margin-top:2px">目前僅為名將圖鑑預覽；特訓升等、穿戴裝備、點亮天賦與全軍整軍皆須先蓋好觀星演武院！</div>
+      <div class="cardPanel" style="margin-bottom:6px">
+        <div class="cardRow">
+          <div>
+            <b>🍖 演武炊場 Lv.${acadLv}/${D.MAX_BUILDING_LV || 3}</b>
+            <div style="font-size:11.5px;color:#5a4630;margin-top:2px">
+              軍糧訓練折扣：<b>-${Math.round((1 - disc) * 100)}%</b>｜${acadLv >= 3 ? "👑 Lv.3 全軍常駐攻速 +6% 已啟用！" : "升至 Lv.3 解鎖全軍攻速 +6% ＋ 訓練費 -22%！"}
             </div>
-            <button id="btnGoBuildAcad" class="mBtn amber" type="button">🏗️ 興建演武院 (🪵${acadDef.wood} 🍖${acadDef.meat})</button>
           </div>
-        </div>`}
+          <div>${makeBuildingUpgradeBtnHtml(bObj)}</div>
+        </div>
+      </div>
       <div class="armyQuickBar">
         <div class="armyQuickHead">
-          <span>⚡ 全軍一鍵整軍（優先強化出征 8 將，生肉 🍖${Math.floor(save.res.meat)}）</span>
-          <small class="txtMuted">一鍵搞定配裝／升等／配技能／全洗點</small>
+          <span>⚡ 全軍一鍵整軍（優先強化出征 8 將｜🍖${Math.floor(save.res.meat)} 🔩${Math.floor(save.res.iron)}）</span>
+          <small class="txtMuted">一鍵搞定升等／神兵／配技能／洗點</small>
         </div>
         <div class="armyQuickBtns">
-          <button id="btnArmyAutoEquip" class="mBtn jade ${bObj ? "" : "poor"}" type="button">✨ 全軍適性配裝</button>
-          <button id="btnArmyUnequipAll" class="mBtn ${bObj ? "" : "poor"}" type="button">↩️ 全軍卸裝</button>
-          <button id="btnArmyLevelUp" class="mBtn amber ${bObj ? "" : "poor"}" type="button">⬆️ 全軍一鍵升等</button>
-          <button id="btnArmyAutoSkill" class="mBtn purple ${bObj ? "" : "poor"}" type="button">🌳 全軍一鍵配技能</button>
-          <button id="btnArmyResetAllSkill" class="mBtn danger ${bObj ? "" : "poor"}" type="button">🔄 全軍免費洗點</button>
+          <button id="btnArmyLevelUp" class="mBtn amber" type="button">⬆️ 主力一鍵升等</button>
+          <button id="btnArmyUpgradeWeapons" class="mBtn jade" type="button">⚒️ 主力強化神兵</button>
+          <button id="btnArmyAutoSkill" class="mBtn purple" type="button">🌳 主力一鍵配技能</button>
+          <button id="btnArmyResetAllSkill" class="mBtn danger" type="button">🔄 全軍免費洗點</button>
         </div>
       </div>
       <div class="cardRow" style="margin-bottom:6px">
         <div class="subTabs" style="margin:0">
-          <button class="subTabBtn ${heroMgrTab === "stats" ? "active" : ""}" data-htab="stats" type="button">📊 屬性＆裝備</button>
+          <button class="subTabBtn ${heroMgrTab === "stats" ? "active" : ""}" data-htab="stats" type="button">📊 屬性＆神兵</button>
           <button class="subTabBtn ${heroMgrTab === "tree" ? "active" : ""}" data-htab="tree" type="button">🌳 專屬互斥雙流派</button>
         </div>
-        <div style="display:flex;gap:5px;flex-wrap:wrap">${makeBuildingUpgradeBtnHtml(bObj)}${bObj ? `<button id="btnMoveAcad" class="mBtn" type="button">📦 搬家</button>` : ""}</div>
       </div>
       <div class="heroFilterToggleRow">
         <button id="btnToggleHeroFilters" class="heroFilterSummaryBtn" type="button">🔍 篩選：${heroMgrFaction} · ${heroMgrFilter} · ${elemLbl}（共 ${filtered.length} 將） ${heroFilterOpen ? "▲" : "▼"}</button>
@@ -4380,25 +4022,14 @@
       </div>
       ${bodySection}
     `;
-    const modalTitleTxt = bObj ? `🥋 武將培養・觀星演武院 (${sk.title})` : `📖 武將圖鑑預覽（尚未蓋觀星演武院）`;
+    const modalTitleTxt = `🍖 演武炊場・武將進階與專屬天賦 (Lv.${acadLv})`;
     UI.openModal(modalTitleTxt, html, (body) => {
-      // 恢復橫向捲軸位置並持續追蹤，徹底解決點選武將跳回第一隻！
       const stripEl = body.querySelector(".heroRosterStrip");
       if (stripEl) {
         stripEl.scrollLeft = lastHeroStripScroll;
         stripEl.addEventListener("scroll", () => { lastHeroStripScroll = stripEl.scrollLeft; }, { passive: true });
       }
 
-      const goBuild = body.querySelector("#btnGoBuildAcad");
-      if (goBuild && acadDef) UI.onTap(goBuild, () => {
-        if (save.res.wood < acadDef.wood || save.res.meat < acadDef.meat) {
-          UI.toast(`資源不足！興建觀星演武院需要 🪵${acadDef.wood} ＋ 🍖${acadDef.meat}`);
-          return;
-        }
-        startPlaceBuilding("academy", null, acadDef.wood, acadDef.meat);
-      });
-
-      // ⚡ 全軍一鍵整軍五大功能
       const getPriorityHeroOrder = () => {
         const sqIds = (save.squads && save.squads[save.faction]) ? save.squads[save.faction] : D.DEFAULT_SQUADS[save.faction] || [];
         const sqSet = new Set(sqIds);
@@ -4407,46 +4038,34 @@
         return { sqHeroes, allOrdered: [...sqHeroes, ...rest] };
       };
 
-      const btnArmyEq = body.querySelector("#btnArmyAutoEquip");
-      if (btnArmyEq) UI.onTap(btnArmyEq, () => {
-        if (isFacilityBlocked(bObj, "academy")) return;
-        for (const hh of D.heroes) save.equipped[hh.id] = { weapon: null, armor: null, mount: null, trinket: null };
-        const usedUids = new Set();
-        let eqCount = 0;
-        const { allOrdered } = getPriorityHeroOrder();
-        for (const hh of allOrdered) {
-          for (const slot of Object.keys(D.EQUIP_SLOTS)) {
-            const cands = save.bag.filter(it => it.slot === slot && !usedUids.has(it.uid));
-            if (!cands.length) continue;
-            cands.sort((a, b) => scoreEquipForHero(b, hh) - scoreEquipForHero(a, hh));
-            save.equipped[hh.id][slot] = cands[0].uid;
-            usedUids.add(cands[0].uid);
-            eqCount++;
-          }
+      const btnArmyWpn = body.querySelector("#btnArmyUpgradeWeapons");
+      if (btnArmyWpn) UI.onTap(btnArmyWpn, () => {
+        const { sqHeroes } = getPriorityHeroOrder();
+        const forgeB = save.buildings.find(x => x.id === "forge");
+        const fLv = forgeB ? (forgeB.lv || 1) : 1;
+        const capLv = Math.min(maxWpnLv, fLv >= 3 ? 5 : (fLv >= 2 ? 4 : 3));
+        let ups = 0, spent = 0;
+        while (ups < 32) {
+          const cands = sqHeroes.filter(hh => ((save.heroWeaponLv && save.heroWeaponLv[hh.id]) || 1) < capLv);
+          if (!cands.length) break;
+          cands.sort((a, b) => ((save.heroWeaponLv && save.heroWeaponLv[a.id]) || 1) - ((save.heroWeaponLv && save.heroWeaponLv[b.id]) || 1));
+          const pick = cands[0];
+          const curWLv = (save.heroWeaponLv && save.heroWeaponLv[pick.id]) || 1;
+          const cost = getWeaponUpgradeCost(curWLv);
+          if (save.res.iron < cost) break;
+          save.res.iron -= cost;
+          save.heroWeaponLv = save.heroWeaponLv || {};
+          save.heroWeaponLv[pick.id] = curWLv + 1;
+          ups++; spent += cost;
         }
-        persist(); AUD.playSfx("coin");
-        UI.toast(eqCount ? `✨ 全軍適性配裝完成！優先配妥出征 8 將，共穿戴 ${eqCount} 件神裝！` : "倉庫目前尚無裝備可穿！");
-        openHeroCultivateModal(bObj, true);
-      });
-
-      const btnArmyUn = body.querySelector("#btnArmyUnequipAll");
-      if (btnArmyUn) UI.onTap(btnArmyUn, () => {
-        if (isFacilityBlocked(bObj, "academy")) return;
-        let removed = 0;
-        for (const hh of D.heroes) {
-          const rec = save.equipped[hh.id] || {};
-          for (const slot of Object.keys(D.EQUIP_SLOTS)) {
-            if (rec[slot]) { rec[slot] = null; removed++; }
-          }
-        }
-        persist(); AUD.playSfx("coin");
-        UI.toast(removed ? `↩️ 已全軍卸裝，共回收 ${removed} 件裝備至倉庫！` : "全軍目前皆未穿戴裝備。");
+        persist(); renderHudAndDocks(true);
+        if (ups > 0) { AUD.playSfx("forge"); UI.toast(`⚒️ 主力神兵共強化 ${ups} 階（耗 🔩${spent}）！`, 4000); }
+        else UI.toast(`🔩 精鐵不足或主力神兵已達目前神兵閣上限 Lv.${capLv}！`);
         openHeroCultivateModal(bObj, true);
       });
 
       const btnArmyLv = body.querySelector("#btnArmyLevelUp");
       if (btnArmyLv) UI.onTap(btnArmyLv, () => {
-        if (isFacilityBlocked(bObj, "academy")) return;
         const { sqHeroes } = getPriorityHeroOrder();
         let ups = 0, spent = 0;
         while (ups < 40) {
@@ -4455,22 +4074,20 @@
           cands.sort((a, b) => (save.heroLv[a.id] || 1) - (save.heroLv[b.id] || 1));
           const pick = cands[0];
           const curLv = save.heroLv[pick.id] || 1;
-          const cost = Math.round((heroLvCosts[curLv] || 280) * disc);
+          const cost = Math.round((heroLvCosts[curLv] || 230) * disc);
           if (save.res.meat < cost) break;
           save.res.meat -= cost;
           save.heroLv[pick.id] = curLv + 1;
-          addLifeXp("scholar", 20);
           ups++; spent += cost;
         }
         persist(); renderHudAndDocks(true);
         if (ups > 0) { AUD.playSfx("coin"); UI.toast(`⬆️ 全軍突破完成！出征主力共進階 ${ups} 階（耗 🍖${spent}）！`, 4000); }
-        else UI.toast(`🍖 生肉不足或出征主力已全數滿階 Lv.${maxHeroLv}！`);
+        else UI.toast(`🍖 軍糧不足或出征主力已全數滿階 Lv.${maxHeroLv}！`);
         openHeroCultivateModal(bObj, true);
       });
 
       const btnArmySk = body.querySelector("#btnArmyAutoSkill");
       if (btnArmySk) UI.onTap(btnArmySk, () => {
-        if (isFacilityBlocked(bObj, "academy")) return;
         const { sqHeroes } = getPriorityHeroOrder();
         let totLearned = 0, totSpent = 0;
         for (const hh of sqHeroes) {
@@ -4478,17 +4095,15 @@
           const br = lock || ((D.getHeroBranches && D.getHeroBranches(hh.id).rec) || "L");
           const r = learnBranchForHero(hh, br);
           totLearned += r.learned; totSpent += r.spent;
-          if (r.learned > 0) addLifeXp("scholar", r.learned * 18);
         }
         persist(); renderHudAndDocks(true);
         if (totLearned > 0) { AUD.playSfx("coin"); UI.toast(`🌳 全軍一鍵配技能完成！點亮 ${totLearned} 個推薦流派節點（耗 🍖${totSpent}）！`, 4400); }
-        else UI.toast("🍖 生肉不足或出征主力推薦流派皆已點滿！");
+        else UI.toast("🍖 軍糧不足或出征主力推薦流派皆已點滿！");
         openHeroCultivateModal(bObj, true);
       });
 
       const btnArmyReset = body.querySelector("#btnArmyResetAllSkill");
       if (btnArmyReset) UI.onTap(btnArmyReset, () => {
-        if (isFacilityBlocked(bObj, "academy")) return;
         let totRef = 0, heroCnt = 0;
         for (const hh of D.heroes) {
           const arr = save.talents[hh.id] || [];
@@ -4500,7 +4115,7 @@
         }
         save.res.meat += totRef;
         persist(); renderHudAndDocks(true);
-        UI.toast(heroCnt ? `🔄 已為全軍 ${heroCnt} 位武將免費洗點，全額退還 🍖+${totRef} 生肉！` : "目前全軍尚未點亮任何天賦。");
+        UI.toast(heroCnt ? `🔄 已為全軍 ${heroCnt} 位武將免費洗點，全額退還 🍖+${totRef} 軍糧！` : "目前全軍尚未點亮任何天賦。");
         openHeroCultivateModal(bObj, true);
       });
 
@@ -4517,37 +4132,32 @@
         heroMgrSelNode = "root";
         openHeroCultivateModal(bObj, true);
       }));
-      bindGarrisonBar(body, bObj, () => openHeroCultivateModal(bObj, true));
       bindBuildingUpgradeBtn(body, bObj, () => openHeroCultivateModal(bObj, true));
-      const mv = body.querySelector("#btnMoveAcad"); if (mv && bObj) UI.onTap(mv, () => startPlaceBuilding(bObj.id, bObj.uid));
 
       const tr = body.querySelector("#btnTrainLv");
       if (tr) UI.onTap(tr, () => {
-        if (isFacilityBlocked(bObj, "academy")) return;
         if (st.metaLv >= maxHeroLv) { UI.toast(`👑 已達無雙滿階 Lv.${maxHeroLv}！`); return; }
-        if (save.res.meat < lvCost) { UI.toast(`生肉不足 🍖${lvCost}`); return; }
-        save.res.meat -= lvCost; save.heroLv[h.id] = st.metaLv + 1; addLifeXp("scholar", 28); AUD.playSfx("coin");
+        if (save.res.meat < lvCost) { UI.toast(`軍糧不足 🍖${lvCost}`); return; }
+        save.res.meat -= lvCost; save.heroLv[h.id] = st.metaLv + 1; AUD.playSfx("coin");
         const newRank = (D.HERO_RANK_TITLES || [])[st.metaLv] || `Lv.${st.metaLv + 1}`;
         persist(); renderHudAndDocks(true); UI.toast(`🥋 ${h.name} 突破為【${newRank}】Lv.${st.metaLv + 1}/${maxHeroLv}（總攻+12%/攻+4/暴+2%）！`); openHeroCultivateModal(bObj, true);
       });
-      const autoBtn = body.querySelector("#btnAutoEquip");
-      if (autoBtn) UI.onTap(autoBtn, () => {
-        if (isFacilityBlocked(bObj, "academy")) return;
-        let changed = 0;
-        for (const slot of Object.keys(D.EQUIP_SLOTS)) {
-          const best = recItems[slot];
-          if (best && save.equipped[h.id][slot] !== best.uid) { save.equipped[h.id][slot] = best.uid; changed++; }
-        }
-        persist(); AUD.playSfx("coin");
-        UI.toast(changed ? `✨ 已為 ${h.name} 穿妥 ${changed} 件最佳神裝！` : "目前已是最佳配裝！");
+
+      const directWpn = body.querySelector("#btnDirectUpWpn");
+      if (directWpn) UI.onTap(directWpn, () => {
+        if (st.weaponLv >= allowedWpnMax) { UI.toast(`請先升級神兵閣解鎖 Lv.${st.weaponLv + 1}！`); return; }
+        if (save.res.iron < wCost) { UI.toast(`精鐵不足 🔩${wCost}`); return; }
+        save.res.iron -= wCost;
+        save.heroWeaponLv = save.heroWeaponLv || {};
+        save.heroWeaponLv[h.id] = st.weaponLv + 1;
+        AUD.playSfx("forge"); persist(); renderHudAndDocks(true);
+        const nxtTitle = (D.WEAPON_RANK_TITLES || [])[st.weaponLv] || `Lv.${st.weaponLv + 1}`;
+        UI.toast(`⚒️ 【${wMeta.name}】淬鍊突破至 Lv.${st.weaponLv + 1}・${nxtTitle}！`, 4200);
         openHeroCultivateModal(bObj, true);
       });
-      body.querySelectorAll("[data-pick-slot]").forEach(btn => UI.onTap(btn, () => {
-        if (isFacilityBlocked(bObj, "academy")) return;
-        openSlotEquipPicker(h, btn.dataset.pickSlot, bObj);
-      }));
+      const goForgeBtn = body.querySelector("#btnGoForgeFromHero");
+      if (goForgeBtn) UI.onTap(goForgeBtn, () => openForgeModal(save.buildings.find(x => x.id === "forge")));
 
-      // 技能節點互動（先預覽再確認＋嚴格左右流派互斥鎖定！）
       const byId = Object.fromEntries(h.tree.map(n => [n.id, n]));
       body.querySelectorAll("[data-nid]").forEach(b => UI.onTap(b, () => {
         heroMgrSelNode = b.dataset.nid;
@@ -4555,39 +4165,35 @@
       }));
       const confirmBtn = body.querySelector("#btnConfirmLearnTal");
       if (confirmBtn) UI.onTap(confirmBtn, () => {
-        if (isFacilityBlocked(bObj, "academy")) return;
         const node = byId[heroMgrSelNode];
         if (!node) return;
         const chk = CALC.canLearnTalentNode(save, h.id, node.id);
         if (!chk.ok) { UI.toast(`🔒 ${chk.reason}`, 3600); return; }
         const c = Math.round(node.cost * disc);
-        if (save.res.meat < c) { UI.toast(`生肉不足 🍖${c}`); return; }
+        if (save.res.meat < c) { UI.toast(`軍糧不足 🍖${c}`); return; }
         save.res.meat -= c; save.talents[h.id] = save.talents[h.id] || []; save.talents[h.id].push(node.id);
-        addLifeXp("scholar", 25); AUD.playSfx("coin"); persist(); renderHudAndDocks(true);
+        AUD.playSfx("coin"); persist(); renderHudAndDocks(true);
         UI.toast(`🌳 成功點亮【${node.ico || ""}${node.name}】${node.shortFx || node.desc}`, 4200);
         openHeroCultivateModal(bObj, true);
       });
 
       const btnBrL = body.querySelector("#btnOneClickBranchL");
       if (btnBrL) UI.onTap(btnBrL, () => {
-        if (isFacilityBlocked(bObj, "academy")) return;
         if (CALC.getHeroBranchLock(save, h.id) === "R") { UI.toast("⛔ 已鎖定右流派，請先點「🔄 免費洗點」即可換流派！"); return; }
         const r = learnBranchForHero(h, "L");
-        if (r.learned > 0) { addLifeXp("scholar", r.learned * 20); AUD.playSfx("coin"); persist(); renderHudAndDocks(true); UI.toast(`⚡ 一鍵點亮左流派 ${r.learned} 個節點（耗 🍖${r.spent}）！`); openHeroCultivateModal(bObj, true); }
-        else UI.toast("🍖 生肉不足或左流派已點滿！");
+        if (r.learned > 0) { AUD.playSfx("coin"); persist(); renderHudAndDocks(true); UI.toast(`⚡ 一鍵點亮左流派 ${r.learned} 個節點（耗 🍖${r.spent}）！`); openHeroCultivateModal(bObj, true); }
+        else UI.toast("🍖 軍糧不足或左流派已點滿！");
       });
       const btnBrR = body.querySelector("#btnOneClickBranchR");
       if (btnBrR) UI.onTap(btnBrR, () => {
-        if (isFacilityBlocked(bObj, "academy")) return;
         if (CALC.getHeroBranchLock(save, h.id) === "L") { UI.toast("⛔ 已鎖定左流派，請先點「🔄 免費洗點」即可換流派！"); return; }
         const r = learnBranchForHero(h, "R");
-        if (r.learned > 0) { addLifeXp("scholar", r.learned * 20); AUD.playSfx("coin"); persist(); renderHudAndDocks(true); UI.toast(`💥 一鍵點亮右流派 ${r.learned} 個節點（耗 🍖${r.spent}）！`); openHeroCultivateModal(bObj, true); }
-        else UI.toast("🍖 生肉不足或右流派已點滿！");
+        if (r.learned > 0) { AUD.playSfx("coin"); persist(); renderHudAndDocks(true); UI.toast(`💥 一鍵點亮右流派 ${r.learned} 個節點（耗 🍖${r.spent}）！`); openHeroCultivateModal(bObj, true); }
+        else UI.toast("🍖 軍糧不足或右流派已點滿！");
       });
 
       const rs = body.querySelector("#btnResetTal");
       if (rs) UI.onTap(rs, () => {
-        if (isFacilityBlocked(bObj, "academy")) return;
         let ref = 0; (save.talents[h.id] || []).forEach(id => { if (byId[id]) ref += Math.round(byId[id].cost * disc); });
         save.res.meat += ref; save.talents[h.id] = []; persist(); renderHudAndDocks(true);
         UI.toast(`🔄 已免費洗點退還 🍖${ref}，左右流派已重新解鎖！`); openHeroCultivateModal(bObj, true);
@@ -4595,211 +4201,86 @@
     }, false, !!preserveScroll);
   }
 
-  function openSlotEquipPicker(hero, slotId, bObj) {
-    if (isFacilityBlocked(bObj, "academy")) return;
-    const slotCfg = D.EQUIP_SLOTS[slotId], curUid = save.equipped[hero.id][slotId];
-    const curItem = curUid ? save.bag.find(x => x.uid === curUid) : null;
-    const curScore = curItem ? scoreEquipForHero(curItem, hero) : 0;
-    const list = save.bag.filter(x => x.slot === slotId).sort((a, b) => {
-      const ha = getItemHolder(a.uid) ? 1 : 0, hb = getItemHolder(b.uid) ? 1 : 0;
-      if (ha !== hb) return ha - hb;
-      return scoreEquipForHero(b, hero) - scoreEquipForHero(a, hero);
-    });
-    const html = `
-      <div class="cardRow" style="margin-bottom:8px">
-        <span>為 <b>${hero.fullName}</b> 更換【${slotCfg.ico}${slotCfg.name}】</span>
-        <button id="btnBackHero" class="mBtn" type="button">← 返回培養</button>
-      </div>
-      <div class="cardPanel">
-        <b>目前穿戴：</b>${curItem ? `${curItem.ico} ${curItem.name} ★${curItem.star}（${formatEquipStatsLine(curItem)}）` : "無"}
-        ${curItem ? `<button id="btnUnequip" class="mBtn danger" style="float:right" type="button">卸下</button>` : ""}
-      </div>
-      ${list.map((it, idx) => {
-        const holder = getItemHolder(it.uid), sc = scoreEquipForHero(it, hero), diff = sc - curScore;
-        const diffTag = diff > 0 ? `<span class="diffUp">▲戰力提升 +${diff}</span>` : (diff < 0 ? `<span class="diffDown">▼略低 ${diff}</span>` : `<span class="diffEq">持平</span>`);
-        return `<div class="cardPanel rar-${it.rarity}" style="${holder ? "opacity:0.74" : ""}">
-          <div class="cardRow">
-            <div>
-              <b>${it.ico} ${it.name} ★${it.star}</b> ${idx === 0 && !holder ? `<span class="recBadge">💡職業屬性推薦</span>` : ""} ${holder ? `<span class="equippedTag">已裝備：${holder.name}</span>` : ""}<br>
-              <div style="font-size:11px;margin-top:2px">${renderAffixHtml(it)}</div>
-              <div style="font-size:11px;margin-top:2px">${diffTag}</div>
-            </div>
-            <button class="mBtn jade" data-wear="${it.uid}" type="button">${it.uid === curUid ? "穿戴中" : "換上"}</button>
-          </div>
-        </div>`;
-      }).join("") || `<div class="cardPanel">倉庫還沒有【${slotCfg.name}】，先出征打製作圖再去鍛造坊！</div>`}
-    `;
-    UI.openModal(`🗡️ 更換裝備・新舊對比`, html, (body) => {
-      UI.onTap(body.querySelector("#btnBackHero"), () => openHeroCultivateModal(bObj));
-      const un = body.querySelector("#btnUnequip");
-      if (un) UI.onTap(un, () => {
-        if (isFacilityBlocked(bObj, "academy")) return;
-        save.equipped[hero.id][slotId] = null; persist(); openHeroCultivateModal(bObj);
-      });
-      body.querySelectorAll("[data-wear]").forEach(btn => UI.onTap(btn, () => {
-        if (isFacilityBlocked(bObj, "academy")) return;
-        const uid = btn.dataset.wear;
-        for (const h2 of D.heroes) if (save.equipped[h2.id][slotId] === uid) save.equipped[h2.id][slotId] = null;
-        save.equipped[hero.id][slotId] = uid; AUD.playSfx("coin"); persist();
-        UI.toast(`✅ 已為 ${hero.name} 換裝！`); openHeroCultivateModal(bObj);
-      }));
-    });
-  }
-
-  // 其他建築視窗：主公府（拓荒＋軍功兌換）、烤坊（動態剋屬便當）、兵營（出征誓師）、狗窩（免費梳毛＋獸皮換資源）
+  // ==================== 🏯 主公府（出征席位 6→7→8・開局銅錢・城門強化） ====================
   function openHallModal(bObj) {
-    const sk = getLifeSkillInfo("govern");
-    const curT = D.LAND_TIERS[Math.min(D.LAND_TIERS.length - 1, save.landTier || 0)];
-    const nxtT = D.LAND_TIERS[(save.landTier || 0) + 1];
-    const lockedBps = D.EQUIP_TEMPLATES.filter(t => !save.blueprints.includes(t.id));
+    const hLv = bObj ? (bObj.lv || 1) : 1;
+    const cap = maxDeployCap();
+    const startGold = (D.START_GOLD_BASE || 240) + (hLv >= 3 ? 50 : (hLv >= 2 ? 25 : 0));
+    const gateHp = 20 + (hLv >= 3 ? 6 : (hLv >= 2 ? 3 : 0));
+    const pros = computeVillageProsperity();
     const html = `
-      ${makeGarrisonBarHtml(bObj)}
-      <div class="cardPanel">
+      <div class="cardPanel" style="border-color:#d8b35a">
         <div class="cardRow">
-          <div><b>🏯 內政統御：【${sk.title} (Lv.${sk.lv})】</b><br><small>目前封地：${curT.label}｜主公府 Lv.${bObj ? bObj.lv : 1}</small></div>
-          <div style="display:flex;gap:5px;flex-wrap:wrap">${makeBuildingUpgradeBtnHtml(bObj)}${bObj ? `<button id="btnMoveB" class="mBtn" type="button">📦 搬家</button>` : ""}</div>
+          <div>
+            <b>🏯 主公府 Lv.${hLv}/${D.MAX_BUILDING_LV || 3}</b><br>
+            <small class="txtMuted">犬島權力中樞｜定時產出 🪵木材・決定戰場出征席位上限與城門防禦</small>
+          </div>
+          <div>${makeBuildingUpgradeBtnHtml(bObj)}</div>
         </div>
       </div>
       <div class="cardPanel">
-        ${nxtT ? `<div class="cardRow"><div><b>🌲 拓荒擴建：${nxtT.label}</b></div><button id="btnExpand" class="mBtn jade" type="button">拓荒 (🪵${nxtT.costWood})</button></div>`
-          : `<b>🎉 已解鎖 全部 12 處無雙巨城山水地基！</b>`}
-      </div>
-      <div class="cardPanel" style="border-color:#ffe084">
-        <b>🎖️ 軍功章兌換（勝利＆敗戰皆可得｜現有 🎖️${Math.floor(save.res.medals)}）</b>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
-          ${lockedBps.length ? `<button id="btnExBp" class="mBtn purple" type="button">📜 換1張未解鎖製作圖 (🎖️4)</button>` : ""}
-          <button id="btnExTicket" class="mBtn amber" type="button">🎫 換指定部位精良+鍛造券 (🎖️3)</button>
-          <button id="btnExRes" class="mBtn jade" type="button">📦 換 🍖35＋🔩25 (🎖️2)</button>
-          <button id="btnExCore" class="mBtn amber" type="button">🔥 換神話火種×1 (🎖️8)</button>
+        <div class="statGrid">
+          <div class="statCell"><small>戰場布陣席位上限</small><b>${cap} 席（Lv.1→6 / Lv.2→7 / Lv.3→8）</b></div>
+          <div class="statCell"><small>每局開局軍費</small><b>💰 ${startGold}</b></div>
+          <div class="statCell"><small>單人犬村城門血量</small><b>❤️ ${gateHp}</b></div>
+          <div class="statCell"><small>犬島繁榮度</small><b>${pros.tier.ico || "🏯"} ${pros.score} (${pros.tier.name})</b></div>
         </div>
+      </div>
+      <div class="cardPanel">
+        <b>📜 等級解鎖一覽</b>
+        <div style="font-size:12px;line-height:1.65;margin-top:4px;color:#4a3926">
+          <div>${hLv >= 1 ? "✅" : "🔒"} <b>Lv.1</b>：戰場可上陣 <b>6 席</b>・開局 💰240・城門 ❤️20</div>
+          <div>${hLv >= 2 ? "✅" : "🔒"} <b>Lv.2</b>：戰場可上陣 <b>7 席</b>・開局 💰265・城門 ❤️23</div>
+          <div>${hLv >= 3 ? "✅" : "🔒"} <b>Lv.3</b>：戰場可上陣 <b>8 席</b>・開局 💰290・城門 ❤️26・解鎖朱雀金頂外觀！</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+        <button id="btnHallBattle" class="mBtn amber" style="flex:1" type="button">⚔️ 選擇章節出征</button>
+        <button id="btnHallDir" class="mBtn jade" style="flex:1" type="button">🗺️ 檢視五大核心據點</button>
       </div>
     `;
-    UI.openModal("🏯 主公府・拓荒＆軍功兌換", html, (body) => {
-      bindGarrisonBar(body, bObj, () => openHallModal(bObj));
+    UI.openModal("🏯 主公府・統御席位與犬島政務", html, (body) => {
       bindBuildingUpgradeBtn(body, bObj, () => openHallModal(bObj));
-      const mv = body.querySelector("#btnMoveB"); if (mv && bObj) UI.onTap(mv, () => startPlaceBuilding(bObj.id, bObj.uid));
-      const ex = body.querySelector("#btnExpand");
-      if (ex && nxtT) UI.onTap(ex, () => {
-        if (isFacilityBlocked(bObj, "hall")) return;
-        if (save.res.wood < nxtT.costWood) { UI.toast("木材不足"); return; }
-        save.res.wood -= nxtT.costWood; save.landTier++; addLifeXp("govern", 45); AUD.playSfx("coin");
-        persist(); renderHudAndDocks(true); UI.toast(`🌲 拓荒完成：${nxtT.label}`); openHallModal(bObj);
-      });
-      const ebp = body.querySelector("#btnExBp");
-      if (ebp) UI.onTap(ebp, () => {
-        if (isFacilityBlocked(bObj, "hall")) return;
-        if (save.res.medals < 4) { UI.toast("軍功章不足 4 枚"); return; }
-        const pick = lockedBps[Math.floor(Math.random() * lockedBps.length)];
-        save.res.medals -= 4; save.blueprints.push(pick.id); AUD.playSfx("coin"); persist(); renderHudAndDocks(true);
-        UI.toast(`📜 解鎖新製作圖：【${pick.ico}${pick.name}】！`); openHallModal(bObj);
-      });
-      UI.onTap(body.querySelector("#btnExTicket"), () => {
-        if (isFacilityBlocked(bObj, "hall")) return;
-        if (save.res.medals < 3) { UI.toast("軍功章不足 3 枚"); return; }
-        save.res.medals -= 3; save.res.forgeTickets++; AUD.playSfx("coin"); persist(); renderHudAndDocks(true);
-        UI.toast("🎫 兌換成功！可於鍛造坊指定部位打造精良+神兵！"); openHallModal(bObj);
-      });
-      UI.onTap(body.querySelector("#btnExRes"), () => {
-        if (isFacilityBlocked(bObj, "hall")) return;
-        if (save.res.medals < 2) { UI.toast("軍功章不足 2 枚"); return; }
-        save.res.medals -= 2; save.res.meat += 35; save.res.iron += 25; AUD.playSfx("coin"); persist(); renderHudAndDocks(true);
-        UI.toast("📦 兌換成功！獲得 🍖35 🔩25"); openHallModal(bObj);
-      });
-      UI.onTap(body.querySelector("#btnExCore"), () => {
-        if (isFacilityBlocked(bObj, "hall")) return;
-        if (save.res.medals < 8) { UI.toast("軍功章不足 8 枚"); return; }
-        save.res.medals -= 8; save.res.mythicCores = (save.res.mythicCores || 0) + 1; AUD.playSfx("forge"); persist(); renderHudAndDocks(true);
-        UI.toast("🔥 兌換成功！獲得 神話火種×1（可於鍛造坊昇華神話無雙或重鑄第 3 詞條）！"); openHallModal(bObj);
-      });
+      UI.onTap(body.querySelector("#btnHallBattle"), () => { UI.closeModal(); openChapterSelectModal(); });
+      UI.onTap(body.querySelector("#btnHallDir"), () => openBuildingDirectoryModal());
     });
   }
 
-  // 🍖 犬王烤肉坊：改為「動態剋屬和牛便當」（進戰鬥自動偵測當場最弱屬性，派 🛵柴犬外送員飆車送來！）
-  function openBbqModal(bObj) {
-    const sk = getLifeSkillInfo("cook");
-    const bLv = bObj ? (bObj.lv || 1) : 1;
-    const pct = 16 + (bLv - 1) * 5 + (sk.lv - 1) * 3;
-    const html = `
-      ${makeGarrisonBarHtml(bObj)}
-      <div class="cardPanel">
-        <div class="cardRow">
-          <div><b>🍖 炭火廚藝：【${sk.title} (Lv.${sk.lv})】</b><br><small>犬王烤肉坊 Lv.${bObj ? bObj.lv : 1}｜升至 Lv.3 進階和牛大酒樓！</small></div>
-          <div style="display:flex;gap:5px;flex-wrap:wrap">${makeBuildingUpgradeBtnHtml(bObj)}${bObj ? `<button id="btnMoveB" class="mBtn" type="button">📦 搬家</button>` : ""}</div>
-        </div>
-      </div>
-      <div class="cardPanel">
-        <div class="cardRow">
-          <div>
-            <b>🛵 預訂【動態剋屬和牛便當】(+${pct}% 剋傷)</b><br>
-            <small class="txtMuted">不用提前猜！出征時會自動分析你<b>當場打得最吃力的屬性</b>，由鄙視柴犬外送員沿路飆車送進戰場直接生效！</small><br>
-            <small class="txtGood">目前狀態：${save.bentoPendingPct > 0 ? `✅ 已預訂（+${Math.round(save.bentoPendingPct * 100)}% 待外送）` : "尚未預訂"}</small>
-          </div>
-          <button id="btnOrderBento" class="mBtn amber" type="button">🍱 預訂外送 (🍖25)</button>
-        </div>
-      </div>
-    `;
-    UI.openModal("🍖 犬王烤肉坊・動態剋屬便當", html, (body) => {
-      bindGarrisonBar(body, bObj, () => openBbqModal(bObj));
-      bindBuildingUpgradeBtn(body, bObj, () => openBbqModal(bObj));
-      const mv = body.querySelector("#btnMoveB"); if (mv && bObj) UI.onTap(mv, () => startPlaceBuilding(bObj.id, bObj.uid));
-      UI.onTap(body.querySelector("#btnOrderBento"), () => {
-        if (isFacilityBlocked(bObj, "bbq")) return;
-        if (save.res.meat < 25) { UI.toast("生肉不足 🍖25"); return; }
-        save.res.meat -= 25; save.bentoPendingPct = pct / 100; addLifeXp("cook", 35); AUD.playSfx("coin");
-        persist(); renderHudAndDocks(true);
-        UI.toast(`🛵 已預訂動態剋屬便當！下場出征自動外送剋制你最弱的屬性！`);
-        openBbqModal(bObj);
-      });
-    });
-  }
-
+  // ==================== ⛺ 犬兵軍營（路面戰鬥犬兵・迎敵攔截・Lv.3 戰鼓預充） ====================
   function openBarracksModal(bObj) {
-    const sk = getLifeSkillInfo("drill");
+    const bLv = bObj ? (bObj.lv || 1) : 1;
+    const cdTxt = bLv >= 3 ? "-25% 冷卻" : (bLv >= 2 ? "-15% 冷卻" : "標準冷卻");
+    const dmgTxt = bLv >= 3 ? "+45% 傷害" : (bLv >= 2 ? "+22% 傷害" : "標準傷害");
+    const blkTxt = bLv >= 3 ? "重盾犬一次擋 2 敵！" : "重盾犬一次擋 1 敵";
     const html = `
-      ${makeGarrisonBarHtml(bObj)}
-      <div class="cardPanel">
-        <div class="cardRow">
-          <div><b>⛺ 護國兵營 Lv.${bObj ? bObj.lv : 1}（${sk.title}）</b><br><small>升至 Lv.3 進階石砌要塞兵營！犬兵上班延時 +${(sk.lv - 1) * 2}s</small></div>
-          <div style="display:flex;gap:5px;flex-wrap:wrap">${makeBuildingUpgradeBtnHtml(bObj)}${bObj ? `<button id="btnMoveB" class="mBtn" type="button">📦 搬家</button>` : ""}</div>
-        </div>
-      </div>
-      <div class="cardPanel">
+      <div class="cardPanel" style="border-color:#78c8ff">
         <div class="cardRow">
           <div>
-            <b>🥁 出征誓師（下場戰場犬兵全面強化！）</b><br>
-            <small class="txtMuted">下場出征：路面犬兵出兵加速 25% ＋ 衝撞傷害 2× ＋ 每兵多擋 1 隻敵軍！</small><br>
-            <small class="txtGood">${save.barracksVow ? "✅ 已誓師：下場出征犬兵速出＋2×傷害＋額外擋怪！" : "尚未誓師"}</small>
+            <b>⛺ 犬兵軍營 Lv.${bLv}/${D.MAX_BUILDING_LV || 3}</b><br>
+            <small class="txtMuted">訓練路面戰鬥犬兵（重盾犬／長槍犬／弓箭犬）主動逆向往敵門迎敵！</small>
           </div>
-          <button id="btnBarracksVow" class="mBtn amber" type="button">${save.barracksVow ? "✅ 已誓師" : "🥁 出征誓師 (🍖15)"}</button>
+          <div>${makeBuildingUpgradeBtnHtml(bObj)}</div>
         </div>
       </div>
       <div class="cardPanel">
-        <div class="cardRow">
-          <div><b>⚔️ 魔鬼操練</b><br><small>提升帶兵生活技能熟練度（永久延長犬兵在場時間）</small></div>
-          <button id="btnDrill" class="mBtn jade" type="button">特訓 (🍖20)</button>
+        <div class="statGrid">
+          <div class="statCell"><small>犬兵出兵冷卻</small><b>${cdTxt}</b></div>
+          <div class="statCell"><small>犬兵作戰傷害</small><b>${dmgTxt}</b></div>
+          <div class="statCell"><small>重盾犬攔截上限</small><b>${blkTxt}</b></div>
+          <div class="statCell"><small>開局戰鼓預充</small><b>${bLv >= 3 ? "🥁 +20% 充能" : "Lv.3 解鎖 +20%"}</b></div>
+        </div>
+      </div>
+      <div class="cardPanel">
+        <b>📜 軍營等級強化</b>
+        <div style="font-size:12px;line-height:1.65;margin-top:4px;color:#4a3926">
+          <div>${bLv >= 1 ? "✅" : "🔒"} <b>Lv.1</b>：戰場主將定期派出路面戰鬥犬兵迎敵作戰</div>
+          <div>${bLv >= 2 ? "✅" : "🔒"} <b>Lv.2</b>：犬兵冷卻 -15%・傷害 +22%・在場時間 +3 秒</div>
+          <div>${bLv >= 3 ? "✅" : "🔒"} <b>Lv.3</b>：犬兵冷卻 -25%・傷害 +45%・<b>重盾犬可同時阻擋 2 隻敵軍</b> ＋ 開局戰鼓預充 20%！</div>
         </div>
       </div>
     `;
-    UI.openModal("⛺ 護國兵營・路面犬兵與出征誓師", html, (body) => {
-      bindGarrisonBar(body, bObj, () => openBarracksModal(bObj));
+    UI.openModal("⛺ 犬兵軍營・路面戰士與戰鼓支援", html, (body) => {
       bindBuildingUpgradeBtn(body, bObj, () => openBarracksModal(bObj));
-      const mv = body.querySelector("#btnMoveB"); if (mv && bObj) UI.onTap(mv, () => startPlaceBuilding(bObj.id, bObj.uid));
-      const vowBtn = body.querySelector("#btnBarracksVow");
-      if (vowBtn) UI.onTap(vowBtn, () => {
-        if (isFacilityBlocked(bObj, "barracks")) return;
-        if (save.barracksVow) { UI.toast("✅ 已經誓師完畢，下場出征立即生效！"); return; }
-        if (save.res.meat < 15) { UI.toast("生肉不足 🍖15"); return; }
-        save.res.meat -= 15; save.barracksVow = true; addLifeXp("drill", 25); AUD.playSfx("demon");
-        persist(); renderHudAndDocks(true);
-        UI.toast("🥁 出征誓師完成！下場出征犬兵速出＋2×傷害＋額外擋怪！", 4600);
-        openBarracksModal(bObj);
-      });
-      UI.onTap(body.querySelector("#btnDrill"), () => {
-        if (isFacilityBlocked(bObj, "barracks")) return;
-        if (save.res.meat < 20) { UI.toast("生肉不足 🍖20"); return; }
-        save.res.meat -= 20; addLifeXp("drill", 40); AUD.playSfx("coin");
-        persist(); renderHudAndDocks(true); UI.toast("⛺ 全營特訓完畢！"); openBarracksModal(bObj);
-      });
     });
   }
 
@@ -4942,7 +4423,7 @@
       persist(); renderHudAndDocks(true);
     } else if (cmd.type === "win_stage") {
       if (screen === "march") {
-        playerBoard.wave = 20;
+        playerBoard.wave = D.TOTAL_WAVES || 12;
         playerBoard.enemies = [];
         playerBoard.spawnLeft = 0;
         playerBoard.running = true;
@@ -4950,11 +4431,9 @@
       }
       persist();
     } else if (cmd.type === "gift_item") {
-      const p = cmd.payload || {};
-      const item = createSpecificEquip(p.tplId, p.star || 5);
-      save.bag.unshift(item);
+      save.res.wood += 60; save.res.meat += 60; save.res.iron += 45;
       persist(); AUD.playSfx("forge"); renderHudAndDocks(true);
-      UI.toast(`🎁 收到【${fromTxt}】跨裝置雲端賜寶：【${item.ico}${item.name} ★${item.star}】已直接入倉庫！`, 6000);
+      UI.toast(`🎁 收到【${fromTxt}】跨裝置雲端賜寶軍資：🪵+60 🍖+60 🔩+45！`, 6000);
     } else if (cmd.type === "reset_save") {
       performFullFactoryReset({
         keepAdminCmdId: cmd.id,
@@ -4977,7 +4456,7 @@
     cloudPollingBusy = false;
   }
 
-  // ==================== ⚙️ 設定中心（音量／改名／省電／百科／開發者888+全製作圖+自動實測） ====================
+  // ==================== ⚙️ 設定中心（音量／改名／省電／百科／開發者888） ====================
   function openSettingsModal(tab) {
     tab = tab || "sys";
     const ap = AUD.getPrefs();
@@ -4989,7 +4468,7 @@
           <div class="cardPanel">
             <div style="display:flex;gap:7px;flex-wrap:wrap">
               <button id="btnSetHome" class="mBtn amber" type="button">🏠 返回主畫面</button>
-              ${screen === "march" ? `<button id="btnSetVillage" class="mBtn jade" type="button">🏡 前往犬村建設</button>` : `<button id="btnSetChapter" class="mBtn jade" type="button">⚔️ 選擇章節出征</button>`}
+              ${screen === "march" ? `<button id="btnSetVillage" class="mBtn jade" type="button">🏝️ 前往 3D 犬島</button>` : `<button id="btnSetChapter" class="mBtn jade" type="button">⚔️ 選擇章節出征</button>`}
             </div>
           </div>
         ` : ""}
@@ -5000,7 +4479,6 @@
         <div class="setRow">
           <span>👤 主公名號：<b>${save.playerName || "未命名"}</b></span>
           <div style="display:flex;gap:5px">
-            <button id="btnOpenGiftRedeem" class="mBtn amber" type="button">🎁 賜寶碼</button>
             <button id="btnRenameLord" class="mBtn" type="button">✏️ 改名</button>
           </div>
         </div>
@@ -5023,7 +4501,7 @@
           <button id="btnTogPower" class="mBtn ${save.powerSaver ? "jade" : ""}" type="button">${save.powerSaver ? "已開啟" : "標準 60fps"}</button>
         </div>
         <div class="setRow">
-          <span>🔄 版本檢查 (${D.version}・全自動熱更新)</span>
+          <span>🔄 版本檢查 (${D.version}・HD-2D 全 3D 水墨版)</span>
           <button id="btnCheckUpd" class="mBtn jade" type="button">🔄 檢查更新</button>
         </div>
         <div class="setRow">
@@ -5034,24 +4512,12 @@
     } else if (tab === "wiki") {
       content = `
         <div class="devCard">
-          <div class="devSecTitle"><span>🔥 五元素相剋循環表</span><small class="txtGood">打對 1.50× · 被剋 0.58×</small></div>
-          <div class="elemCycleBox" style="font-size:13.5px;font-weight:900;text-align:center;padding:6px;background:rgba(0,0,0,0.35);border-radius:10px;color:#ffe699">
-            🔥火 ▶ ❄️冰 ▶ 🌪️風 ▶ 🪨岩 ▶ ⚡雷 ▶ 🔥火
+          <div class="devSecTitle"><span>🌈 五大元素純正面特性（v1.0.0 零逆剋懲罰）</span><small class="txtGood">法師強化 +50%</small></div>
+          <div class="elemCycleBox" style="font-size:12.5px;font-weight:900;text-align:center;padding:6px;background:rgba(0,0,0,0.35);border-radius:10px;color:#ffe699">
+            🔥灼燒清群 · ❄️緩速碎冰 · 🌪️順風狂攻 · 🪨破甲碎盾 · ⚡連鎖感電
           </div>
           <table class="wikiTable">
-            <tr><th>我方屬性</th><th>剋制 (1.50× 霓虹大字)</th><th>被剋 (0.58× 灰字▼)</th></tr>
-            <tr><td>🔥 火</td><td>❄️ 冰</td><td>⚡ 雷</td></tr>
-            <tr><td>❄️ 冰</td><td>🌪️ 風</td><td>🔥 火</td></tr>
-            <tr><td>🌪️ 風</td><td>🪨 岩</td><td>❄️ 冰</td></tr>
-            <tr><td>🪨 岩</td><td>⚡ 雷</td><td>🌪️ 風</td></tr>
-            <tr><td>⚡ 雷</td><td>🔥 火</td><td>🪨 岩</td></tr>
-          </table>
-        </div>
-
-        <div class="devCard">
-          <div class="devSecTitle"><span>🌈 五大元素固有特效（普攻自動觸發）</span><small class="txtGood">法師強化 +50%</small></div>
-          <table class="wikiTable">
-            <tr><th>元素</th><th>固有特效</th><th>實戰機制</th></tr>
+            <tr><th>元素</th><th>固有特性</th><th>實戰機制（絕無降傷懲罰）</th></tr>
             ${D.ELEM_CYCLE.map(eid => {
               const el = D.ELEMENTS[eid], inn = D.ELEM_INNATAS[eid];
               return `<tr><td>${el.ico} ${el.name}</td><td><b>${inn.name}</b></td><td>${inn.desc}</td></tr>`;
@@ -5091,14 +4557,14 @@
               <div class="devSecTitle"><span>⚡ 本機戰場指令</span><small style="color:#b8ae99">立即作用於目前畫面</small></div>
               <div class="devGrid2">
                 <button id="devClearWave" class="devTileBtn danger" type="button"><b>💥 本機一鍵全清</b><small>秒清目前戰場全部妖獸</small></button>
-                <button id="devWinStage" class="devTileBtn jade" type="button"><b>🏆 本機秒通本關</b><small>直接跳至第20波凱旋結算</small></button>
+                <button id="devWinStage" class="devTileBtn jade" type="button"><b>🏆 本機秒通本關</b><small>直接跳至第 12 波凱旋結算</small></button>
                 <button id="devGold" class="devTileBtn amber" type="button"><b>💰 +2000 銅錢</b><small>補足本場點將與升等軍費</small></button>
-                <button id="devTestDelivery" class="devTileBtn amber" type="button"><b>🛵 召喚外送便當</b><small>自動偵測最弱屬性+25%</small></button>
+                <button id="devFullDrum" class="devTileBtn amber" type="button"><b>🥁 戰鼓瞬間充滿</b><small>充能 100% 測試擊鼓震陣</small></button>
               </div>
             </div>
 
             <div class="devCard" style="border-color:#78e6ff">
-              <div class="devSecTitle"><span>🌐 跨裝置遠端全清（不限合作/PK）</span><small style="color:#80f0bd">走雲端試算表直達其他手機</small></div>
+              <div class="devSecTitle"><span>🌐 跨裝置遠端全清</span><small style="color:#80f0bd">走雲端試算表直達其他手機</small></div>
               <label class="devFieldLabel">指定目標主公名號（填 <b>ALL</b> 代表影響全部裝置帳號）</label>
               <input id="devRemoteTarget" class="devSelectFull" type="text" placeholder="輸入對方主公名號，或輸入 ALL" value="ALL">
               <div class="devGrid2" style="margin-top:8px">
@@ -5110,42 +4576,13 @@
           `;
         } else if (devSubTab === "gift") {
           subHtml = `
-            <div class="devCard" style="border-color:#ffd866">
-              <div class="devSecTitle"><span>🌐 跨裝置雲端賜寶（不限合作/PK，自動空降對方倉庫！）</span></div>
-              <label class="devFieldLabel">1. 選擇要賜予的神兵／搞笑裝備與星級</label>
-              <select id="devGiftEquip" class="devSelectFull">
-                ${D.EQUIP_TEMPLATES.map(t => `<option value="${t.id}">${t.ico} ${t.name}［${D.EQUIP_SLOTS[t.slot].name}］</option>`).join("")}
-              </select>
-              <div style="margin-top:7px">
-                <select id="devGiftStar" class="devSelectFull">
-                  <option value="5">★★★★★（★5 滿星神兵）</option>
-                  <option value="3">★★★（★3 精煉裝備）</option>
-                  <option value="1">★（★1 基礎裝備）</option>
-                </select>
-              </div>
-              <label class="devFieldLabel">2. 目標主公名號（填對方主公名，或 <b>ALL</b> 全服發放）</label>
-              <input id="devGiftLordName" class="devSelectFull" type="text" placeholder="例如：同事的主公名，或 ALL" value="${save.playerName || ""}">
-              <button id="btnCloudGiftSend" class="mBtn jade" style="width:100%;margin-top:8px" type="button">☁️ 立即雲端發寶到對方帳號（對方免輸入碼自動收到！）</button>
-              <div class="shareRow">
-                <button id="btnDevGenGiftCode" class="mBtn amber" type="button">✉️ 備用碼</button>
-                <button id="btnDevShareGiftLine" class="mBtn line" type="button">💬 LINE傳</button>
-                <button id="btnDevShareGiftSys" class="mBtn" type="button">📲 藍牙分享</button>
-              </div>
-              <input id="devGiftCodeOut" class="devSelectFull" type="text" readonly placeholder="備用離線賜寶碼（免試算表也可領）" style="margin-top:6px;font-size:12px;color:#86ffbd">
-            </div>
-
             <div class="devCard">
-              <div class="devSecTitle"><span>⚔️ 本機直接穿給指定武將 ／ 犬村滿配</span></div>
-              <select id="devGiftHero" class="devSelectFull">
-                ${D.heroes.map(h => `<option value="${h.id}">${h.isSupport ? "👑" : ""}${h.fullName}（${D.FACTIONS[h.faction] ? D.FACTIONS[h.faction].name : "客卿"}・${h.role}）</option>`).join("")}
-              </select>
+              <div class="devSecTitle"><span>⚔️ v1.0.0 本機資源・五大建築・專屬神兵測試</span></div>
               <div class="devGrid2" style="margin-top:8px">
-                <button id="btnDevGiveHeroEq" class="devTileBtn amber" type="button"><b>⚔️ 賜予並穿上</b><small>配給上方武將</small></button>
-                <button id="btnDevGiveFullSet" class="devTileBtn purple" type="button"><b>👑 全套★5神裝</b><small>四部位一次配齊</small></button>
-                <button id="devRes" class="devTileBtn jade" type="button"><b>📦 全村資源＆軍功</b><small>🪵+400 🍖+400 🔩+250</small></button>
-                <button id="devAllBp" class="devTileBtn purple" type="button"><b>📜 全套製作圖</b><small>解鎖全部神兵圖紙</small></button>
-                <button id="devMaxLife" class="devTileBtn purple" type="button"><b>✨ 生活技能滿級</b><small>神匠／廚神／大宗師</small></button>
-                <button id="devMaxLand" class="devTileBtn" type="button"><b>🌲 32×32 全拓荒</b><small>展開全部犬村封地</small></button>
+                <button id="devRes" class="devTileBtn jade" type="button"><b>📦 補滿三資源</b><small>🪵+400 🍖+400 🔩+300</small></button>
+                <button id="devMaxBuildings" class="devTileBtn amber" type="button"><b>🏯 五大建築全 Lv.3</b><small>開 8 席＋解鎖 Lv.5 神話神兵</small></button>
+                <button id="devMaxWeapons" class="devTileBtn purple" type="button"><b>🔥 34 將神兵全 Lv.5</b><small>全軍本命神兵直上神話無雙</small></button>
+                <button id="devMaxHeroes" class="devTileBtn purple" type="button"><b>🥋 34 將全 Lv.5</b><small>全軍突破無雙滿階</small></button>
               </div>
             </div>
           `;
@@ -5153,23 +4590,19 @@
           subHtml = `
             <div class="devCard">
               <div class="devSecTitle"><span>☁️ 雲端試算表連線管理（跨裝置核心）</span></div>
-              <label class="devFieldLabel">Google Apps Script 部署網址（已預填你的《犬關羽排行榜》端點）</label>
+              <label class="devFieldLabel">Google Apps Script 部署網址</label>
               <input id="devCloudUrlIn" class="devSelectFull" type="text" style="font-size:11px" value="${cStat.url}">
               <div class="devGrid2" style="margin-top:8px">
                 <button id="btnCloudPing" class="devTileBtn jade" type="button"><b>📡 測試雲端連線</b><small>檢查 AdminQueue 是否啟用</small></button>
                 <button id="btnCopyGasCode" class="devTileBtn amber" type="button"><b>📋 複製後端腳本</b><small>貼到試算表 Apps Script 部署</small></button>
               </div>
-              <div id="devCloudStatusMsg" style="font-size:11.5px;color:${cStat.adminReady ? "#7fffc4" : "#ffd685"};margin-top:7px;line-height:1.45">${cStat.adminReady ? "✅ 雲端指令中心已就緒，可隨時跨裝置全清與賜寶！" : (cStat.lastErr || "點「測試雲端連線」確認試算表後端版本；若為舊版請點右側複製腳本更新部署。")}</div>
+              <div id="devCloudStatusMsg" style="font-size:11.5px;color:${cStat.adminReady ? "#7fffc4" : "#ffd685"};margin-top:7px;line-height:1.45">${cStat.adminReady ? "✅ 雲端指令中心已就緒！" : (cStat.lastErr || "點「測試雲端連線」確認試算表後端版本。")}</div>
             </div>
             <div class="devCard">
-              <div class="devSecTitle"><span>🎭 搞笑事件與結算預覽</span></div>
+              <div class="devSecTitle"><span>🎭 結算預覽與權限</span></div>
               <div class="devGrid2">
-                <button id="devEvKakashi" class="devTileBtn purple" type="button"><b>🍥 卡卡西通靈</b><small>預覽白髮忍者亂入</small></button>
-                <button id="devEvGroom" class="devTileBtn" type="button"><b>🚐 行動美容車</b><small>預覽爆炸頭貴賓</small></button>
-                <button id="devEvBell" class="devTileBtn" type="button"><b>🔔 神秘門鈴</b><small>預覽全村狂吠嚇賊</small></button>
-                <button id="devTestSlack" class="devTileBtn amber" type="button"><b>🐟 測試武將摸魚</b><small>讓1位駐守武將偷溜去玩</small></button>
                 <button id="devPrevVic" class="devTileBtn jade" type="button"><b>🏆 勝利大字報</b><small>預覽 MVP 結算</small></button>
-                <button id="devPrevDef" class="devTileBtn danger" type="button"><b>😭 戰敗結算頁</b><small>預覽柴犬慰問診斷</small></button>
+                <button id="devPrevDef" class="devTileBtn danger" type="button"><b>😭 戰敗結算頁</b><small>預覽軍師診斷</small></button>
                 <button id="devLock" class="devTileBtn danger" type="button"><b>🔒 鎖定開發者</b><small>立即登出 888 權限</small></button>
               </div>
             </div>
@@ -5178,13 +4611,13 @@
           subHtml = `
             <div class="devCard" style="border-color:#80f0bd">
               <div class="devSecTitle">
-                <span>🧪 200人＋多人Co-op/PK多方壓力實測</span>
+                <span>🧪 v1.0.0 全套 302 場平衡＆品質實測</span>
                 <div style="display:flex;gap:5px">
                   <button id="btnRunAutoTest" class="mBtn jade" type="button">▶ 跑測試</button>
                   <button id="btnCopyReport" class="mBtn amber" type="button">📋 複製</button>
                 </div>
               </div>
-              <textarea id="devReportBox" class="reportArea" style="height:240px" readonly placeholder="點擊「▶ 跑測試」，極速跑完 12 項系統檢核 ＋ 5 位 QA 評審 ＋ 200 位不同個性封測玩家 ＋ 原 7 組×6 章實測..."></textarea>
+              <textarea id="devReportBox" class="reportArea" style="height:240px" readonly placeholder="點擊「▶ 跑測試」，極速跑完 16 項系統檢核 ＋ 5 位專家評審 ＋ 200 位玩家模擬 ＋ 60 場多人 ＋ 42 場經典實測..."></textarea>
             </div>
           `;
         }
@@ -5194,14 +4627,14 @@
             <div>
               <b style="font-size:14px;color:#ffe599">🛠️ 開發者主控台</b>
               <div style="margin-top:3px">
-                <span class="devOnlineBadge ${cStat.adminReady ? "on" : "off"}">${cStat.adminReady ? "☁️ 雲端跨裝置指令已就緒" : "☁️ 試算表跨裝置通道（點「事件」測試）"}</span>
+                <span class="devOnlineBadge ${cStat.adminReady ? "on" : "off"}">${cStat.adminReady ? "☁️ 雲端跨裝置指令已就緒" : "☁️ 試算表跨裝置通道"}</span>
               </div>
             </div>
             <button id="devLockTop" class="mBtn danger" type="button">🔒</button>
           </div>
           <div class="devSubNav">
             <button class="devNavBtn ${devSubTab === "battle" ? "active" : ""}" data-dsub="battle" type="button">⚡ 全清</button>
-            <button class="devNavBtn ${devSubTab === "gift" ? "active" : ""}" data-dsub="gift" type="button">🎁 賜寶</button>
+            <button class="devNavBtn ${devSubTab === "gift" ? "active" : ""}" data-dsub="gift" type="button">📦 養成</button>
             <button class="devNavBtn ${devSubTab === "event" ? "active" : ""}" data-dsub="event" type="button">☁️ 雲端</button>
             <button class="devNavBtn ${devSubTab === "qa" ? "active" : ""}" data-dsub="qa" type="button">🧪 實測</button>
           </div>
@@ -5225,7 +4658,6 @@
       bind("#btnSetVillage", () => { UI.closeModal(); enterView("village"); });
       bind("#btnSetChapter", () => { UI.closeModal(); openChapterSelectModal(); });
       bind("#btnSetStoryArc", () => { UI.closeModal(); openStoryArchiveModal(); });
-      bind("#btnOpenGiftRedeem", () => { UI.closeModal(); redeemGiftCodePrompt(); });
       bind("#btnRenameLord", () => { save.playerName = ""; UI.closeModal(); checkFirstRunOnboarding(); });
       bind("#btnTogBgm", () => { AUD.setPrefs({ bgmOn: !ap.bgmOn }); openSettingsModal("sys"); });
       bind("#btnTogSfx", () => { AUD.setPrefs({ sfxOn: !ap.sfxOn }); openSettingsModal("sys"); });
@@ -5234,7 +4666,7 @@
       bind("#btnTogPower", () => { save.powerSaver = !save.powerSaver; persist(); UI.toast(save.powerSaver ? "🔋 已開啟省電模式" : "⚡ 切回標準 60fps"); openSettingsModal("sys"); });
       bind("#btnCheckUpd", () => UI.checkVersionOnline(false));
       bind("#btnResetAll", () => {
-        if (!confirm("⚠️ 確定要【清除全部資料】嗎？\n所有存檔、主公名號、勢力、武將等級與天賦、神兵裝備、製作圖、犬村建築、音量與偏好設定都會永久清除，並完全回到第一次遊玩狀態！")) return;
+        if (!confirm("⚠️ 確定要【清除全部資料】嗎？\n所有存檔、主公名號、勢力、武將等級與天賦、專屬神兵、犬島建築、音量與偏好設定都會永久清除，並完全回到第一次遊玩狀態！")) return;
         performFullFactoryReset({ toastMsg: "🧨 已清除全部資料，回到第一次遊玩狀態！" });
       });
 
@@ -5255,6 +4687,7 @@
         bind("#devClearWave", () => {
           if (screen !== "march") { UI.toast("請先進入出征戰場再按一鍵全清！"); return; }
           const st = activeStage();
+          const totalW = D.TOTAL_WAVES || 12;
           let killed = playerBoard.enemies.length + playerBoard.spawnLeft;
           const bonusGold = killed * 4;
           playerBoard.enemies.forEach(e => {
@@ -5264,7 +4697,7 @@
           playerBoard.enemies = [];
           playerBoard.spawnLeft = 0;
           playerBoard.gold += bonusGold;
-          if (!playerBoard.running && playerBoard.wave < 20) {
+          if (!playerBoard.running && playerBoard.wave < totalW) {
             playerBoard.wave++;
             playerBoard.running = true;
           }
@@ -5275,15 +4708,20 @@
         });
         bind("#devWinStage", () => {
           if (screen !== "march") { UI.toast("請先進入出征戰場！"); return; }
-          playerBoard.wave = 20;
+          playerBoard.wave = D.TOTAL_WAVES || 12;
           playerBoard.enemies = [];
           playerBoard.spawnLeft = 0;
           playerBoard.running = true;
           UI.closeModal();
           UI.toast("🏆 已觸發本關秒通凱旋結算！");
         });
+        bind("#devFullDrum", () => {
+          if (screen !== "march") { UI.toast("請先進入出征戰場！"); return; }
+          playerBoard.drumCharge = 100;
+          UI.closeModal(); renderHudAndDocks(true);
+          UI.toast("🥁 戰鼓充能已瞬間補滿 100%！");
+        });
 
-        // 🌐 跨裝置雲端指令（與合作/PK完全無關，直接寫入 Google 試算表通知其他裝置！）
         const sendCloudCmd = async (type, targetVal, payload, okMsg) => {
           if (!CLOUD) { UI.toast("雲端模組未載入"); return; }
           const target = (targetVal || "ALL").trim() || "ALL";
@@ -5293,7 +4731,7 @@
             AUD.playSfx("coin");
             UI.toast(okMsg.replace("{T}", target === "ALL" ? "全體帳號" : target), 5200);
           } catch (err) {
-            UI.toast("⚠️ " + (err && err.message ? err.message : "發送失敗，請到「☁️雲端」分頁複製新版後端腳本部署"), 6000);
+            UI.toast("⚠️ " + (err && err.message ? err.message : "發送失敗"), 6000);
           }
         };
         bind("#btnCloudClearWave", () => {
@@ -5307,17 +4745,9 @@
         bind("#btnCloudResetAccount", () => {
           const t = (body.querySelector("#devRemoteTarget").value || "").trim();
           if (!t) { UI.toast("請先輸入目標主公名號（或填 ALL）！"); return; }
-          if (!confirm(`⚠️ 警告：確定要遠端清空【${t === "ALL" ? "全部帳號" : t}】在其他設備上的所有存檔與裝備嗎？`)) return;
+          if (!confirm(`⚠️ 警告：確定要遠端清空【${t === "ALL" ? "全部帳號" : t}】在其他設備上的所有存檔嗎？`)) return;
           sendCloudCmd("reset_save", t, {}, "🧨 已發出遠端清檔重置指令！目標【{T}】連線後存檔將歸零重開！");
         });
-        bind("#btnCloudGiftSend", () => {
-          const t = (body.querySelector("#devGiftLordName").value || "ALL").trim();
-          const tid = body.querySelector("#devGiftEquip").value;
-          const star = Number(body.querySelector("#devGiftStar").value) || 5;
-          const tpl = D.EQUIP_TEMPLATES.find(x => x.id === tid) || D.EQUIP_TEMPLATES[0];
-          sendCloudCmd("gift_item", t, { tplId: tpl.id, star }, `☁️ 已雲端發寶【${tpl.ico}${tpl.name} ★${star}】給【{T}】！對方手機免輸入碼自動入庫！`);
-        });
-
         bind("#btnCloudPing", async () => {
           const urlIn = body.querySelector("#devCloudUrlIn");
           if (urlIn && CLOUD) CLOUD.setUrl(urlIn.value);
@@ -5326,7 +4756,7 @@
           const st = await CLOUD.pingAdmin();
           if (msgEl) {
             msgEl.style.color = st.adminReady ? "#7fffc4" : "#ff9b8a";
-            msgEl.textContent = st.adminReady ? "✅ 雲端指令中心已啟用！跨裝置全清與賜寶完全就緒！" : ("⚠️ " + st.lastErr);
+            msgEl.textContent = st.adminReady ? "✅ 雲端指令中心已啟用！" : ("⚠️ " + st.lastErr);
           }
           UI.toast(st.adminReady ? "✅ 雲端試算表連線成功！" : "⚠️ 試算表需更新部署新版 Apps Script");
         });
@@ -5335,84 +4765,30 @@
           const code = CLOUD.getGasScriptCode();
           try {
             await navigator.clipboard.writeText(code);
-            UI.toast("📋 已複製新版 Apps Script 程式碼！貼回試算表「擴充功能 → Apps Script」部署新版本即可！", 5500);
-          } catch (e) {
-            UI.toast("請從壓縮包裡的 cloud_admin_gas.gs 複製貼上至 Apps Script！");
-          }
+            UI.toast("📋 已複製新版 Apps Script 程式碼！", 5000);
+          } catch (e) { UI.toast("請直接由 cloud_admin_gas.gs 複製！"); }
         });
 
-        bind("#btnDevGiveHeroEq", () => {
-          const hid = body.querySelector("#devGiftHero").value;
-          const tid = body.querySelector("#devGiftEquip").value;
-          const star = Number(body.querySelector("#devGiftStar").value) || 5;
-          const h = D.heroes.find(x => x.id === hid);
-          if (!h) return;
-          const item = createSpecificEquip(tid, star);
-          save.bag.unshift(item);
-          if (!save.equipped[h.id]) save.equipped[h.id] = { weapon: null, armor: null, mount: null, trinket: null };
-          save.equipped[h.id][item.slot] = item.uid;
-          persist(); AUD.playSfx("forge"); renderHudAndDocks(true);
-          UI.toast(`🎁 已將【${item.ico}${item.name} ★${item.star}】賜予並穿在 ${h.fullName} 身上！`);
-        });
-        bind("#btnDevGiveFullSet", () => {
-          const hid = body.querySelector("#devGiftHero").value;
-          const h = D.heroes.find(x => x.id === hid);
-          if (!h) return;
-          const bestBySlot = { weapon: h.dmgType === "magic" ? "wpn_bagua_fan" : "wpn_halberd", armor: "arm_dragonmail", mount: "mnt_chitu", trinket: "trk_jadeseal" };
-          if (!save.equipped[h.id]) save.equipped[h.id] = { weapon: null, armor: null, mount: null, trinket: null };
-          Object.entries(bestBySlot).forEach(([sl, tid]) => {
-            const it = createSpecificEquip(tid, 5);
-            save.bag.unshift(it);
-            save.equipped[h.id][sl] = it.uid;
-          });
-          persist(); AUD.playSfx("forge"); renderHudAndDocks(true);
-          UI.toast(`👑 已賜予 ${h.fullName} 全套 ★5 頂級神裝！`);
-        });
-        const genGift = () => {
-          const lord = (body.querySelector("#devGiftLordName").value || "").trim();
-          const tid = body.querySelector("#devGiftEquip").value;
-          const star = Number(body.querySelector("#devGiftStar").value) || 5;
-          const code = encodeLordGift(lord === "ALL" ? "" : lord, tid, star);
-          const outEl = body.querySelector("#devGiftCodeOut");
-          if (outEl) outEl.value = code;
-          return { lord, code };
-        };
-        bind("#btnDevGenGiftCode", async () => {
-          const { lord, code } = genGift();
-          try { await navigator.clipboard.writeText(code); UI.toast(`✉️ 已生成並複製給【${lord || "任意主公"}】的備用賜寶碼！`); }
-          catch (e) { UI.toast(`✉️ 已生成給【${lord || "任意主公"}】的備用賜寶碼！`); }
-        });
-        bind("#btnDevShareGiftLine", () => {
-          const { lord, code } = genGift();
-          UI.shareInvite("《真•犬國無雙》專屬賜寶碼", `🎁 送給主公【${lord || "好友"}】的專屬神兵賜寶碼（進 ⚙️設定 → 🎁賜寶碼 領取）：\n${code}`, "", true);
-        });
-        bind("#btnDevShareGiftSys", () => {
-          const { lord, code } = genGift();
-          UI.shareInvite("《真•犬國無雙》專屬賜寶碼", `🎁 送給主公【${lord || "好友"}】的專屬神兵賜寶碼（進 ⚙️設定 → 🎁賜寶碼 領取）：\n${code}`, "", false);
-        });
         bind("#devGold", () => { playerBoard.gold += 2000; renderHudAndDocks(true); UI.toast("💰+2000 銅錢"); });
-        bind("#devRes", () => { save.res.wood += 400; save.res.meat += 400; save.res.iron += 250; save.res.fur += 30; save.res.snacks = (save.res.snacks || 0) + 20; save.res.medals += 15; save.res.forgeTickets += 3; save.res.mythicCores = (save.res.mythicCores || 0) + 5; persist(); renderHudAndDocks(true); UI.toast("📦 全村資源＆軍功＆🔥神話火種已補滿！"); });
-        bind("#devAllBp", () => { save.blueprints = D.EQUIP_TEMPLATES.map(t => t.id); persist(); UI.toast(`📜 已解鎖全部 ${save.blueprints.length} 張神兵製作圖！`); });
-        bind("#devMaxLife", () => { Object.keys(D.LIFE_SKILLS).forEach(k => save.lifeXp[k] = 500); persist(); UI.toast("✨ 全生活技能升至神匠／宗師！"); });
-        bind("#devMaxLand", () => { save.landTier = D.LAND_TIERS.length - 1; persist(); UI.toast("🌲 已解鎖 32×32 全地圖！"); });
-        bind("#devTestDelivery", () => {
-          const weakEl = detectWeakestElement(playerBoard);
-          UI.closeModal();
-          dispatchDeliveryShiba(playerBoard, activeStage(), `🍱剋${D.ELEMENTS[weakEl].ico}`, () => {
-            playerBoard.activeBentoElem = weakEl; playerBoard.activeBentoPct = 0.25;
-            UI.toast(`🛵 外送員飆車送達！【剋${D.ELEMENTS[weakEl].ico}${D.ELEMENTS[weakEl].name}便當】+25% 傷！`);
-            renderHudAndDocks(true);
-          });
+        bind("#devRes", () => { save.res.wood += 400; save.res.meat += 400; save.res.iron += 300; persist(); renderHudAndDocks(true); UI.toast("📦 已補滿三資源：🪵+400 🍖+400 🔩+300！"); });
+        bind("#devMaxBuildings", () => {
+          for (const b of save.buildings) b.lv = D.MAX_BUILDING_LV || 3;
+          persist(); renderHudAndDocks(true); UI.toast("🏯 五大核心建築已全數升至 Lv.3（開啟 8 席＋神話 Lv.5 神兵）！");
         });
-        bind("#devEvKakashi", () => { UI.closeModal(); openFunnyEventModal("kakashi"); });
-        bind("#devEvGroom", () => { UI.closeModal(); openFunnyEventModal("grooming"); });
-        bind("#devEvBell", () => { UI.closeModal(); openFunnyEventModal("doorbell"); });
-        bind("#devTestSlack", () => { UI.closeModal(); enterView("village"); triggerRandomSlackTest(); });
-        bind("#devPrevVic", () => { UI.closeModal(); openVictoryResultModal(activeStage(), 19, { wood: 144, meat: 118, iron: 67, blueprints: ["🐉青龍真焰偃月刀"] }); });
-        bind("#devPrevDef", () => { UI.closeModal(); openDefeatResultModal(activeStage(), 12, 9, "ice", { wood: 48, meat: 40, iron: 23, blueprints: ["🔱龍膽亮銀槍"] }); });
+        bind("#devMaxWeapons", () => {
+          save.heroWeaponLv = save.heroWeaponLv || {};
+          for (const hh of D.heroes) save.heroWeaponLv[hh.id] = D.MAX_WEAPON_LV || 5;
+          persist(); renderHudAndDocks(true); UI.toast("🔥 全軍 34 將專屬神兵已全數昇華至 Lv.5 神話無雙！");
+        });
+        bind("#devMaxHeroes", () => {
+          for (const hh of D.heroes) save.heroLv[hh.id] = D.MAX_HERO_LV || 5;
+          persist(); renderHudAndDocks(true); UI.toast("🥋 全軍 34 將已突破至無雙滿階 Lv.5！");
+        });
+        bind("#devPrevVic", () => { UI.closeModal(); openVictoryResultModal(activeStage(), 19, { wood: 140, meat: 120, iron: 72 }); });
+        bind("#devPrevDef", () => { UI.closeModal(); openDefeatResultModal(activeStage(), 8, 0, "ice", { wood: 36, meat: 30, iron: 18 }); });
         bind("#btnRunAutoTest", () => {
           const box = body.querySelector("#devReportBox");
-          try { box.value = AT.runFullReport(); UI.toast("✅ 200人封測＋5位QA＋42組經典實測完成！"); }
+          try { box.value = AT.runFullReport(); UI.toast("✅ v1.0.0 全套 302 場自動化實測完成！"); }
           catch (err) { box.value = "測試發生例外：" + (err && err.message ? err.message : String(err)); }
         });
         bind("#btnCopyReport", async () => {
@@ -5573,10 +4949,8 @@
             renderHudAndDocks(true);
             if (playerBoard.hp <= 0) {
               playerBoard.running = false;
-              const medalsGot = playerBoard.wave >= 3 ? Math.min(10, Math.max(2, Math.floor(playerBoard.wave * 0.45))) : 0;
-              if (medalsGot > 0) save.res.medals += medalsGot;
               persist();
-              openDefeatResultModal(activeStage(), playerBoard.wave, medalsGot, msg.elem || "earth", playerBoard.runLoot);
+              openDefeatResultModal(activeStage(), playerBoard.wave, 0, msg.elem || "earth", playerBoard.runLoot);
             }
           }
         } else if (msg.type === "coop_heal") {
@@ -5603,10 +4977,8 @@
         } else if (msg.type === "coop_defeat") {
           if (battleMode === "coop" && playerBoard.hp > 0) {
             playerBoard.hp = 0; partnerBoard.hp = 0; playerBoard.running = false;
-            const medalsGot = playerBoard.wave >= 3 ? Math.min(10, Math.max(2, Math.floor(playerBoard.wave * 0.45))) : 0;
-            if (medalsGot > 0) save.res.medals += medalsGot;
             persist();
-            openDefeatResultModal(activeStage(), playerBoard.wave, medalsGot, "earth", playerBoard.runLoot);
+            openDefeatResultModal(activeStage(), playerBoard.wave, 0, "earth", playerBoard.runLoot);
           }
         } else if (msg.type === "pvp_monster") {
           if (playerBoard.wave < 1) return;
@@ -5635,10 +5007,11 @@
           const myD = Math.max(1, Math.round(playerBoard.units.reduce((s, x) => s + (x.dmgDealt || 0), 0)));
           const peerD = Math.max(0, Number(msg.totalDmg) || 0);
           const myPct = Math.round(myD * 100 / Math.max(1, myD + peerD));
+          const totalW = D.TOTAL_WAVES || 12;
           if (battleMode === "pvp") {
-            UI.toast(`🏁 對手【${NET.getState().peerName}】搶先打穿第 20 波！你獲得 PK 亞軍！`, 5500);
+            UI.toast(`🏁 對手【${NET.getState().peerName}】搶先打穿第 ${totalW} 波！你獲得 PK 亞軍！`, 5500);
           } else {
-            UI.toast(`🎉 隊友【${NET.getState().peerName}】已守住第 20 波！（輸出貢獻 你 ${myPct}% / 隊友 ${100 - myPct}%）`, 5500);
+            UI.toast(`🎉 隊友【${NET.getState().peerName}】已守住第 ${totalW} 波！（輸出貢獻 你 ${myPct}% / 隊友 ${100 - myPct}%）`, 5500);
           }
         } else if (msg.type === "defeat") {
           if (battleMode === "pvp") {
@@ -5781,8 +5154,7 @@
   UI.onTap(document.getElementById("btnOpenSettings"), () => openSettingsModal("sys"));
   document.getElementById("topCompactBar").addEventListener("click", (ev) => {
     if (!ev.target || !ev.target.closest) return;
-    if (ev.target.closest("#btnSnackHelpPill")) openSnackGuideModal();
-    else if (ev.target.closest("#btnProsPlaque")) openVillageInfoModal();
+    if (ev.target.closest("#btnProsPlaque")) openVillageInfoModal();
   });
   UI.onTap(document.getElementById("btnCloseModal"), () => UI.closeModal(false));
   document.getElementById("modalOverlay").addEventListener("click", (e) => { if (e.target.id === "modalOverlay") UI.closeModal(false); });
@@ -5802,22 +5174,37 @@
       NET.send({ type: "sync_cfg", speedMul, autoWave: !!save.autoWave });
     }
   });
+  const camResetEl = document.getElementById("btnBattleCamReset");
+  if (camResetEl) UI.onTap(camResetEl, () => {
+    if (GFX && typeof GFX.resetCamera === "function") {
+      GFX.resetCamera();
+      UI.toast("🎥 3D 戰場視角已重置！", 1500);
+    }
+  });
 
   let lastCanvasTap = 0;
   function handleMarchTap(ev) {
     const now = Date.now();
     if (now - lastCanvasTap < 160) return;
     lastCanvasTap = now;
+    if (GFX && typeof GFX.wasDragged === "function" && GFX.wasDragged()) return;
     if (!lastLayout) return;
-    const rect = document.getElementById("marchCanvas").getBoundingClientRect();
+    const canvasEl = document.getElementById("marchCanvas");
+    const rect = canvasEl.getBoundingClientRect();
     const mx = ev.clientX - rect.left, my = ev.clientY - rect.top;
-    const c = Math.floor((mx - lastLayout.ox) / lastLayout.cell);
-    const r = Math.floor((my - lastLayout.oy) / lastLayout.cell);
+    let c = -1, r = -1;
+    if (typeof lastLayout.pickCell === "function") {
+      const hit = lastLayout.pickCell(ev.clientX, ev.clientY);
+      if (hit) { c = hit.c; r = hit.r; }
+    } else {
+      c = Math.floor((mx - lastLayout.ox) / lastLayout.cell);
+      r = Math.floor((my - lastLayout.oy) / lastLayout.cell);
+    }
     const st = activeStage();
     if (c < 0 || c >= st.cols || r < 0 || r >= st.rows) { clearSelection(); return; }
-    if (st.path.some(([pc, pr]) => pc === c && pr === r)) { clearSelection(); UI.toast("路面給敵軍、犬兵與外送員走，請點隆起高台！"); return; }
+    if (st.path.some(([pc, pr]) => pc === c && pr === r)) { clearSelection(); UI.toast("路面給敵軍與犬兵行軍，請點隆起石磚高台！"); return; }
 
-    // v0.7.0 王牌戰鼓祭壇：若點擊「空戰鼓」且已蓄滿 100%（非移位中），直接親手敲響【擊鼓震陣】！否則正常放主將上戰鼓！
+    // v1.0.0 戰鼓祭壇：若點擊空戰鼓且充能 100%，直接敲響擊鼓震陣！
     if (isDrumTile(playerBoard, c, r) && !playerBoard.repositionUid) {
       const heroOnDrum = playerBoard.units.find(u => u.c === c && u.r === r);
       if (!heroOnDrum && (playerBoard.drumCharge || 0) >= 100) {
@@ -5826,7 +5213,7 @@
       }
     }
 
-    // v0.5.0~v0.7.0：移位／互換高台模式（花費 💰15，亦可直接移上戰鼓祭壇！）
+    // 移位／互換高台模式（花費 💰15）
     if (playerBoard.repositionUid) {
       const mover = playerBoard.units.find(u => u.uid === playerBoard.repositionUid);
       if (!mover) { cancelReposition(); return; }
@@ -5882,7 +5269,7 @@
   const cancelRepEl = document.getElementById("btnCancelRepos");
   if (cancelRepEl) UI.onTap(cancelRepEl, () => { cancelReposition(); UI.toast("已取消移位"); });
 
-  // v0.7.0 桌機鍵盤快捷鍵（Space 暫停/開波 · 1/2 倍速 · Q 勢力計策 · D 擊鼓震陣 · E 全軍魔化 · Esc 關閉）
+  // 桌機鍵盤快捷鍵（Space 暫停/開波 · 1/2 倍速 · Q 勢力計策 · D 擊鼓震陣 · E 全軍魔化 · R 重置3D視角 · Esc 關閉）
   window.addEventListener("keydown", (e) => {
     const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
@@ -5894,9 +5281,10 @@
       return;
     }
     if (modalOpen || storyOpen || screen !== "march") return;
+    const totalW = D.TOTAL_WAVES || 12;
     if (e.code === "Space") {
       e.preventDefault();
-      if (!playerBoard.running && !playerBoard.paused && playerBoard.wave < 20) launchNextWave(false);
+      if (!playerBoard.running && !playerBoard.paused && playerBoard.wave < totalW) launchNextWave(false);
       else if (battleMode === "solo") toggleBattlePause();
     } else if (e.key === "1") {
       speedMul = 1;
@@ -5912,6 +5300,11 @@
       triggerWarDrumBeat();
     } else if (e.key === "e" || e.key === "E") {
       triggerAllDemonBurst();
+    } else if (e.key === "r" || e.key === "R") {
+      if (GFX && typeof GFX.resetCamera === "function") {
+        GFX.resetCamera();
+        UI.toast("🎥 3D 戰場視角已重置！", 1200);
+      }
     }
   });
   UI.onTap(document.getElementById("btnPvpSend"), () => {
@@ -5975,72 +5368,35 @@
     UI.toast(battleMode === "pvp" ? `📣 嘲諷：「${txt}」` : `📣 喊話：「${txt}」`);
   });
 
-  VIL.bindInteractions(document.getElementById("villageCanvas"), (nx, ny) => {
-    // 1. 優先檢查是否點到了摸魚中的犬將（直接餵骨頭叫回爆幹勁！）
-    for (const b of save.buildings) {
-      if (!b.workerId || b.workerState !== "slacking") continue;
-      const dog = save.dogsVillage.find(d => d.heroId === b.workerId);
-      if (dog && Math.hypot(nx - dog.x, ny - (dog.y - 0.025)) <= 0.055) {
-        recallWorkerWithSnack(b);
-        return;
-      }
+  // v1.0.0 3D 犬島點擊互動：支援 Three.js Raycaster 直接回傳 hitBuildingId，並保留 2D 地基座標相容
+  VIL.bindInteractions(document.getElementById("villageCanvas"), (nx, ny, hitBldgId) => {
+    if (hitBldgId) {
+      const targetB = save.buildings.find(b => b.id === hitBldgId || b.plotId === hitBldgId);
+      if (targetB) { openBuildingModalByObj(targetB); return; }
     }
-
-    // 2. 尋找點擊範圍內最近的 12 處山水地基槽位
     const plots = D.VILLAGE_PLOTS || [];
-    let bestPlot = null, bestDist = 0.088;
+    let bestPlot = null, bestDist = 0.11;
     for (const p of plots) {
-      const hasB = save.buildings.some(b => b.plotId === p.id);
-      const cy = hasB ? (p.ny - 0.035) : p.ny;
-      const dist = Math.hypot((nx - p.nx) * 1.0, (ny - cy) * 1.15);
+      const dist = Math.hypot((nx - p.nx) * 1.0, (ny - (p.ny - 0.03)) * 1.15);
       if (dist < bestDist) { bestDist = dist; bestPlot = p; }
     }
     if (!bestPlot) return;
-
-    const locked = bestPlot.tierNeed > (save.landTier || 0);
-    const existingB = save.buildings.find(b => b.plotId === bestPlot.id);
-
-    // 放置／搬家模式：點發光空地基直接落成！
-    if (placeMode) {
-      if (locked) {
-        UI.toast("🔒 此地基尚未拓荒，請先前往【🏯 主公府】拓荒解鎖！");
-        return;
-      }
-      if (existingB && existingB.uid !== placeMode.moveUid) {
-        UI.toast("🚫 這塊地基已經蓋有建築囉，請點選其他發光空地基！");
-        return;
-      }
-      placeMode.plotId = bestPlot.id;
-      confirmPlaceBuilding();
-      return;
-    }
-
-    // 正常瀏覽模式
-    if (existingB) {
-      openBuildingModalByObj(existingB);
-      return;
-    }
-    if (locked) {
-      const needTier = (D.LAND_TIERS || [])[bestPlot.tierNeed];
-      UI.toast(`🔒 【${bestPlot.label}】尚未拓荒！前往【🏯 主公府】花費 🪵${needTier ? needTier.costWood : 55} 木材拓荒即可解鎖！`, 4200);
-      return;
-    }
-
-    // 點擊已解鎖空地基 → 直接展開寬敞全尺寸「犬村營建大圖鑑」並鎖定該地基！
-    selectedPlotId = bestPlot.id;
-    openBuildBlueprintModal(false);
+    const existingB = save.buildings.find(b => b.plotId === bestPlot.id || b.id === bestPlot.defaultBldg);
+    if (existingB) openBuildingModalByObj(existingB);
   });
-  UI.onTap(document.getElementById("btnConfirmPlace"), confirmPlaceBuilding);
-  UI.onTap(document.getElementById("btnCancelPlace"), () => { placeMode = null; brushMode = null; selectedPlotId = null; document.getElementById("placeBanner").classList.add("hidden"); });
-  UI.onTap(document.getElementById("btnVilZoomIn"), () => UI.toast(`🔍 犬村縮放 ${Math.round(VIL.zoomBy(0.22) * 100)}%`));
-  UI.onTap(document.getElementById("btnVilZoomOut"), () => UI.toast(`🔍 犬村縮放 ${Math.round(VIL.zoomBy(-0.22) * 100)}%`));
-  UI.onTap(document.getElementById("btnVilZoomReset"), () => UI.toast(`🎯 視角已置中 (${Math.round(VIL.resetCam() * 100)}%)`));
-  UI.onTap(document.getElementById("btnToggleBuild"), () => {
-    selectedPlotId = null;
-    openBuildBlueprintModal(false);
-  });
+  const btnCP = document.getElementById("btnConfirmPlace");
+  if (btnCP) UI.onTap(btnCP, confirmPlaceBuilding);
+  const btnXP = document.getElementById("btnCancelPlace");
+  if (btnXP) UI.onTap(btnXP, () => { placeMode = null; brushMode = null; selectedPlotId = null; document.getElementById("placeBanner").classList.add("hidden"); });
+  UI.onTap(document.getElementById("btnVilZoomIn"), () => UI.toast(`🔍 犬島縮放 ${Math.round(VIL.zoomBy(0.22) * 100)}%`));
+  UI.onTap(document.getElementById("btnVilZoomOut"), () => UI.toast(`🔍 犬島縮放 ${Math.round(VIL.zoomBy(-0.22) * 100)}%`));
+  UI.onTap(document.getElementById("btnVilZoomReset"), () => UI.toast(`🎯 3D 犬島視角已置中 (${Math.round(VIL.resetCam() * 100)}%)`));
+  const btnBuildEl = document.getElementById("btnToggleBuild");
+  if (btnBuildEl) UI.onTap(btnBuildEl, () => openForgeModal(save.buildings.find(x => x.id === "forge")));
   const bDirEl = document.getElementById("btnBuildingDir");
   if (bDirEl) UI.onTap(bDirEl, openBuildingDirectoryModal);
+  const btnVilAcad = document.getElementById("btnVilAcademy");
+  if (btnVilAcad) UI.onTap(btnVilAcad, () => openHeroCultivateModal(save.buildings.find(x => x.id === "academy")));
   const vInfoEl = document.getElementById("btnVillageInfo");
   if (vInfoEl) UI.onTap(vInfoEl, openVillageInfoModal);
   const vPhaseEl = document.getElementById("vilPhasePill");
@@ -6049,16 +5405,17 @@
     persist();
     renderHudAndDocks(true);
     const ph = VIL.getDayPhase(save.daySec);
-    UI.toast(`已切換至犬村【${ph.label}】！`);
+    UI.toast(`已切換至 3D 犬島【${ph.label}】！`);
   });
   UI.onTap(document.getElementById("btnClaimAll"), () => {
     let tot = 0;
     for (const b of save.buildings) {
       const def = D.buildings.find(x => x.id === b.id);
+      if (!def || !def.resKey) continue;
       const amt = Math.floor(b.pending);
-      if (amt > 0) { save.res[def.resKey] = (save.res[def.resKey] || 0) + amt; if (b.id === "bbq" && amt >= 4) save.res.snacks = (save.res.snacks || 0) + 1; b.pending -= amt; tot += amt; }
+      if (amt > 0) { save.res[def.resKey] = (save.res[def.resKey] || 0) + amt; b.pending -= amt; tot += amt; }
     }
-    persist(); renderHudAndDocks(true); UI.toast(tot ? `🧺 收成 ${tot} 份封地資源！` : "資源還在累積中");
+    persist(); renderHudAndDocks(true); UI.toast(tot ? `🧺 收成 ${tot} 份犬島三資源！` : "資源還在累積中");
   });
 
   function loop(ts) {
